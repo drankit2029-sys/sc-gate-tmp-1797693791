@@ -128,6 +128,11 @@ class PaperQuestion {
   final String syllabusItemId;
   final bool droppedOrMultiCorrect;
 
+  /// The source key was a fractional number (a JEE Advanced numerical answer
+  /// like 0.25) and was dropped: the paper imported, but that question needs
+  /// a key. The attempt engine grades integer keys only (r95 panel).
+  final bool fractionalKeyDropped;
+
   /// The full key, primary first.
   List<int> get answerKeys => extraCorrectKeys.isEmpty
       ? <int>[correctKey]

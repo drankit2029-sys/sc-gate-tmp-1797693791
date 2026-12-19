@@ -27,6 +27,10 @@ import 'revision_planner_screen.dart';
 /// Grading writes through `ReviewRepository.recordReview` and then advances
 /// the local [ReviewSession]; the queue stream is used to feed new work in and
 /// to detect an empty queue, never to yank the current card away.
+/// How long a revealed answer stays valid for grading. Past it the
+/// previewed intervals are recomputed at tap time.
+const Duration kRevealValidity = Duration(minutes: 5);
+
 class ReviewScreen extends StatefulWidget {
   const ReviewScreen({
     super.key,
@@ -323,10 +327,6 @@ class _ReviewScreenState extends State<ReviewScreen>
     });
     _subscribe();
   }
-
-  /// How long a revealed answer stays valid for grading. Past it the
-  /// previewed intervals are recomputed at tap time.
-  const Duration kRevealValidity = Duration(minutes: 5);
 
   /// When the answer was revealed: one timestamp for the preview and the
   /// grade, so a tap that crosses a day boundary cannot commit an interval
