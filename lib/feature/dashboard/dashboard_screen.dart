@@ -279,7 +279,11 @@ class _DashboardScreenState extends State<DashboardScreen>
           FeatureMetrics.listBottom,
         ),
         children: [
-          _DueTodayCard(cards: widget.cards, dueCount: _dueStream),
+          _DueTodayCard(
+            cards: widget.cards,
+            dueCount: _dueStream,
+            active: tabVisible,
+          ),
           const SizedBox(height: FeatureMetrics.pageGap),
           _TodayGoalCard(
             dueCount: _dueStream,
@@ -304,9 +308,10 @@ class _DashboardScreenState extends State<DashboardScreen>
           const SizedBox(height: FeatureMetrics.pageGap),
           _StreakCard(activityDates: _activityStream),
           const SizedBox(height: FeatureMetrics.pageGap),
-          _CauseBreakdown(cards: widget.cards),
+          _CauseBreakdown(cards: widget.cards, active: tabVisible),
           const SizedBox(height: FeatureMetrics.pageGap),
           _SyllabusCompletionCard(
+            active: tabVisible,
             progress: widget.progress,
             seedFuture: _seedFuture,
           ),
@@ -435,12 +440,20 @@ class _DashboardScreenState extends State<DashboardScreen>
 
 /// Cards due now, from the same ticking queue the Review screen uses.
 class _DueTodayCard extends StatefulWidget {
-  const _DueTodayCard({required this.cards, required this.dueCount});
+  const _DueTodayCard({
+    required this.cards,
+    required this.dueCount,
+    required this.active,
+  });
 
   final CardRepository cards;
 
   /// Shared ticking due count (see [_DashboardScreenState._dueStream]).
   final Stream<int> dueCount;
+
+  /// Whether the dashboard tab is on screen: a kept-alive card would
+  /// otherwise query and tick for the whole app lifetime (r94 panel).
+  final bool active;
 
   @override
   State<_DueTodayCard> createState() => _DueTodayCardState();
@@ -450,14 +463,38 @@ class _DueTodayCardState extends State<_DueTodayCard> {
   // Streams are live database subscriptions, not values: creating them in
   // build() resubscribes on every rebuild (round 30 panel). They are
   // aggregates: counting in SQL keeps a large vault out of Dart memory
-  // (round 33 panel). The due window is fixed per widget lifetime.
-  late final Stream<int> _newAllowance = widget.cards.watchNewAllowance(
-    DateTime.now(),
-  );
-  late final Stream<int> _newCount = widget.cards.watchNewCount();
-  late final Stream<DateTime?> _nextDue = widget.cards.watchNextDue(
-    DateTime.now(),
-  );
+  // (round 33 panel). The due window is fixed per subscription.
+  //
+  // Null while the tab is hidden: a kept-alive card stayed subscribed and
+  // kept querying for the whole app lifetime (r94 panel). A fresh stream is
+  // created on show - re-listening to an old one may not be allowed.
+  Stream<int>? _newAllowance;
+  Stream<int>? _newCount;
+  Stream<DateTime?>? _nextDue;
+
+  void _syncStreams() {
+    if (widget.active) {
+      _newAllowance ??= widget.cards.watchNewAllowance(DateTime.now());
+      _newCount ??= widget.cards.watchNewCount();
+      _nextDue ??= widget.cards.watchNextDue(DateTime.now());
+    } else {
+      _newAllowance = null;
+      _newCount = null;
+      _nextDue = null;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _syncStreams();
+  }
+
+  @override
+  void didUpdateWidget(_DueTodayCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) _syncStreams();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -995,18 +1032,43 @@ class _TodayGoalCardState extends State<_TodayGoalCard> {
 
 /// A/R/W/S/T cause chips with counts over every Vault card.
 class _CauseBreakdown extends StatefulWidget {
-  const _CauseBreakdown({required this.cards});
+  const _CauseBreakdown({required this.cards, required this.active});
 
   final CardRepository cards;
+
+  /// See [_DueTodayCard.active].
+  final bool active;
 
   @override
   State<_CauseBreakdown> createState() => _CauseBreakdownState();
 }
 
 class _CauseBreakdownState extends State<_CauseBreakdown> {
-  late final Stream<Map<String, int>> _causeCounts = widget.cards
-      .watchCauseCounts();
-  late final Stream<int> _cardCount = widget.cards.watchCardCount();
+  // Null while the tab is hidden; see [_DueTodayCardState._syncStreams].
+  Stream<Map<String, int>>? _causeCounts;
+  Stream<int>? _cardCount;
+
+  void _syncStreams() {
+    if (widget.active) {
+      _causeCounts ??= widget.cards.watchCauseCounts();
+      _cardCount ??= widget.cards.watchCardCount();
+    } else {
+      _causeCounts = null;
+      _cardCount = null;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _syncStreams();
+  }
+
+  @override
+  void didUpdateWidget(_CauseBreakdown oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) _syncStreams();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1159,10 +1221,14 @@ class _SyllabusCompletionCard extends StatefulWidget {
   const _SyllabusCompletionCard({
     required this.progress,
     required this.seedFuture,
+    required this.active,
   });
 
   final ProgressRepository progress;
   final Future<SyllabusSeed> seedFuture;
+
+  /// See [_DueTodayCard.active].
+  final bool active;
 
   @override
   State<_SyllabusCompletionCard> createState() =>
@@ -1170,8 +1236,28 @@ class _SyllabusCompletionCard extends StatefulWidget {
 }
 
 class _SyllabusCompletionCardState extends State<_SyllabusCompletionCard> {
-  late final Stream<List<ProgressRow>> _progress = widget.progress
-      .watchProgress();
+  // Null while the tab is hidden; see [_DueTodayCardState._syncStreams].
+  Stream<List<ProgressRow>>? _progress;
+
+  void _syncStreams() {
+    if (widget.active) {
+      _progress ??= widget.progress.watchProgress();
+    } else {
+      _progress = null;
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _syncStreams();
+  }
+
+  @override
+  void didUpdateWidget(_SyllabusCompletionCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active != widget.active) _syncStreams();
+  }
 
   @override
   Widget build(BuildContext context) {

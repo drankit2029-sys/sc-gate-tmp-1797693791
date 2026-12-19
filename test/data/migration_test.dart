@@ -430,25 +430,28 @@ void main() {
     });
   }
 
-  test('a migrated database has the same schema shape as a fresh one', () async {
-    // The migration is incremental (ALTER/CREATE per version), so it can
-    // drift from the fresh createAll schema without any row-level test
-    // noticing - a missing index or column default would only show up as
-    // slowness or a constraint difference in production (r94 panel).
-    final fresh = AppDatabase(NativeDatabase.memory());
-    addTearDown(fresh.close);
-    final freshShape = await _schemaShape(fresh);
+  test(
+    'a migrated database has the same schema shape as a fresh one',
+    () async {
+      // The migration is incremental (ALTER/CREATE per version), so it can
+      // drift from the fresh createAll schema without any row-level test
+      // noticing - a missing index or column default would only show up as
+      // slowness or a constraint difference in production (r94 panel).
+      final fresh = AppDatabase(NativeDatabase.memory());
+      addTearDown(fresh.close);
+      final freshShape = await _schemaShape(fresh);
 
-    final file = await _writeV1Database(tempDir);
-    final migrated = AppDatabase.forFile(file);
-    addTearDown(migrated.close);
-    final migratedShape = await _schemaShape(migrated);
+      final file = await _writeV1Database(tempDir);
+      final migrated = AppDatabase.forFile(file);
+      addTearDown(migrated.close);
+      final migratedShape = await _schemaShape(migrated);
 
-    expect(migratedShape.keys.toSet(), freshShape.keys.toSet());
-    for (final key in freshShape.keys) {
-      expect(migratedShape[key], freshShape[key], reason: key);
-    }
-  });
+      expect(migratedShape.keys.toSet(), freshShape.keys.toSet());
+      for (final key in freshShape.keys) {
+        expect(migratedShape[key], freshShape[key], reason: key);
+      }
+    },
+  );
 
   test('v1 -> v2 keeps rows, backfills the scheduler columns from the review '
       'and adds the review cascade', () async {

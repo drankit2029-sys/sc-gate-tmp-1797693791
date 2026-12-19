@@ -154,7 +154,8 @@ class _OmrScreenState extends State<OmrScreen> {
   Future<void> _loadResumable() async {
     try {
       final paperKeys = await widget.settings.keysWithPrefix(_paperKeyPrefix);
-      final found = <({String paperId, String mode, String raw, bool expired})>[];
+      final found =
+          <({String paperId, String mode, String raw, bool expired})>[];
       for (final key in paperKeys) {
         final paperId = key.substring(_paperKeyPrefix.length);
         final raw = await widget.settings.getJson(key);

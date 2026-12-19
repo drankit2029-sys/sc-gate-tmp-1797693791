@@ -131,9 +131,9 @@ void main() {
     await seedUnfinished();
     // Time ran out while the app was closed: the draft has answers but no
     // clock left.
-    final stored =
-        jsonDecode((await settings.getJson('omr.draft.$paperId.full'))!)
-            as Map<String, Object?>;
+    final stored = jsonDecode(
+      (await settings.getJson('omr.draft.$paperId.full'))!,
+    ) as Map<String, Object?>;
     await settings.setJson(
       'omr.draft.$paperId.full',
       jsonEncode({
