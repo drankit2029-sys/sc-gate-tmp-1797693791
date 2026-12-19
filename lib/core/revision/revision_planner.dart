@@ -472,7 +472,7 @@ final class ForecastDay {
     required this.estimatedMinutes,
   });
 
-  /// End of the forecasted day (midnight local time, stored as UTC).
+  /// End of the forecasted day: the next local midnight, as that instant.
   final DateTime day;
   final int dueCount;
 
@@ -491,14 +491,14 @@ List<ForecastDay> forecastRevision({
   Scheduler? scheduler,
 }) {
   final s = scheduler ?? Scheduler();
-  // Local midnight, kept as a UTC instant: the rest of the app groups by
-  // local days, so a UTC boundary would start the forecast at 05:30 for an
-  // IST student.
-  final start = DateTime(now.year, now.month, now.day).toUtc();
   final result = <ForecastDay>[];
   for (var d = 0; d < days; d++) {
-    final dayStart = start.add(Duration(days: d));
-    final end = start.add(Duration(days: d + 1));
+    // Local calendar midnights, not start + exact 24 h Durations: in a DST
+    // timezone the durations drift an hour from local days even though the
+    // rest of the app groups by local days (r96 panel). DateTime normalises
+    // an out-of-range day, so day + d crosses months.
+    final dayStart = DateTime(now.year, now.month, now.day + d);
+    final end = DateTime(now.year, now.month, now.day + d + 1);
     var due = 0;
     var forgetting = 0.0;
     var seconds = 0;

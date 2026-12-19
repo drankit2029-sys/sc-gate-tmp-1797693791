@@ -237,7 +237,10 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       final settings = widget.settings;
       if (settings == null || !await revisionModelEnabled(settings)) return;
       final stored = await loadRevisionModel(settings);
-      final reviews = await widget.reviews.allReviews();
+      // A bounded window: the trainer only needs enough samples to beat the
+      // minimum, and the whole history at a million reviews is tens of MB
+      // (r96 panel).
+      final reviews = await widget.reviews.recentReviews(limit: 20000);
       final data = revisionTrainingData(
         reviews: reviews,
         cardsById: {for (final card in cards) card.id: card},

@@ -350,13 +350,17 @@ MockPaper buildMockPaper({
     // Seeded shuffle first, then a stable sort into the difficulty bands so
     // the spread is real while ties stay seed-dependent.
     pool.shuffle(random);
-    // At most [mockPerTemplate] variants of one template in the paper.
+    // At most [mockPerTemplate] variants of one template in the POOL (just
+    // to bound it): the paper-wide cap is counted on what is actually
+    // picked below, because retaining a candidate the bands skip used to
+    // burn the template's budget for every later section (r96 panel).
+    final retained = <String, int>{};
     pool.retainWhere((question) {
       final template = question.templateId;
       if (template == null) return true;
-      final seen = perTemplate[template] ?? 0;
+      final seen = retained[template] ?? 0;
       if (seen >= mockPerTemplate) return false;
-      perTemplate[template] = seen + 1;
+      retained[template] = seen + 1;
       return true;
     });
     final bands = <List<Question>>[[], [], []];
@@ -387,26 +391,49 @@ MockPaper buildMockPaper({
     if (picked.length > spec.count) {
       picked.removeRange(spec.count, picked.length);
     }
+    // The paper-wide template cap, on what the bands actually picked.
+    picked.retainWhere((question) {
+      final template = question.templateId;
+      if (template == null) return true;
+      final seen = perTemplate[template] ?? 0;
+      if (seen >= mockPerTemplate) return false;
+      perTemplate[template] = seen + 1;
+      return true;
+    });
     final inBand = picked.length;
     // Fill whatever the bands could not supply (or short sections) from the
     // remaining pool in shuffled order.
     if (picked.length < spec.count) {
       final chosen = picked.map((q) => q.id).toSet();
-      if (weighted) {
-        final remaining = [
-          for (final question in pool)
-            if (!chosen.contains(question.id)) question,
-        ];
-        picked.addAll(
-          weightedTake(remaining, spec.count - picked.length, random, weightOf),
-        );
-      } else {
-        for (final question in pool) {
-          if (picked.length >= spec.count) break;
-          if (chosen.contains(question.id)) continue;
-          picked.add(question);
+      // Room left under the cap per template, so neither fill path can
+      // exceed it.
+      final roomInPool = <String, int>{};
+      final remaining = <Question>[];
+      for (final question in pool) {
+        if (chosen.contains(question.id)) continue;
+        final template = question.templateId;
+        if (template == null) {
+          remaining.add(question);
+          continue;
+        }
+        final room =
+            mockPerTemplate -
+            (perTemplate[template] ?? 0) -
+            (roomInPool[template] ?? 0);
+        if (room <= 0) continue;
+        roomInPool[template] = (roomInPool[template] ?? 0) + 1;
+        remaining.add(question);
+      }
+      final filled = weighted
+          ? weightedTake(remaining, spec.count - picked.length, random, weightOf)
+          : remaining.take(spec.count - picked.length);
+      for (final question in filled) {
+        final template = question.templateId;
+        if (template != null) {
+          perTemplate[template] = (perTemplate[template] ?? 0) + 1;
         }
       }
+      picked.addAll(filled);
     }
     // Only filled slots that replaced an exhausted band count; a genuine
     // shortfall is counted by [MockSection.shortfall], not here.

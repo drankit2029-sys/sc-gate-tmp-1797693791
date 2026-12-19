@@ -214,6 +214,41 @@ void main() {
     expect(ids.where((t) => t == 'tpl_one').length, mockPerTemplate);
   });
 
+  test('a template is not burned by retained-but-unpicked candidates', () {
+    // Section 1 has count 1: it retains two variants but picks one. The old
+    // cap counted both at retain time, so section 2 saw the template as used
+    // up and got nothing (r96 panel) - the paper used one variant, not two.
+    const pattern = MockPattern(
+      id: 'cap-two-sections',
+      label: 'Cap',
+      examConfig: 'neet-2025/26',
+      duration: Duration(minutes: 10),
+      sections: [
+        MockSectionSpec(
+          name: 'A',
+          subject: 'PHYSICS',
+          count: 1,
+          types: neetMcqTypes,
+        ),
+        MockSectionSpec(
+          name: 'B',
+          subject: 'PHYSICS',
+          count: 1,
+          types: neetMcqTypes,
+        ),
+      ],
+    );
+    final bank = <Question>[
+      for (var i = 0; i < 10; i++)
+        _q('tpl-$i', templateId: 'tpl_one', difficulty: 1 + (i % 5)),
+    ];
+    final paper = buildMockPaper(bank: bank, pattern: pattern, seed: 3);
+    final used = [
+      for (final section in paper.sections) ...section.questions,
+    ];
+    expect(used.where((q) => q.templateId == 'tpl_one').length, 2);
+  });
+
   test('the JEE Advanced practice pattern fills and imports completely', () {
     expect(ExamConfigs.isKnown(jeeAdvancedPattern.examConfig), isTrue);
     final paper = buildMockPaper(

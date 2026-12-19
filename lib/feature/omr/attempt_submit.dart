@@ -86,9 +86,10 @@ Future<AttemptArchive> archiveAttempt({
       // can no longer leave a resumable duplicate (round 25/33 panel).
       clearDraftKey: draftKey,
     );
-  });
-  if (save.error == null) {
+    // Mastery folds in the SAME transaction: a failure rolls the attempt
+    // back (the draft is kept) instead of leaving an unfolded attempt
+    // behind with no reconciliation (r96 panel).
     await recordMockMastery(questions, result, now: now);
-  }
+  });
   return (attemptId: attemptId, error: save.error, draftSaved: save.draftSaved);
 }

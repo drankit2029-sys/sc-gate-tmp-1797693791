@@ -32,7 +32,6 @@ class ReviewRepository {
   /// (round 32 panel: repositories hid their collaborators).
   final SettingsRepository _settings;
 
-  /// Every review event, oldest first (one-shot history for model training).
   /// Every review, oldest first.
   ///
   /// Ties on [reviewedAt] (drift stores whole seconds) break by id: the
@@ -43,6 +42,20 @@ class ReviewRepository {
             (t) => OrderingTerm.asc(t.reviewedAt),
             (t) => OrderingTerm.asc(t.id),
           ]))
+          .get();
+
+  /// The most recent [limit] reviews, newest first.
+  ///
+  /// The model trainer reads a bounded window instead of the whole history:
+  /// a multi-year account is tens of MB in RAM on the UI isolate just to
+  /// build samples (r96 panel). Newest first because recent evidence is the
+  /// most representative of the current model.
+  Future<List<ReviewRow>> recentReviews({required int limit}) =>
+      (_db.select(_db.reviews)..orderBy([
+            (t) => OrderingTerm.desc(t.reviewedAt),
+            (t) => OrderingTerm.desc(t.id),
+          ])
+          ..limit(limit))
           .get();
 
   /// How many reviews were completed at or after [since] (today's ring).

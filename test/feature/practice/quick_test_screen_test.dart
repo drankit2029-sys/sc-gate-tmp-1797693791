@@ -259,6 +259,9 @@ void main() {
 
     expect(find.text('+0 · skipped'), findsOneWidget);
     expect(find.text('+0 · partial'), findsNothing);
+    // The summary agrees with the row (r96 panel: it counted it partial).
+    expect(find.textContaining('0 partial'), findsOneWidget);
+    expect(find.textContaining('1 skipped'), findsOneWidget);
 
     await _unmount(tester);
     await db.close();

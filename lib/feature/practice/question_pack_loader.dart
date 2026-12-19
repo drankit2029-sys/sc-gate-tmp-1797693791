@@ -60,7 +60,14 @@ const int _offThreadParseBytes = 2 * 1024 * 1024;
 
 /// Packs at least this large are stamped by length + head + tail instead of
 /// a full hash (r90 panel: the 38 MB hash ran on every mount).
-const int _sampledStampBytes = 64 * 1024;
+/// Content stamps already computed in this process, keyed by asset path and
+/// length.
+///
+/// Hashing a 38 MB pack is done once per process, not on every screen
+/// mount: bundled assets cannot change under a running process, so the
+/// cached hash is exact. The old length+head+tail stamp was cheaper but a
+/// same-length middle edit went unnoticed (r96 panel).
+final Map<String, String> _stampCache = <String, String>{};
 
 /// The bundled packs, in load order.
 ///
@@ -132,15 +139,11 @@ class QuestionPackLoader {
       }
       // The bank upsert is idempotent but not free: at a million questions a
       // re-parse and re-write on every screen mount is the jank. A stamp of
-      // the content lets an unchanged bundled pack be skipped. Hashing all
-      // 38 MB on every mount is itself the jank (r90 panel): for large packs
-      // the length plus the head and tail is stamped instead - a bundled
-      // asset only changes with an app update, and any edit moves the tail.
-      final stamp = raw.length < _sampledStampBytes
-          ? '${raw.length}:${stableHash(raw)}'
-          : '${raw.length}:'
-                '${stableHash(raw.substring(0, _sampledStampBytes ~/ 2))}:'
-                '${stableHash(raw.substring(raw.length - _sampledStampBytes ~/ 2))}';
+      // the content lets an unchanged bundled pack be skipped. The full hash
+      // is computed once per process (see [_stampCache]); a sampled stamp
+      // was cheaper but missed a same-length middle edit (r96 panel).
+      final stamp = _stampCache['$path:${raw.length}'] ??= '${raw.length}:'
+          '${stableHash(raw)}';
       // Settings values are JSON-encoded text; compare like with like.
       final storedStamp = jsonEncode(stamp);
       try {

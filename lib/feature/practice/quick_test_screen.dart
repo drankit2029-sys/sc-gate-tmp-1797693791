@@ -1277,15 +1277,18 @@ class _Results extends StatelessWidget {
     final scheme = theme.colorScheme;
     final raw = results.fold<int>(0, (sum, r) => sum + r.marks);
     final correct = results.where((r) => r.grade.correct).length;
-    final partial = results
-        .where((r) => !r.grade.correct && r.grade.partiallyCorrect)
-        .length;
+    // The same buckets the rows show: an unanswered partial is "skipped",
+    // not "partial" (the summary used to disagree with the row - r96 panel).
+    bool isPartial(QuickTestResult r) =>
+        r.answered && !r.grade.correct && r.grade.partiallyCorrect;
+    bool isSkipped(QuickTestResult r) =>
+        !r.answered ||
+        (r.marks == 0 && !r.grade.correct && !isPartial(r));
+    final partial = results.where(isPartial).length;
+    final skipped = results.where(isSkipped).length;
     final wrong = results
-        .where(
-          (r) => !r.grade.correct && !r.grade.partiallyCorrect && r.marks != 0,
-        )
+        .where((r) => !r.grade.correct && !isPartial(r) && !isSkipped(r))
         .length;
-    final skipped = results.length - correct - partial - wrong;
 
     return ListView(
       key: const ValueKey('quick-test-results'),

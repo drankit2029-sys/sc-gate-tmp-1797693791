@@ -54,17 +54,18 @@ List<ChapterOutcome> chapterOutcomes(List<QuestionResult> perQuestion) {
 
 /// Folds one mock's per-chapter outcomes into topic mastery.
 ///
-/// Best effort by design: the attempt row is already saved and mastery can
-/// be rebuilt from it, so a failure here never fails the submission. One
-/// transaction covers every chapter - a mock spans dozens of them.
+/// Runs INSIDE the attempt's transaction (see `archiveAttempt`): a failure
+/// rolls the attempt back too, so mastery and attempt never disagree. The
+/// old best-effort fold could leave an attempt with no mastery and nothing
+/// to reconcile it (r96 panel). One transaction covers every chapter - a
+/// mock spans dozens of them.
 Future<void> recordMockMastery(
   QuestionRepository? questions,
   OmrResult result, {
   required DateTime now,
 }) async {
   if (questions == null) return;
-  try {
-    await questions.recordTopicOutcomes([
+  await questions.recordTopicOutcomes([
       for (final outcome in chapterOutcomes(result.perQuestion))
         (
           topicKey: outcome.chapterId,
@@ -81,7 +82,4 @@ Future<void> recordMockMastery(
           correct: outcome.total > 0 && outcome.correct == outcome.total,
         ),
     ], now: now);
-  } catch (_) {
-    // Best effort: the attempt is saved and mastery can be rebuilt.
-  }
 }
