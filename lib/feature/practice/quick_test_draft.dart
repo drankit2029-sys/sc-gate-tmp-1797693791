@@ -22,6 +22,7 @@ final class QuickTestDraft with DraftClock {
     this.matrix = const {},
     this.statements = const {},
     this.texts = const {},
+    this.elapsed = const <int, int>{},
     required this.startedAt,
     required this.savedAt,
     required this.remainingMs,
@@ -50,6 +51,10 @@ final class QuickTestDraft with DraftClock {
 
   /// `question index -> typed text`. Defaults to empty for old drafts.
   final Map<int, String> texts;
+
+  /// `question index -> milliseconds spent`, so a resumed sitting keeps its
+  /// solve times instead of reporting only the post-crash ones (r95 panel).
+  final Map<int, int> elapsed;
   final DateTime startedAt;
 
   @override
@@ -81,6 +86,9 @@ final class QuickTestDraft with DraftClock {
       for (final entry in statements.entries) '${entry.key}': entry.value,
     },
     'texts': {for (final entry in texts.entries) '${entry.key}': entry.value},
+    'elapsed': {
+      for (final entry in elapsed.entries) '${entry.key}': entry.value,
+    },
     'startedAt': startedAt.toUtc().toIso8601String(),
     'savedAt': savedAt.toUtc().toIso8601String(),
     'remainingMs': remainingMs,
@@ -140,6 +148,12 @@ final class QuickTestDraft with DraftClock {
         if (index == null || entry.value is! String) continue;
         texts[index] = entry.value as String;
       }
+      final elapsed = <int, int>{};
+      for (final entry in (map['elapsed'] as Map? ?? const {}).entries) {
+        final index = int.tryParse('${entry.key}');
+        final ms = entry.value;
+        if (index != null && ms is int && ms >= 0) elapsed[index] = ms;
+      }
       final rawIndex = map['index'];
       final rawRemaining = map['remainingMs'];
       return QuickTestDraft(
@@ -151,6 +165,7 @@ final class QuickTestDraft with DraftClock {
         matrix: matrix,
         statements: statements,
         texts: texts,
+        elapsed: elapsed,
         startedAt:
             DateTime.tryParse(map['startedAt'] as String? ?? '')?.toUtc() ??
             DateTime.now().toUtc(),

@@ -17,6 +17,7 @@ QuickTestDraft _draft({int remainingMs = 600000, DateTime? savedAt}) =>
           'P': ['1', '2'],
         },
       },
+      elapsed: const {0: 1500, 1: 2000},
       startedAt: DateTime.utc(2026, 1, 2, 3),
       savedAt: savedAt ?? DateTime.now().toUtc(),
       remainingMs: remainingMs,
@@ -35,6 +36,8 @@ void main() {
       'P': ['1', '2'],
     });
     expect(parsed.remainingMs, 600000);
+    // Solve times survive a resume instead of restarting at zero.
+    expect(parsed.elapsed, {0: 1500, 1: 2000});
   });
 
   test('statement marks and typed text round-trip', () {
@@ -66,6 +69,7 @@ void main() {
     expect(parsed, isNotNull);
     expect(parsed!.statements, isEmpty);
     expect(parsed.texts, isEmpty);
+    expect(parsed.elapsed, isEmpty);
   });
 
   test('a corrupt payload is no draft, never a crash', () {

@@ -269,6 +269,7 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
         _statements.clear();
         _textAnswers.clear();
         _text.clear();
+        _questionElapsedMs.clear();
         // The clock starts when the questions are on screen: pack-load time
         // must not be deducted from the student.
         _startedAt = widget.clock().toUtc();
@@ -443,6 +444,12 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
           for (final entry in draft.texts.entries)
             if (remap.containsKey(entry.key)) remap[entry.key]!: entry.value,
         });
+      _questionElapsedMs
+        ..clear()
+        ..addAll({
+          for (final entry in draft.elapsed.entries)
+            if (remap.containsKey(entry.key)) remap[entry.key]!: entry.value,
+        });
       // Keep the remaining clock, not the wall clock: startedAt is shifted
       // so the countdown continues from liveRemainingMs.
       _remaining = Duration(milliseconds: draft.liveRemainingMs);
@@ -520,6 +527,10 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
       texts: {
         for (final entry in _textAnswers.entries)
           if (entry.value.trim().isNotEmpty) entry.key: entry.value,
+      },
+      elapsed: {
+        for (final entry in _questionElapsedMs.entries)
+          if (entry.value > 0) entry.key: entry.value,
       },
       startedAt: _startedAt,
       savedAt: widget.clock().toUtc(),
@@ -721,12 +732,20 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
       }
     }
     var unsaved = 0;
+    // A half-saved earlier submit already wrote some of these rows.
+    Set<String> alreadySaved = const <String>{};
+    try {
+      alreadySaved = await widget.questions.attemptedQuestionIds(_sessionId);
+    } catch (_) {
+      // Without the check the worst case is the old double fold.
+    }
     for (var i = 0; i < results.length; i++) {
       // A skipped question is not evidence of a wrong answer: storing it
       // would fold a false failure into topic mastery and streakWrong
       // (r87 panel). Only answered questions reach the coach.
       if (!_isAnswered(i)) continue;
       final result = results[i];
+      if (alreadySaved.contains(result.question.id)) continue;
       try {
         // The same path as Practice: the attempt is stored AND folded into
         // topic mastery, so timed-test evidence reaches the weak-topic coach.

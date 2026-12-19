@@ -306,6 +306,24 @@ class QuestionRepository {
     );
   }
 
+  /// Question ids already stored for [sessionId].
+  ///
+  /// A quick-test submit can fail halfway (the session row is already
+  /// submitted, some answers written). Resuming and submitting again used to
+  /// re-insert the saved answers and fold them into mastery twice; the retry
+  /// skips these (r95 panel).
+  Future<Set<String>> attemptedQuestionIds(String sessionId) async {
+    final q = _db.selectOnly(_db.questionAttempts)
+      ..addColumns([_db.questionAttempts.questionId])
+      ..where(_db.questionAttempts.sessionId.equals(sessionId));
+    final rows = await q.get();
+    return <String>{
+      for (final row in rows)
+        if (row.read(_db.questionAttempts.questionId) != null)
+          row.read(_db.questionAttempts.questionId)!,
+    };
+  }
+
   Future<int> insertAttempt(QuestionAttemptsCompanion entry) {
     return _db.into(_db.questionAttempts).insert(entry);
   }
