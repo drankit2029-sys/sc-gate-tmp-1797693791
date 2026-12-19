@@ -275,41 +275,35 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   );
 
   void _applyDraft(AttemptDraft draft) {
-    final restored = draft.decodeAnswers(_questions.length);
+    final restored = restoreAttemptDraft(
+      draft,
+      questionCount: _questions.length,
+      clock: widget.clock,
+    );
     final numeric = <int, NumericEntry>{};
     for (final entry in draft.numeric.entries) {
       // parse keeps a leading '-' (the old char replay dropped it).
       final rebuilt = NumericEntry.parse(entry.value);
       if (rebuilt.isNotEmpty) numeric[entry.key] = rebuilt;
     }
-    final index = draft.index.clamp(
-      0,
-      _questions.isEmpty ? 0 : _questions.length - 1,
-    );
     setState(() {
       _answers
         ..clear()
-        ..addAll(restored);
+        ..addAll(restored.answers);
       _numeric
         ..clear()
         ..addAll(numeric);
       _visited
         ..clear()
         ..addAll(draft.visited)
-        ..add(index);
-      _index = index;
+        ..add(restored.index);
+      _index = restored.index;
       _startedAt = draft.startedAt;
     });
-    final remainingMs = draft.remainingMs;
-    if (remainingMs == null) return;
+    final timer = restored.timer;
+    if (timer == null) return;
     // Dead time is debited from both clocks: a kill is not a free pause.
-    _timer = resumeTimerFromDraft(draft, clock: widget.clock);
-    _timer.start();
-    _timer.restoreQuestionTime(<int, Duration>{
-      for (final entry in draft.timeSpentMs.entries)
-        entry.key: Duration(milliseconds: entry.value),
-    });
-    _timer.enterQuestion(_index);
+    _timer = timer;
     _attemptRunning = true;
     _startTicker();
   }

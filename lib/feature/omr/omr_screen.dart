@@ -1421,34 +1421,28 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   );
 
   void _applyDraft(AttemptDraft draft) {
-    final restored = draft.decodeAnswers(_questions.length);
-    final index = draft.index.clamp(
-      0,
-      _questions.isEmpty ? 0 : _questions.length - 1,
+    final restored = restoreAttemptDraft(
+      draft,
+      questionCount: _questions.length,
+      clock: widget.clock,
     );
     setState(() {
       _answers
         ..clear()
-        ..addAll(restored);
-      _index = index;
+        ..addAll(restored.answers);
+      _index = restored.index;
       _visited
         ..addAll(draft.visited)
-        ..add(index);
+        ..add(_index);
       _startedAt = draft.startedAt;
     });
     // The resumed question may be far past the first palette rows.
-    _revealPaletteBubble(index);
-    final remainingMs = draft.remainingMs;
-    if (remainingMs == null) return;
+    _revealPaletteBubble(_index);
+    final timer = restored.timer;
+    if (timer == null) return;
     // Resume from the stored remaining time minus the time spent dead -
     // never the wall clock alone, and never a free pause.
-    _timer = resumeTimerFromDraft(draft, clock: widget.clock);
-    _timer.start();
-    _timer.restoreQuestionTime(<int, Duration>{
-      for (final entry in draft.timeSpentMs.entries)
-        entry.key: Duration(milliseconds: entry.value),
-    });
-    _timer.enterQuestion(_index);
+    _timer = timer;
     _startTimers();
   }
 

@@ -38,7 +38,9 @@ String paperContentFingerprint(PaperImport paper) {
     ..write('\u0003')
     ..write(paper.windowMin ?? '')
     ..write('\u0003')
-    ..write('${paper.marks.correct}/${paper.marks.wrong}/${paper.marks.unattempted}');
+    ..write(
+      '${paper.marks.correct}/${paper.marks.wrong}/${paper.marks.unattempted}',
+    );
   for (final question in paper.questions) {
     buffer
       ..write('\u0000')
@@ -260,6 +262,34 @@ class AttemptDraft with DraftClock {
     }
     return restored;
   }
+}
+
+/// Restores the common draft payload into an attempt shell.
+///
+/// Answers, the clamped cursor and the resumed timer (started, with the
+/// stored per-question time and the cursor's question entered) were
+/// near-verbatim copies in the OMR and JEE shells - r95 measured ~40 % of the
+/// OMR sitting State matching the JEE one. The shell keeps only what is its
+/// own: numeric entries and palette reveal on OMR, numeric entries on JEE.
+({Map<int, Answer> answers, int index, OmrTimer? timer}) restoreAttemptDraft(
+  AttemptDraft draft, {
+  required int questionCount,
+  DateTime Function()? clock,
+}) {
+  final answers = draft.decodeAnswers(questionCount);
+  final index = draft.index.clamp(
+    0,
+    questionCount == 0 ? 0 : questionCount - 1,
+  );
+  final remainingMs = draft.remainingMs;
+  if (remainingMs == null) return (answers: answers, index: index, timer: null);
+  final timer = resumeTimerFromDraft(draft, clock: clock)..start();
+  timer.restoreQuestionTime(<int, Duration>{
+    for (final entry in draft.timeSpentMs.entries)
+      entry.key: Duration(milliseconds: entry.value),
+  });
+  timer.enterQuestion(index);
+  return (answers: answers, index: index, timer: timer);
 }
 
 /// The shared "Resume this attempt?" prompt.
