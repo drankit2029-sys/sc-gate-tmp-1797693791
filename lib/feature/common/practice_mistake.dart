@@ -1,0 +1,39 @@
+/// Files a wrong practice answer as a Vault card.
+///
+/// Shared by every Practice entry point so the mistake enters the FSRS queue
+/// instead of dying with the practice session - the dashboard coach practice
+/// had this from the start, the chapter practice opened from a lesson did not
+/// (r94 panel).
+library;
+
+import '../../core/question/question.dart';
+import '../../data/repositories/study_repository.dart';
+
+Future<void> filePracticeMistake(
+  CardRepository cards,
+  Question question,
+) async {
+  // The card must be re-attemptable as the original question: keeping only
+  // the stem dropped the options and the answer (r93 panel).
+  final options = question.options.isEmpty
+      ? ''
+      : '\n\n${[for (final option in question.options) '${option.key}. ${option.text}'].join('\n')}';
+  final answer = question.answer;
+  final key = switch (answer) {
+    OptionAnswer() => answer.keys.join(', '),
+    NumericAnswer() => '${answer.value}',
+    _ => null,
+  };
+  final back = [
+    if (key != null) 'Answer: $key',
+    if (question.explanation != null && question.explanation!.isNotEmpty)
+      question.explanation!,
+    ...question.solutionSteps,
+  ].join('\n\n');
+  await cards.insertCard(
+    front: '${question.stem}$options',
+    back: back.isEmpty ? 'Practised as ${question.id}' : back,
+    syllabusItemId: question.chapterId,
+    tags: const ['practice'],
+  );
+}

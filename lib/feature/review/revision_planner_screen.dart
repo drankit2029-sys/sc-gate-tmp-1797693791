@@ -747,10 +747,23 @@ class _ForecastCard extends StatelessWidget {
                             '${forecast[i].dueCount} due',
                             style: theme.textTheme.labelMedium,
                           ),
-                          if (forecast[i].dueCount > 0)
+                          // Rounded to 0 the risk line read "1 due / 0 at
+                          // risk": below half a question it says nothing
+                          // (r94 panel).
+                          if (forecast[i].dueCount > 0 &&
+                              forecast[i].expectedForgetting >= 0.5)
                             Text(
                               '${forecast[i].expectedForgetting.round()} at risk',
                               key: ValueKey('planner-forecast-risk-$i'),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          if (forecast[i].dueCount > 0 &&
+                              forecast[i].estimatedMinutes > 0)
+                            Text(
+                              '~${forecast[i].estimatedMinutes} min',
+                              key: ValueKey('planner-forecast-minutes-$i'),
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),

@@ -41,7 +41,6 @@ import '../common/scroll_end_hint.dart';
 import 'jee_cbt_screen.dart';
 import 'attempt_history_screen.dart';
 import 'attempt_submit.dart';
-import 'mock_mastery.dart';
 import 'attempt_draft.dart';
 import 'attempt_draft_autosave.dart';
 import 'burst_slice.dart';
@@ -1151,7 +1150,8 @@ class OmrAttemptView extends StatefulWidget {
 class _OmrAttemptViewState extends State<OmrAttemptView>
     with
         DraftLifecycleFlush<OmrAttemptView>,
-        AttemptDraftAutosave<OmrAttemptView> {
+        AttemptDraftAutosave<OmrAttemptView>,
+        WidgetsBindingObserver {
   late final PaperImport _paper;
   late final List<PaperQuestion> _questions;
   late OmrTimer _timer;
@@ -1203,6 +1203,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final source = widget.paper;
     if (widget.mode == OmrMode.burstDrill) {
       _paper = PaperImport(
@@ -1232,6 +1233,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     _timer.startWindow();
     _timer.start();
     if (_questions.isNotEmpty) _timer.enterQuestion(0);
+    _attemptRunning = true;
     _startTimers();
     _settings = widget.settings;
     final seedLoader = widget.seedLoader;
@@ -1241,6 +1243,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     _tick.dispose();
     _stallTimer?.cancel();
@@ -1264,6 +1267,30 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       windowDuration: window,
       clock: widget.clock,
     );
+  }
+
+  /// Whether an attempt is on screen (the timer exists only then).
+  bool _attemptRunning = false;
+
+  /// The wall clock keeps running while the app is backgrounded: the 1 s
+  /// ticker is paused there (battery) and an expiry is acted on immediately
+  /// on resume instead of at the next tick (r94 panel).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_attemptRunning) return;
+    if (state == AppLifecycleState.resumed) {
+      if (_timer.isExpired) {
+        unawaited(_finishAttempt());
+      } else {
+        _startTimers();
+      }
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _ticker?.cancel();
+      _ticker = null;
+      _stallTimer?.cancel();
+      _stallTimer = null;
+    }
   }
 
   void _startTimers() {
@@ -1518,6 +1545,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   Future<void> _finishAttempt() async {
     if (_submitted) return;
     _submitted = true;
+    _attemptRunning = false;
     _ticker?.cancel();
     _ticker = null;
     _stallTimer?.cancel();
@@ -1529,39 +1557,23 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       AnswerSheet(_answers),
       timeSpentMs: _timeSpentMs(),
     );
-    final now = DateTime.now().toUtc();
-    int? savedAttemptId;
-    final save = await commitDraftAndSave(() async {
-      final id = await widget.attempts.insertAttempt(
-        examConfig: _paper.examConfig,
-        sourceLabel: _paper.sourceLabel,
-        sittingLabel: _paper.sittingLabel,
-        kind: 'in-app',
-        durationMin: _paper.durationMin,
-        windowMin: _paper.windowMin,
-        startedAt: _startedAt,
-        finishedAt: now,
-        rawScore: result.rawScore.toDouble(),
-        maxScore: result.maxScore.toDouble(),
-        resultsJson: jsonEncode(result.toJson()),
-        createdAt: now,
-        // The draft is deleted in the same transaction as the insert: a kill
-        // can no longer leave a resumable duplicate (round 25/33 panel).
-        clearDraftKey: _draftKey,
-      );
-      savedAttemptId = id;
-    });
-
-    if (save.error == null) {
-      await recordMockMastery(widget.questions, result, now: now);
-    }
+    final save = await archiveAttempt(
+      attempts: widget.attempts,
+      questions: widget.questions,
+      paper: _paper,
+      result: result,
+      startedAt: _startedAt,
+      now: DateTime.now().toUtc(),
+      draftKey: _draftKey,
+      commit: commitDraftAndSave,
+    );
 
     if (!mounted) return;
     setState(() {
       _result = result;
       _saveError = save.error;
       _draftSaved = save.draftSaved;
-      _savedAttemptId = savedAttemptId;
+      _savedAttemptId = save.attemptId;
     });
     if (save.error == null) widget.onAttemptSubmitted?.call();
   }
@@ -1579,6 +1591,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       _timer = _buildTimer();
       _timer.start();
       if (_questions.isNotEmpty) _timer.enterQuestion(0);
+      _attemptRunning = true;
     });
     discardPendingDraft();
     _noteInteraction();

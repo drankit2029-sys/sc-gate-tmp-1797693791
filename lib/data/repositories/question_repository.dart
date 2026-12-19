@@ -76,9 +76,34 @@ class QuestionRepository {
     Set<String>? exams,
     Set<String>? types,
     Set<int>? difficulties,
-  }) async {
-    if (limit <= 0) return const <QuestionRow>[];
+  }) {
+    if (limit <= 0) return Future.value(const <QuestionRow>[]);
+    // One read transaction: the count and the slices must see the same bank,
+    // or a concurrent write shifts the offsets and a row is duplicated or
+    // skipped (r94 panel). Drift routes queries on this repository's
+    // executor into the transaction.
+    return _db.transaction(() => _sampleQuestions(
+      limit: limit,
+      seed: seed,
+      subject: subject,
+      chapterIds: chapterIds,
+      topicIds: topicIds,
+      exams: exams,
+      types: types,
+      difficulties: difficulties,
+    ));
+  }
 
+  Future<List<QuestionRow>> _sampleQuestions({
+    required int limit,
+    int? seed,
+    String? subject,
+    Set<String>? chapterIds,
+    Set<String>? topicIds,
+    Set<String>? exams,
+    Set<String>? types,
+    Set<int>? difficulties,
+  }) async {
     // Exactly uniform: every row occupies exactly one position in the
     // random_key order, so a uniform offset picks every row with equal
     // probability. The old pivot-and-wrap sampler was gap-biased (a row's
@@ -226,6 +251,19 @@ class QuestionRepository {
       for (final row in rows)
         if (row.read(subject) != null) row.read(subject)!,
     ];
+  }
+
+  /// Whether the bank holds at least one published question.
+  ///
+  /// EXISTS stops at the first row; [countQuestions] walks the whole index,
+  /// and the pack loader only needs an existence answer on every mount
+  /// (r94 panel).
+  Future<bool> hasQuestions() async {
+    final q = _db.selectOnly(_db.questions)
+      ..addColumns([_db.questions.id])
+      ..limit(1);
+    q.where(_db.questions.status.equals('published'));
+    return await q.getSingleOrNull() != null;
   }
 
   Future<int> countQuestions({String? subject, String? exam}) async {

@@ -46,15 +46,6 @@ class ReviewRepository {
     return (await query.getSingle()).read(count) ?? 0;
   }
 
-  /// Just the review timestamps: the streak math needs dates, not rows, and
-  /// the reviews table only grows (round 33 panel).
-  Stream<List<DateTime>> watchReviewDates() {
-    return (_db.selectOnly(_db.reviews)..addColumns([_db.reviews.reviewedAt]))
-        .map((row) => row.read(_db.reviews.reviewedAt)!)
-        .watch()
-        .map((dates) => dates.toList(growable: false));
-  }
-
   /// Grades card [cardId] with [rating] at [now] using the pure-Dart
   /// [Scheduler], then persists the new FSRS state on the card and inserts the
   /// matching [Reviews] row atomically.

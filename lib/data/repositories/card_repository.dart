@@ -363,8 +363,10 @@ class CardRepository {
     CardRow card, {
     required String front,
     required String back,
-    String? cause,
-    String? syllabusItemId,
+    // Required (null clears): an omitted optional used to silently wipe the
+    // stored value (r94 panel).
+    required String? cause,
+    required String? syllabusItemId,
     List<String> tags = const <String>[],
   }) async {
     final affected =

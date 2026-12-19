@@ -119,11 +119,14 @@ class BackupService {
   /// Hard cap on the total string content of the decoded data.json (64 MiB).
   static const int maxDecodedDataBytes = 64 * 1024 * 1024;
 
-  /// Why [json] exceeds [budget] bytes of string content, or null.
+  /// Why [json] exceeds [budget] bytes of decoded content, or null.
   ///
   /// The entry cap bounds the raw bytes; decoding can expand them (each
-  /// string becomes an object with overhead), so the decoded payload is
-  /// measured before any row is materialized.
+  /// node becomes an object with overhead), so the decoded payload is
+  /// measured before any row is materialized. Every node is charged a fixed
+  /// overhead - a payload of millions of empty lists carries no strings at
+  /// all but still materializes as millions of objects (r94 panel), and map
+  /// keys are strings like any other.
   static String? decodedBudgetError(
     Object? json, {
     int budget = maxDecodedDataBytes,
@@ -131,11 +134,13 @@ class BackupService {
     var total = 0;
     void walk(Object? node) {
       if (total > budget) return;
+      total += 16;
       if (node is String) {
         total += node.length;
       } else if (node is Map) {
-        for (final value in node.values) {
-          walk(value);
+        for (final entry in node.entries) {
+          walk(entry.key);
+          walk(entry.value);
         }
       } else if (node is List) {
         for (final value in node) {

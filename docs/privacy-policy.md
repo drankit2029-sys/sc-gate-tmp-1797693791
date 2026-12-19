@@ -18,8 +18,8 @@ OWNER ACTION REQUIRED before submission:
 **Last updated: 2026-12-16**
 
 Study Companion is a study app for competitive-exam preparation (NEET and
-JEE), published for Android, iOS and the web, with desktop builds available
-as local previews. It is **local-first**: your
+JEE). Android is the release train; iOS and web builds are also available,
+and desktop builds are local previews. It is **local-first**: your
 study data stays on your device and is not sent to us.
 
 ## 1. Summary

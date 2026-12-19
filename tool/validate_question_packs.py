@@ -46,8 +46,33 @@ KNOWN_TYPES = OPTION_TYPES | NUMERIC_TYPES | {
 # exam a question fits.
 EXAM_MASK_BITS = {"JEE_MAIN": 1, "JEE_ADV": 2, "NEET": 4}
 
+# Mirrors examQuestionTypeCodes in the same file: the types a student of each
+# exam can meet in the paper. A question tagged with an exam that does not
+# allow its type is hidden by the exam chip - reported as a note, not an
+# error, because the tag is metadata an author can correct.
+EXAM_TYPE_CODES = {
+    "NEET": {"MCQ_SINGLE", "ASSERTION_REASON"},
+    "JEE_MAIN": {
+        "MCQ_SINGLE",
+        "NUM_INT",
+        "MATRIX_MATCH",
+        "PARAGRAPH",
+        "STATEMENT_GRID",
+    },
+    "JEE_ADV": {
+        "MCQ_SINGLE",
+        "MCQ_MULTI",
+        "NUM_INT",
+        "NUM_DECIMAL",
+        "MATRIX_MATCH",
+        "PARAGRAPH",
+        "STATEMENT_GRID",
+    },
+}
+
 errors = []
 notes = []
+exam_type_mismatch = {}
 
 
 def err(where, message):
@@ -229,9 +254,13 @@ def main():
             if not isinstance(chapter, str) or chapter not in chapter_ids:
                 err(where, f"chapterId {chapter!r} is not in the syllabus seed")
 
+            exam = question.get("exam")
             qtype = question.get("type")
             if qtype not in KNOWN_TYPES:
                 err(where, f"unknown type {qtype!r}")
+            elif exam in EXAM_TYPE_CODES and qtype not in EXAM_TYPE_CODES[exam]:
+                pair = f"{exam} {qtype}"
+                exam_type_mismatch[pair] = exam_type_mismatch.get(pair, 0) + 1
 
             difficulty = question.get("difficulty")
             if (
@@ -241,7 +270,6 @@ def main():
             ):
                 err(where, "difficulty must be an integer 1..5")
 
-            exam = question.get("exam")
             if exam not in EXAM_MASK_BITS:
                 err(where, f"unknown exam {exam!r}")
             exam_mask = question.get("examMask")
@@ -476,6 +504,14 @@ def main():
         note(
             f"{missing_tolerance} NUM_* answers omit tolerance "
             "(the app defaults it to 0)"
+        )
+    if exam_type_mismatch:
+        note(
+            "exam tag vs type (the app's exam chip hides these): "
+            + ", ".join(
+                f"{pair}: {count}"
+                for pair, count in sorted(exam_type_mismatch.items())
+            )
         )
 
     _check_generated_id_prefixes(root, pack_paths)

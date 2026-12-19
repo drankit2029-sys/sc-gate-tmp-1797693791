@@ -228,7 +228,9 @@ final class ForgetRiskModel {
     if (raw is! List || samples is! int) return null;
     final weights = <double>[];
     for (final value in raw) {
-      if (value is! num) return null;
+      // jsonDecode('1e999') is Infinity: a non-finite weight would make the
+      // prediction NaN and the risk sort unstable (r94 panel).
+      if (value is! num || !value.isFinite) return null;
       weights.add(value.toDouble());
     }
     if (weights.length != featureCount + 1) return null;

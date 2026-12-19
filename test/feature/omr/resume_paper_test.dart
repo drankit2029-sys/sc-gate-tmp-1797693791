@@ -86,22 +86,29 @@ void main() {
     );
   }
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester, {double textScale = 1}) async {
     tester.view.physicalSize = const Size(800, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       MaterialApp(
-        home: OmrScreen(
-          attempts: AttemptRepository(db),
-          settings: settings,
-          cards: CardRepository(db),
-          seedLoader: () async => SyllabusSeed.parse(
-            File('assets/syllabus_seed.json').readAsStringSync(),
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(textScale),
+            ),
+            child: OmrScreen(
+              attempts: AttemptRepository(db),
+              settings: settings,
+              cards: CardRepository(db),
+              seedLoader: () async => SyllabusSeed.parse(
+                File('assets/syllabus_seed.json').readAsStringSync(),
+              ),
+              pickPaperJson: () async => null,
+              loadSamplePaper: () async => paperBody,
+            ),
           ),
-          pickPaperJson: () async => null,
-          loadSamplePaper: () async => paperBody,
         ),
       ),
     );
@@ -120,6 +127,23 @@ void main() {
 
     // The attempt reopened from the stored paper alone.
     expect(find.byKey(const ValueKey('omr-attempt')), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('2x text scale opens the attempt without overflow', (
+    tester,
+  ) async {
+    await seedUnfinished();
+    await pump(tester, textScale: 2);
+
+    await tester.tap(find.byKey(ValueKey('omr-resume-start-$paperId-full')));
+    await tester.pumpAndSettle();
+
+    // An overflowing row reports a FlutterError in debug (r94 panel: the
+    // dense attempt screens had no 2x coverage).
+    expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));

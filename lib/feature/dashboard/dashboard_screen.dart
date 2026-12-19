@@ -22,6 +22,7 @@ import '../coach/exam_profile.dart';
 import '../common/due_label.dart';
 import '../../core/revision/today_snapshot.dart';
 import '../common/feature_metrics.dart';
+import '../common/practice_mistake.dart';
 import '../common/motion.dart';
 import '../omr/attempt_insights.dart';
 import '../omr/omr_screen.dart';
@@ -194,31 +195,8 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   /// A wrong practice answer becomes a Vault card, so the mistake enters the
   /// FSRS queue instead of dying with the practice session.
-  Future<void> _filePracticeMistake(Question question) async {
-    // The card must be re-attemptable as the original question: keeping
-    // only the stem dropped the options and the answer (r93 panel).
-    final options = question.options.isEmpty
-        ? ''
-        : '\n\n${[for (final option in question.options) '${option.key}. ${option.text}'].join('\n')}';
-    final answer = question.answer;
-    final key = switch (answer) {
-      OptionAnswer() => answer.keys.join(', '),
-      NumericAnswer() => '${answer.value}',
-      _ => null,
-    };
-    final back = [
-      if (key != null) 'Answer: $key',
-      if (question.explanation != null && question.explanation!.isNotEmpty)
-        question.explanation!,
-      ...question.solutionSteps,
-    ].join('\n\n');
-    await widget.cards.insertCard(
-      front: '${question.stem}$options',
-      back: back.isEmpty ? 'Practised as ${question.id}' : back,
-      syllabusItemId: question.chapterId,
-      tags: const ['practice'],
-    );
-  }
+  Future<void> _filePracticeMistake(Question question) =>
+      filePracticeMistake(widget.cards, question);
 
   void _openOmr() {
     Navigator.of(context).push<void>(

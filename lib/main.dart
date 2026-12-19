@@ -20,6 +20,7 @@ import 'data/repositories/study_repository.dart';
 import 'feature/practice/practice_screen.dart';
 import 'feature/blocker/blocker_service.dart';
 import 'feature/common/motion.dart';
+import 'feature/common/practice_mistake.dart';
 import 'feature/dashboard/dashboard_screen.dart';
 import 'feature/monetization/ad_banner.dart';
 import 'feature/monetization/consent.dart';
@@ -722,6 +723,10 @@ class _HomeShellState extends State<_HomeShell> {
         builder: (context) => PracticeScreen(
           questions: widget.container.questions,
           settings: widget.container.settings,
+          // The same Vault filing as the dashboard practice: a wrong answer
+          // here must not be the one path that drops the mistake (r94 panel).
+          onAddToVault: (question) =>
+              filePracticeMistake(widget.container.cards, question),
           initialChapter: chapterId,
           initialChapterTitle: title,
         ),

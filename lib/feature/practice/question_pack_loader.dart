@@ -48,7 +48,7 @@ Future<QuestionPackLoadResult?> ensureBundledQuestionsLoaded(
   QuestionRepository repository, {
   QuestionPackLoader? loader,
 }) async {
-  if (await repository.countQuestions() > 0) return null;
+  if (await repository.hasQuestions()) return null;
   return (loader ?? QuestionPackLoader(repository: repository)).load();
 }
 
@@ -107,7 +107,7 @@ class QuestionPackLoader {
       if (cachedStamp != null && settings != null) {
         try {
           if (await settings!.getJson(stampKey) == jsonEncode(cachedStamp) &&
-              await repository.countQuestions() > 0) {
+              await repository.hasQuestions()) {
             continue;
           }
         } catch (_) {
@@ -141,7 +141,7 @@ class QuestionPackLoader {
         // The stamp is cache, not data: a restored backup carries it even
         // though the questions table is rebuilt from assets, so an empty
         // bank must never be skipped.
-        if (unchanged && await repository.countQuestions() > 0) continue;
+        if (unchanged && await repository.hasQuestions()) continue;
       } catch (_) {
         // An unreadable stamp just means a reload.
       }

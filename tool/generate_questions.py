@@ -696,13 +696,16 @@ def tpl_math_linear_eq() -> list[dict]:
                 c = a * x + b
                 n += 1
                 opts, key = _mcq([x, x + 1, x - 1, -x], x)
+                coeff = 'x' if a == 1 else f'{a}x'
+                term = '' if b == 0 else ('+ ' if b > 0 else '- ') + str(abs(b))
+                lhs = f"{coeff} {term}".strip()
                 out.append(_q(
                     qid=f"{tid}-{n}", exam="JEE_MAIN", exam_mask=1, subject="MATHEMATICS",
                     chapter="math-05-linear-inequalities", topic="linear-equations",
                     qtype="NUM_INT", difficulty=1,
-                    stem=f"Find the value of x satisfying {a}x + ({b}) = {c}.",
+                    stem=f"Find the value of x satisfying {lhs} = {c}.",
                     options=None, answer=x,
-                    steps=[f"{a}x = {c} - ({b}) = {c-b}.", f"x = {c-b}/{a} = {x}."],
+                    steps=[f"{coeff} = {c} - ({b}) = {c-b}.", f"x = {c-b}/{a} = {x}."],
                     explanation=f"Solving gives x = {x}.",
                     tags=["linear-equation"], template_id=tid,
                 ))

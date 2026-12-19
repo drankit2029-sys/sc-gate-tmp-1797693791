@@ -122,10 +122,18 @@ void main() {
     };
     expect(BackupService.decodedBudgetError(payload, budget: 50), isNotNull);
     expect(BackupService.decodedBudgetError(payload, budget: 1000), isNull);
-    // Non-string leaves cost nothing.
+    // Every node costs its heap overhead even without strings, so a payload
+    // made of millions of empty containers is still bounded (r94 panel).
     expect(
-      BackupService.decodedBudgetError([1, 2, true, null], budget: 0),
+      BackupService.decodedBudgetError([1, 2, true, null], budget: 1000),
       isNull,
+    );
+    expect(
+      BackupService.decodedBudgetError(
+        [for (var i = 0; i < 100; i++) <int>[]],
+        budget: 1000,
+      ),
+      isNotNull,
     );
   });
 

@@ -25,7 +25,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/import/paper_import.dart';
 import '../../data/repositories/question_repository.dart';
-import 'mock_mastery.dart';
 import '../../core/lifecycle/draft_lifecycle_flush.dart';
 import '../../data/repositories/study_repository.dart';
 import 'attempt_history_screen.dart';
@@ -86,7 +85,10 @@ class JeeCbtScreen extends StatefulWidget {
 }
 
 class _JeeCbtScreenState extends State<JeeCbtScreen>
-    with DraftLifecycleFlush<JeeCbtScreen>, AttemptDraftAutosave<JeeCbtScreen> {
+    with
+        DraftLifecycleFlush<JeeCbtScreen>,
+        AttemptDraftAutosave<JeeCbtScreen>,
+        WidgetsBindingObserver {
   late final List<PaperQuestion> _questions;
   late OmrTimer _timer;
   late DateTime _startedAt;
@@ -115,6 +117,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _questions = widget.paper.questions;
     _startedAt = DateTime.now().toUtc();
     _timer = _buildTimer();
@@ -126,6 +129,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       _timer.enterQuestion(0);
       _visited.add(0);
     }
+    _attemptRunning = true;
     _startTicker();
     _settings = widget.settings;
     final seedLoader = widget.seedLoader;
@@ -133,8 +137,30 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     unawaited(_offerResume());
   }
 
+  /// Whether an attempt is on screen (the timer exists only then).
+  bool _attemptRunning = false;
+
+  /// See [_OmrScreenState.didChangeAppLifecycleState]: the ticker pauses in
+  /// the background and an expiry is acted on immediately on resume.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_attemptRunning) return;
+    if (state == AppLifecycleState.resumed) {
+      if (_timer.isExpired) {
+        unawaited(_finishAttempt());
+      } else {
+        _startTicker();
+      }
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _ticker?.cancel();
+      _ticker = null;
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     _tick.dispose();
     cancelDraftSave();
@@ -276,6 +302,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
         entry.key: Duration(milliseconds: entry.value),
     });
     _timer.enterQuestion(_index);
+    _attemptRunning = true;
     _startTicker();
   }
 
@@ -396,6 +423,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   Future<void> _finishAttempt() async {
     if (_submitted) return;
     _submitted = true;
+    _attemptRunning = false;
     _ticker?.cancel();
     _ticker = null;
     _timer.finish();
@@ -405,38 +433,23 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       AnswerSheet(_answers),
       timeSpentMs: _timeSpentMs(),
     );
-    final now = DateTime.now().toUtc();
-    int? savedAttemptId;
-    final save = await commitDraftAndSave(() async {
-      savedAttemptId = await widget.attempts.insertAttempt(
-        examConfig: widget.paper.examConfig,
-        sourceLabel: widget.paper.sourceLabel,
-        sittingLabel: widget.paper.sittingLabel,
-        kind: 'in-app',
-        durationMin: widget.paper.durationMin,
-        windowMin: widget.paper.windowMin,
-        startedAt: _startedAt,
-        finishedAt: now,
-        rawScore: result.rawScore.toDouble(),
-        maxScore: result.maxScore.toDouble(),
-        resultsJson: jsonEncode(result.toJson()),
-        createdAt: now,
-        // The draft is deleted in the same transaction as the insert: a kill
-        // can no longer leave a resumable duplicate (round 25/33 panel).
-        clearDraftKey: _draftKey,
-      );
-    });
-
-    if (save.error == null) {
-      await recordMockMastery(widget.questions, result, now: now);
-    }
+    final save = await archiveAttempt(
+      attempts: widget.attempts,
+      questions: widget.questions,
+      paper: widget.paper,
+      result: result,
+      startedAt: _startedAt,
+      now: DateTime.now().toUtc(),
+      draftKey: _draftKey,
+      commit: commitDraftAndSave,
+    );
 
     if (!mounted) return;
     setState(() {
       _result = result;
       _saveError = save.error;
       _draftSaved = save.draftSaved;
-      _savedAttemptId = savedAttemptId;
+      _savedAttemptId = save.attemptId;
     });
   }
 
@@ -460,6 +473,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       }
     });
     discardPendingDraft();
+    _attemptRunning = true;
     _startTicker();
   }
 
