@@ -330,7 +330,7 @@ class BackupService {
   /// whose file is gone are recorded in `missingImages` instead, and import
   /// clears those cards' `imagePath` rather than keeping a dangling path.
   Future<File> exportAll({required Directory outDir}) async {
-    // One read transaction for all six tables: a review or edit committed
+    // One read transaction for all exported tables: a review or edit committed
     // between two selects would otherwise produce a zip with mismatched
     // cards/reviews (e.g. a review row whose card is in the newer snapshot).
     final snapshot = await _db.transaction(() async {

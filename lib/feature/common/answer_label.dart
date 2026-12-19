@@ -41,7 +41,9 @@ String answerLabel(Question question, QuestionAnswer answer) {
   }
   if (answer is OrderedAnswer) {
     // The item texts the tiles showed, not the authored keys.
-    final byKey = {for (final option in question.options) option.key: option.text};
+    final byKey = {
+      for (final option in question.options) option.key: option.text,
+    };
     return answer.items.map((item) => byKey[item] ?? item).join(' -> ');
   }
   if (answer is TextAnswer) return answer.accepted.join(' / ');

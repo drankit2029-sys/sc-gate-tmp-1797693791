@@ -37,10 +37,7 @@ void main() {
   });
 
   test('both web assets are committed and non-empty', () {
-    for (final path in const [
-      'web/sqlite3.wasm',
-      'web/drift_worker.dart.js',
-    ]) {
+    for (final path in const ['web/sqlite3.wasm', 'web/drift_worker.dart.js']) {
       final file = File(path);
       expect(file.existsSync(), isTrue, reason: path);
       expect(file.lengthSync(), greaterThan(1024), reason: path);

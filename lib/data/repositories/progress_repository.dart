@@ -23,15 +23,20 @@ class ProgressRepository {
     // each branch walk its time index instead of the whole table every
     // time the dashboard re-runs on an answer (r93 panel: 446 ms at
     // 100k reviews + 200k attempts).
+    final now = DateTime.now();
     final cutoffSeconds =
-        DateTime.now()
-            .subtract(const Duration(days: 366 * 5))
-            .millisecondsSinceEpoch ~/
+        now.subtract(const Duration(days: 366 * 5)).millisecondsSinceEpoch ~/
         Duration.millisecondsPerSecond;
+    // The offset comes from Dart, not SQLite's 'localtime': on the wasm web
+    // build SQLite's process timezone need not be the browser's, which
+    // shifted the streak day around midnight (r94 panel).
+    final offsetSeconds = now.timeZoneOffset.inSeconds;
+    final offsetModifier =
+        '${offsetSeconds < 0 ? '-' : '+'}${offsetSeconds.abs()} seconds';
     final query = _db.customSelect(
       '''
 SELECT day, COUNT(*) AS n FROM (
-  SELECT date(at, 'unixepoch', 'localtime') AS day FROM (
+  SELECT date(at, 'unixepoch', ?) AS day FROM (
     SELECT reviewed_at AS at FROM reviews WHERE reviewed_at >= ?
     UNION ALL
     SELECT created_at AS at FROM question_attempts WHERE created_at >= ?
@@ -42,6 +47,7 @@ SELECT day, COUNT(*) AS n FROM (
 ) GROUP BY day ORDER BY day
 ''',
       variables: [
+        Variable.withString(offsetModifier),
         Variable.withInt(cutoffSeconds),
         Variable.withInt(cutoffSeconds),
         Variable.withInt(cutoffSeconds),

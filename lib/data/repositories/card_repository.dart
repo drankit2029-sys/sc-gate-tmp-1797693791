@@ -34,8 +34,8 @@ class CardRepository {
   /// graded, so a large backlog is never loaded into memory).
   static const int dueWindow = 200;
 
-  /// The Vault list: mistake cards (memory decks excluded), newest first,
-  /// filtered in SQL. [query] matches front, back or tags, case-insensitively;
+  /// The Vault list: every card except the memorisation decks (mistakes,
+  /// formulas and custom cards alike), newest first, filtered in SQL. [query] matches front, back or tags, case-insensitively;
   /// [cause] is an exact code. [limit] bounds the stream so a huge Vault does
   /// not push every row into the widget.
   Stream<List<CardRow>> watchVaultCards({
