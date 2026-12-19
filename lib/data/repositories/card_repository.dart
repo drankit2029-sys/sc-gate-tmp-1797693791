@@ -180,7 +180,7 @@ class CardRepository {
   /// The result screen's "add wrong answers" action used to insert one card per
   /// question on every tap: a second tap filed the same mistakes again (r96
   /// panel). The front text is the deterministic per-question identity
-  /// ("OMR Q<n>: ...").
+  /// (`OMR Q<n>: ...`).
   Future<List<String>> cardFrontsForAttempt(int attemptId) async {
     final q = _db.selectOnly(_db.cards)
       ..addColumns([_db.cards.front])
