@@ -28,6 +28,7 @@ import '../../data/repositories/question_repository.dart';
 import '../../data/repositories/study_repository.dart';
 import '../syllabus/syllabus_seed_loader.dart';
 import '../common/feature_chip.dart';
+import '../common/answer_label.dart';
 import '../common/feature_metrics.dart';
 import '../common/statement_grid_input.dart';
 import '../common/option_row.dart';
@@ -358,6 +359,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
     _index = 0;
     _finished = false;
     _checked = false;
+    _addedToVault = false;
     _grade = null;
     _selected.clear();
     _matrix.clear();
@@ -605,6 +607,10 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
   bool _addingToVault = false;
 
+  /// Whether the current question was already filed: a second tap would
+  /// duplicate the Vault card and its review load (r94 panel).
+  bool _addedToVault = false;
+
   /// Files the current (wrong) question in the Vault through the caller.
   Future<void> _addToVault() async {
     final question = _current;
@@ -612,6 +618,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
     try {
       await widget.onAddToVault!(question);
       if (!mounted) return;
+      setState(() => _addedToVault = true);
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Added to the Vault')));
     } catch (error) {
@@ -662,6 +669,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
     setState(() {
       _index++;
       _checked = false;
+      _addedToVault = false;
       _grade = null;
       _selected.clear();
       _matrix.clear();
@@ -1090,7 +1098,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
                   if (!_grade!.correct && widget.onAddToVault != null)
                     TextButton.icon(
                       key: const ValueKey('practice-add-to-vault'),
-                      onPressed: _addingToVault ? null : _addToVault,
+                      onPressed: _addingToVault || _addedToVault
+                          ? null
+                          : _addToVault,
                       icon: const Icon(Icons.bookmark_add_outlined),
                       label: const Text('Add to Vault'),
                     ),
@@ -1456,21 +1466,7 @@ class _Verdict extends StatelessWidget {
         ? Icons.remove_circle
         : Icons.cancel;
     // A numeric or matrix key is not visible anywhere else after checking.
-    final answer = question.answer;
-    final keyText = switch (answer) {
-      NumericAnswer() => '${answer.value}',
-      MatrixAnswer() => [
-        for (final entry in answer.mapping.entries)
-          '${entry.key} -> ${entry.value.join(', ')}',
-      ].join('; '),
-      OptionAnswer() => answer.keys.join(', '),
-      OrderedAnswer() => answer.items.join(' -> '),
-      StatementGridAnswer() => [
-        for (final entry in answer.marks.entries)
-          '${entry.key}: ${entry.value ? 'true' : 'false'}',
-      ].join('; '),
-      TextAnswer() => answer.accepted.join(' / '),
-    };
+    final keyText = answerLabel(question, question.answer);
 
     return Semantics(
       // Announced when it appears: the verdict is the answer's outcome.

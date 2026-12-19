@@ -10,14 +10,11 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/core/question/question.dart';
+import 'package:study_companion/feature/practice/question_pack_loader.dart';
 
 void main() {
-  const packs = <String>[
-    'assets/question_bank/seed_questions.json',
-    'assets/question_bank/generated_v1.json',
-    'assets/question_bank/generated_v2.json',
-    'assets/question_bank/authored_v1.json',
-  ];
+  // The one bundled-pack list, shared with the loader.
+  const packs = kQuestionPackAssets;
 
   test('MCQ_SINGLE correct keys are balanced across A-D', () {
     final counts = <String, int>{'A': 0, 'B': 0, 'C': 0, 'D': 0};

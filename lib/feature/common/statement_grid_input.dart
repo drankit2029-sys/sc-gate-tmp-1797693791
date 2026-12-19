@@ -51,7 +51,14 @@ class StatementGridInput extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(option.text, style: theme.textTheme.bodyMedium),
+                // The key is part of the statement: the graded answer
+                // names it ("A: true") and the row must show it, or the
+                // feedback refers to letters the student never saw
+                // (r94 panel).
+                Text(
+                  '${option.key}. ${option.text}',
+                  style: theme.textTheme.bodyMedium,
+                ),
                 const SizedBox(height: 4),
                 Wrap(
                   spacing: 8,

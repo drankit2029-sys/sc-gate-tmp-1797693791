@@ -34,6 +34,7 @@ void main() {
     const packs = [
       'assets/question_bank/seed_questions.json',
       'assets/question_bank/generated_v1.json',
+      'assets/question_bank/generated_v2.json',
       'assets/question_bank/authored_v1.json',
     ];
     final missing = <String>[];

@@ -184,7 +184,9 @@ void main() {
 
       expect(result.rawScore, 1);
       expect(result.correct, 0);
-      expect(result.wrong, 1);
+      // A positive partial award is not a wrong answer (r94 panel).
+      expect(result.wrong, 0);
+      expect(result.partial, 1);
       expect(result.perQuestion.single.correct, isFalse);
       expect(result.perQuestion.single.partial, 1);
     });
@@ -223,7 +225,9 @@ void main() {
 
       expect(result.rawScore, 2);
       expect(result.correct, 0);
-      expect(result.wrong, 1);
+      // A positive partial award is not a wrong answer (r94 panel).
+      expect(result.wrong, 0);
+      expect(result.partial, 1);
       final question = result.perQuestion.single;
       expect(question.marks, 2);
       expect(question.partial, 2);

@@ -295,6 +295,7 @@ class ChapterBreakdown {
     required this.unattempted,
     required this.dropped,
     required this.marks,
+    this.partial = 0,
   });
 
   factory ChapterBreakdown.fromJson(String id, Map<String, Object?> json) {
@@ -306,6 +307,7 @@ class ChapterBreakdown {
       unattempted: asInt(json['unattempted']),
       dropped: asInt(json['dropped']),
       marks: asInt(json['marks']),
+      partial: asInt(json['partial']),
     );
   }
 
@@ -319,6 +321,9 @@ class ChapterBreakdown {
   final int dropped;
   final int marks;
 
+  /// Positive non-final awards, excluded from [wrong].
+  final int partial;
+
   Map<String, Object?> toJson() => <String, Object?>{
     'questions': questions,
     'correct': correct,
@@ -326,6 +331,7 @@ class ChapterBreakdown {
     'unattempted': unattempted,
     'dropped': dropped,
     'marks': marks,
+    'partial': partial,
   };
 }
 
@@ -341,6 +347,7 @@ class OmrResult {
     required this.droppedAwarded,
     required this.perQuestion,
     required this.chapterBreakdown,
+    this.partial = 0,
   });
 
   factory OmrResult.fromJson(Map<String, Object?> json) {
@@ -379,6 +386,7 @@ class OmrResult {
       wrong: asInt(json['wrong']),
       unattempted: asInt(json['unattempted']),
       droppedAwarded: asInt(json['dropped_awarded']),
+      partial: asInt(json['partial']),
       perQuestion: List<QuestionResult>.unmodifiable(questions),
       chapterBreakdown: Map<String, ChapterBreakdown>.unmodifiable(chapters),
     );
@@ -394,6 +402,10 @@ class OmrResult {
   /// Includes dropped questions (see [droppedAwarded]).
   final int correct;
   final int wrong;
+
+  /// Positive non-final awards (JEE Advanced partial sets): neither correct
+  /// nor wrong, and not part of [wrong].
+  final int partial;
   final int unattempted;
 
   /// Questions dropped and awarded `marks.correct` regardless of answer.
@@ -416,6 +428,7 @@ class OmrResult {
     'wrong': wrong,
     'unattempted': unattempted,
     'dropped_awarded': droppedAwarded,
+    'partial': partial,
     'per_question': <Map<String, Object?>>[
       for (final question in perQuestion) question.toJson(),
     ],
@@ -442,6 +455,7 @@ OmrResult grade(
   final chapters = <String, _ChapterAccumulator>{};
   var rawScore = 0;
   var correctCount = 0;
+  var partialCount = 0;
   var wrongCount = 0;
   var unattemptedCount = 0;
   var droppedAwarded = 0;
@@ -472,6 +486,9 @@ OmrResult grade(
     final int marks;
     final bool? correct;
     var partial = 0;
+    // A positive non-final award is a partial, not a wrong answer (r94
+    // panel): it gets its own bucket in the counts and the chapter rollup.
+
     if (dropped) {
       marks = paper.marks.correct;
       correct = true;
@@ -508,6 +525,8 @@ OmrResult grade(
       partial = fullyCorrect ? 0 : (marks > 0 ? marks : 0);
       if (fullyCorrect) {
         correctCount++;
+      } else if (marks > 0) {
+        partialCount++;
       } else {
         wrongCount++;
       }
@@ -553,6 +572,8 @@ OmrResult grade(
       chapter.unattempted++;
     } else if (correct == true) {
       chapter.correct++;
+    } else if (partial > 0) {
+      chapter.partial++;
     } else {
       chapter.wrong++;
     }
@@ -564,6 +585,7 @@ OmrResult grade(
     correct: correctCount,
     wrong: wrongCount,
     unattempted: unattemptedCount,
+    partial: partialCount,
     droppedAwarded: droppedAwarded,
     perQuestion: List<QuestionResult>.unmodifiable(perQuestion),
     chapterBreakdown: Map<String, ChapterBreakdown>.unmodifiable(
@@ -579,6 +601,7 @@ final class _ChapterAccumulator {
   int questions = 0;
   int correct = 0;
   int wrong = 0;
+  int partial = 0;
   int unattempted = 0;
   int dropped = 0;
   int marks = 0;
@@ -591,6 +614,7 @@ final class _ChapterAccumulator {
     unattempted: unattempted,
     dropped: dropped,
     marks: marks,
+    partial: partial,
   );
 }
 

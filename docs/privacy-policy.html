@@ -55,7 +55,7 @@
   <li><strong>Camera</strong> – when you photograph a mistake to add it to your vault, the app asks for camera access, and the image is stored on your device. It is never uploaded. The iOS app declares <code>NSCameraUsageDescription</code> for this.</li>
   <li><strong>Microphone</strong> – the app never records audio. The camera plugin can attach audio to video captures, so iOS requires <code>NSMicrophoneUsageDescription</code>; Study Companion only takes still photos, and no microphone data is ever accessed or stored.</li>
   <li><strong>Photos</strong> – when you import a mistake image, the app uses the operating system's photo picker to let you choose one. It does not request broad access to your photo library (the picker runs outside the app and returns only what you choose), and the chosen image is copied into the app's own storage on your device. The iOS app declares <code>NSPhotoLibraryUsageDescription</code> because App Store policy requires the purpose string for apps that use the picker; the system picker itself asks for no library permission.</li>
-  <li><strong>Notifications</strong> – reminders are opt-in. If you enable them, the app asks for notification permission and schedules the reminders locally on your device. You can turn them off in the app or in system settings.</li>
+  <li><strong>Notifications</strong> – reminders are opt-in. If you enable them, the app asks for notification permission and schedules the reminders locally on your device. On Android the focus blocker also runs as a foreground service while you block apps, which requires a notification; nothing else is notified. You can turn all of it off in the app or in system settings.</li>
 </ul>
 <h2>5. Permissions</h2>
 <p>The app asks for a permission only when the corresponding feature needs it. Denying a permission disables that feature; the rest of the app keeps working.</p>
@@ -92,7 +92,7 @@
 <ul>
   <li><strong>Export/backup</strong> – in the Android, iOS and desktop builds you can export your database and images as a zip file from within the app (Settings → Data). You choose where it goes; it is not sent to us. Backups are not encrypted, so store them somewhere safe. The web build currently has no backup export or import; use a phone or desktop build for that.</li>
   <li><strong>Import</strong> – you can restore a backup zip you picked. The app asks you to confirm first, because import replaces the study data currently on the device.</li>
-  <li><strong>Device backups</strong> – your phone's own backup (iCloud on iOS, Google on Android) may keep a copy of app data until it is replaced; the app itself never uploads one, and Android's platform backup is disabled for it.</li>
+  <li><strong>Device backups</strong> – on iOS, iCloud device backup may keep a copy of app data until it is replaced; the app itself never uploads one, and Android's platform backup is disabled for it.</li>
   <li><strong>Deletion</strong> – you can delete individual cards in the app. Settings → "Delete all my data" removes every mistake, review, attempt (including practice history and drafts), syllabus tick, setting and saved photo from the device, and stops any focus block; your install record and purchase record are kept. Uninstalling the app or clearing its data deletes the rest. Because we hold no copy, we cannot recover your data for you after deletion.</li>
 </ul>
 <h2>11. Retention</h2>

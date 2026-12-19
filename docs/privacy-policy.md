@@ -100,7 +100,9 @@ you use the feature that needs it:
   for no library permission.
 - **Notifications** – reminders are opt-in. If you enable them, the app asks
   for notification permission and schedules the reminders locally on your
-  device. You can turn them off in the app or in system settings.
+  device. On Android the focus blocker also runs as a foreground service
+  while you block apps, which requires a notification; nothing else is
+  notified. You can turn all of it off in the app or in system settings.
 
 ## 5. Permissions
 
@@ -194,9 +196,9 @@ removes the local data).
 - **Import** – you can restore a backup zip you picked. The app asks you to
   confirm first, because import replaces the study data currently on the
   device.
-- **Device backups** – your phone's own backup (iCloud on iOS, Google on
-  Android) may keep a copy of app data until it is replaced; the app itself
-  never uploads one, and Android's platform backup is disabled for it.
+- **Device backups** – on iOS, iCloud device backup may keep a copy of app
+  data until it is replaced; the app itself never uploads one, and Android's
+  platform backup is disabled for it.
 - **Deletion** – you can delete individual cards in the app. Settings →
   "Delete all my data" removes every mistake, review, attempt (including
   practice history and drafts), syllabus tick, setting and saved photo from

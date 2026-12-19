@@ -59,6 +59,17 @@ const int _offThreadParseBytes = 2 * 1024 * 1024;
 /// a full hash (r90 panel: the 38 MB hash ran on every mount).
 const int _sampledStampBytes = 64 * 1024;
 
+/// The bundled packs, in load order.
+///
+/// Mirrors the asset list in pubspec.yaml; the loader and the bank guard tests
+/// share this one list (r94 panel: three copies that could drift).
+const List<String> kQuestionPackAssets = <String>[
+  'assets/question_bank/seed_questions.json',
+  'assets/question_bank/generated_v1.json',
+  'assets/question_bank/generated_v2.json',
+  'assets/question_bank/authored_v1.json',
+];
+
 /// Reads JSON question packs and upserts them into the bank.
 class QuestionPackLoader {
   QuestionPackLoader({
@@ -67,14 +78,7 @@ class QuestionPackLoader {
     List<String>? assetPaths,
     this.settings,
   }) : _bundle = bundle ?? rootBundle,
-       assetPaths =
-           assetPaths ??
-           const <String>[
-             'assets/question_bank/seed_questions.json',
-             'assets/question_bank/generated_v1.json',
-             'assets/question_bank/generated_v2.json',
-             'assets/question_bank/authored_v1.json',
-           ];
+       assetPaths = assetPaths ?? kQuestionPackAssets;
 
   final QuestionRepository repository;
   final AssetBundle _bundle;

@@ -194,7 +194,7 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
   void initState() {
     super.initState();
     _limit = widget.pageSize;
-    _summaries = widget.attempts.watchAttemptSummaries(limit: _limit);
+    _summaries = widget.attempts.watchAttemptSummaries(limit: _limit + 1);
     _loadTitles();
   }
 
@@ -217,14 +217,14 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.attempts != widget.attempts) {
       _limit = widget.pageSize;
-      _summaries = widget.attempts.watchAttemptSummaries(limit: _limit);
+      _summaries = widget.attempts.watchAttemptSummaries(limit: _limit + 1);
     }
   }
 
   void _loadMore() {
     setState(() {
       _limit += widget.pageSize;
-      _summaries = widget.attempts.watchAttemptSummaries(limit: _limit);
+      _summaries = widget.attempts.watchAttemptSummaries(limit: _limit + 1);
     });
   }
 
@@ -272,8 +272,11 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
               ),
             );
           }
-          // A full page means there may be more: the stream cannot say.
-          final hasMore = attempts.length >= _limit;
+          // One row more than a page was asked for: only an extra row
+          // proves there is more. A page of exactly _limit used to show a
+          // Load more that re-read the same rows (r94 panel).
+          final hasMore = attempts.length > _limit;
+          final page = hasMore ? attempts.sublist(0, _limit) : attempts;
           return ListView.builder(
             padding: const EdgeInsets.fromLTRB(
               FeatureMetrics.pageHorizontal,
@@ -281,17 +284,17 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
               FeatureMetrics.pageHorizontal,
               FeatureMetrics.listBottom,
             ),
-            itemCount: attempts.length + 1 + (hasMore ? 1 : 0),
+            itemCount: page.length + 1 + (hasMore ? 1 : 0),
             itemBuilder: (context, index) {
               if (index == 0) {
                 return _ChapterCauseHeader(
-                  attempts: attempts,
+                  attempts: page,
                   repository: widget.attempts,
                   cards: widget.cards,
                   loadSeed: widget.seedLoader,
                 );
               }
-              if (index == attempts.length + 1) {
+              if (index == page.length + 1) {
                 return Padding(
                   padding: const EdgeInsets.only(top: 8),
                   child: OutlinedButton(
@@ -301,7 +304,7 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
                   ),
                 );
               }
-              final summary = attempts[index - 1];
+              final summary = page[index - 1];
               return _AttemptCard(
                 // Keyed by the attempt: after a delete, index reuse would
                 // otherwise carry the previous attempt's expanded state and

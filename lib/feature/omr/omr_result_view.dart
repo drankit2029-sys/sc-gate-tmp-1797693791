@@ -153,6 +153,12 @@ class OmrResultView extends StatelessWidget {
                 value: result.unattempted,
                 color: theme.colorScheme.onSurfaceVariant,
               ),
+              if (result.partial > 0)
+                _StatChip(
+                  label: 'Partial',
+                  value: result.partial,
+                  color: theme.colorScheme.secondary,
+                ),
               if (result.droppedAwarded > 0)
                 _StatChip(
                   label: 'Dropped · +4 each',
@@ -205,6 +211,7 @@ class OmrResultView extends StatelessWidget {
                       '${chapters[i].correct} correct · '
                       '${chapters[i].wrong} wrong · '
                       '${chapters[i].unattempted} unattempted'
+                      '${chapters[i].partial > 0 ? ' · ${chapters[i].partial} partial' : ''}'
                       '${chapters[i].dropped > 0 ? ' · ${chapters[i].dropped} dropped' : ''}',
                     ),
                     trailing: Text(

@@ -18,6 +18,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:material_ui/material_ui.dart';
 
 import '../common/feature_colors.dart';
+import '../common/answer_label.dart';
 
 import '../../core/question/option_order.dart';
 
@@ -1370,7 +1371,7 @@ class _ResultRow extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Correct answer: ${_answerLabel(result.question, result.question.answer)}',
+            'Correct answer: ${answerLabel(result.question, result.question.answer)}',
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -1401,37 +1402,3 @@ class _ResultRow extends StatelessWidget {
   }
 }
 
-String _answerLabel(Question question, QuestionAnswer answer) {
-  if (answer is NumericAnswer) return '${answer.value}';
-  if (answer is OptionAnswer) {
-    final keys = answer.keys.join(', ');
-    if (question.options.isEmpty) return keys;
-    // The letters the student SAW, not the authored ones: options are
-    // displayed rotated, so "A: newton" could name the row shown as D
-    // (r90 panel).
-    final labels = {
-      for (final display in displayOptions(question))
-        display.option.key: display.label,
-    };
-    final texts = [
-      for (final o in question.options)
-        if (answer.keys.contains(o.key)) '${labels[o.key] ?? o.key}: ${o.text}',
-    ];
-    return texts.isEmpty ? keys : texts.join('; ');
-  }
-  if (answer is MatrixAnswer) {
-    return [
-      for (final entry in answer.mapping.entries)
-        '${entry.key} -> ${entry.value.join(', ')}',
-    ].join('; ');
-  }
-  if (answer is StatementGridAnswer) {
-    return [
-      for (final entry in answer.marks.entries)
-        '${entry.key}: ${entry.value ? 'true' : 'false'}',
-    ].join('; ');
-  }
-  if (answer is OrderedAnswer) return answer.items.join(' -> ');
-  if (answer is TextAnswer) return answer.accepted.join(' / ');
-  return 'see the worked solution';
-}
