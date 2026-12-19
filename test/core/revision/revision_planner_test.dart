@@ -105,11 +105,11 @@ void main() {
   test('the model is not ready below the sample floor', () {
     final data = [
       for (var i = 0; i < 10; i++)
-        (features: <double>[0.5, 0, 0, 0, 0], lapsed: i.isEven),
+        (features: <double>[0.5, 0.5], lapsed: i.isEven),
     ];
     final model = ForgetRiskModel.train(data, epochs: 50);
     expect(model.isReady, isFalse);
-    expect(model.tryPredict(const [0.5, 0, 0, 0, 0]), isNull);
+    expect(model.tryPredict(const [0.5, 0.5]), isNull);
     // The planner falls back to the FSRS risk, never a half-trained guess.
     final c = _candidate(daysAgo: 10, stability: 10);
     expect(
@@ -122,29 +122,29 @@ void main() {
     final data = [
       for (var i = 0; i < 40; i++)
         (
-          features: <double>[i.isEven ? 0.9 : 0.1, 0, 0, 0, 0],
+          features: <double>[i.isEven ? 0.9 : 0.1, 0.5],
           lapsed: i.isEven,
         ),
     ];
     final model = ForgetRiskModel.train(data);
     expect(model.isReady, isTrue);
-    expect(model.tryPredict(const [0.9, 0, 0, 0, 0]), greaterThan(0.7));
-    expect(model.tryPredict(const [0.1, 0, 0, 0, 0]), lessThan(0.3));
+    expect(model.tryPredict(const [0.9, 0.5]), greaterThan(0.7));
+    expect(model.tryPredict(const [0.1, 0.5]), lessThan(0.3));
   });
 
   test('weights round-trip through JSON and foreign versions are refused', () {
     final model = ForgetRiskModel.train([
       for (var i = 0; i < 40; i++)
         (
-          features: <double>[i.isEven ? 0.8 : 0.2, 0, 0, 0, 0],
+          features: <double>[i.isEven ? 0.8 : 0.2, 0.4],
           lapsed: i.isEven,
         ),
     ]);
     final restored = ForgetRiskModel.fromJson(model.toJson())!;
     expect(restored.samples, model.samples);
     expect(
-      restored.tryPredict(const [0.8, 0, 0, 0, 0]),
-      closeTo(model.tryPredict(const [0.8, 0, 0, 0, 0])!, 1e-9),
+      restored.tryPredict(const [0.8, 0.4]),
+      closeTo(model.tryPredict(const [0.8, 0.4])!, 1e-9),
     );
     expect(
       ForgetRiskModel.fromJson({'version': 99, 'samples': 1, 'weights': []}),
@@ -296,11 +296,11 @@ void main() {
     // used to normalise a clamped 1-5 value, so the same card meant 0.5 in
     // training and 1.0 at prediction.
     expect(
-      revisionFeatures(_candidate(difficulty: 2), _now)[3],
+      revisionFeatures(_candidate(difficulty: 2), _now)[1],
       closeTo(0.2, 1e-9),
     );
     expect(
-      revisionFeatures(_candidate(difficulty: 8), _now)[3],
+      revisionFeatures(_candidate(difficulty: 8), _now)[1],
       closeTo(0.8, 1e-9),
     );
   });

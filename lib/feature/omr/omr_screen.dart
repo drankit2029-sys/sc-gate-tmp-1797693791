@@ -48,6 +48,7 @@ import 'answer_key_editor.dart';
 import 'attempt_draft.dart';
 import 'attempt_draft_autosave.dart';
 import 'attempt_history_screen.dart';
+import 'attempt_lifecycle.dart';
 import 'attempt_mutations.dart';
 import 'attempt_palette_card.dart';
 import 'attempt_submit.dart';
@@ -1174,7 +1175,8 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     with
         DraftLifecycleFlush<OmrAttemptView>,
         AttemptDraftAutosave<OmrAttemptView>,
-        WidgetsBindingObserver {
+        WidgetsBindingObserver,
+        AttemptLifecycle<OmrAttemptView> {
   late final PaperImport _paper;
   late final List<PaperQuestion> _questions;
   late OmrTimer _timer;
@@ -1303,26 +1305,27 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   /// Whether an attempt is on screen (the timer exists only then).
   bool _attemptRunning = false;
 
-  /// The wall clock keeps running while the app is backgrounded: the 1 s
-  /// ticker is paused there (battery) and an expiry is acted on immediately
-  /// on resume instead of at the next tick (r94 panel).
+  // The pause/resume rule is shared with the JEE shell; only the timers it
+  // starts and stops are this screen's own.
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!_attemptRunning) return;
-    if (state == AppLifecycleState.resumed) {
-      if (_timer.isExpired) {
-        unawaited(_finishAttempt());
-      } else {
-        _startTimers();
-      }
-    } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden) {
-      _ticker?.cancel();
-      _ticker = null;
-      _stallTimer?.cancel();
-      _stallTimer = null;
-    }
+  OmrTimer get attemptTimer => _timer;
+
+  @override
+  bool get attemptRunning => _attemptRunning;
+
+  @override
+  void restartAttemptTicker() => _startTimers();
+
+  @override
+  void pauseAttemptTicker() {
+    _ticker?.cancel();
+    _ticker = null;
+    _stallTimer?.cancel();
+    _stallTimer = null;
   }
+
+  @override
+  Future<void> finishAttempt() => _finishAttempt();
 
   void _startTimers() {
     _ticker?.cancel();

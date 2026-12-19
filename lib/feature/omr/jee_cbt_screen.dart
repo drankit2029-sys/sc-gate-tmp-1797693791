@@ -38,6 +38,7 @@ import '../syllabus/syllabus_seed_loader.dart';
 import 'attempt_draft.dart';
 import 'attempt_draft_autosave.dart';
 import 'attempt_history_screen.dart';
+import 'attempt_lifecycle.dart';
 import 'attempt_mutations.dart';
 import 'attempt_submit.dart';
 import 'attempt_timer_header.dart';
@@ -94,7 +95,8 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     with
         DraftLifecycleFlush<JeeCbtScreen>,
         AttemptDraftAutosave<JeeCbtScreen>,
-        WidgetsBindingObserver {
+        WidgetsBindingObserver,
+        AttemptLifecycle<JeeCbtScreen> {
   late final List<PaperQuestion> _questions;
   late OmrTimer _timer;
   late DateTime _startedAt;
@@ -146,23 +148,24 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   /// Whether an attempt is on screen (the timer exists only then).
   bool _attemptRunning = false;
 
-  /// See [_OmrScreenState.didChangeAppLifecycleState]: the ticker pauses in
-  /// the background and an expiry is acted on immediately on resume.
+  // The pause/resume rule is shared with the OMR shell (AttemptLifecycle).
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!_attemptRunning) return;
-    if (state == AppLifecycleState.resumed) {
-      if (_timer.isExpired) {
-        unawaited(_finishAttempt());
-      } else {
-        _startTicker();
-      }
-    } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden) {
-      _ticker?.cancel();
-      _ticker = null;
-    }
+  OmrTimer get attemptTimer => _timer;
+
+  @override
+  bool get attemptRunning => _attemptRunning;
+
+  @override
+  void restartAttemptTicker() => _startTicker();
+
+  @override
+  void pauseAttemptTicker() {
+    _ticker?.cancel();
+    _ticker = null;
   }
+
+  @override
+  Future<void> finishAttempt() => _finishAttempt();
 
   @override
   void dispose() {

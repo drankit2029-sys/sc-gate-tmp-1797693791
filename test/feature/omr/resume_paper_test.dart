@@ -216,7 +216,7 @@ void main() {
     await pump(tester);
 
     expect(find.byKey(ValueKey('omr-resume-$paperId-jee')), findsOneWidget);
-    expect(find.textContaining('· jee'), findsOneWidget);
+    expect(find.textContaining('· JEE CBT'), findsOneWidget);
 
     await tester.tap(find.byKey(ValueKey('omr-resume-start-$paperId-jee')));
     await tester.pumpAndSettle();
@@ -246,7 +246,7 @@ void main() {
     expect(await settings.getJson('omr.keys.$paperId'), isNotNull);
     // The JEE draft is still resumable: the card stays, now as jee.
     expect(find.byKey(ValueKey('omr-resume-$paperId-jee')), findsOneWidget);
-    expect(find.textContaining('· jee'), findsOneWidget);
+    expect(find.textContaining('· JEE CBT'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));

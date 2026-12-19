@@ -523,6 +523,24 @@ class AppDatabase extends _$AppDatabase {
       'WHERE EXISTS (SELECT 1 FROM reviews r WHERE r.card_id = c.id)',
     ).get();
 
+    // One round trip to the database isolate per UPDATE made a large vault
+    // wait minutes before the first frame (r95 panel): the statements are
+    // collected and sent in chunks. Values are still re-derived per card.
+    const updateSql =
+        'UPDATE cards SET phase = ?, step = ?, scheduled_days = ?, '
+        'reps = ?, lapses = ?, last_review = ? WHERE id = ?';
+    final pending = <List<Object?>>[];
+    Future<void> flush() async {
+      if (pending.isEmpty) return;
+      final slice = <List<Object?>>[...pending];
+      pending.clear();
+      await batch((b) {
+        for (final args in slice) {
+          b.customStatement(updateSql, args);
+        }
+      });
+    }
+
     for (final row in reviewed) {
       var phase = 'review';
       var step = 0;
@@ -572,19 +590,17 @@ class AppDatabase extends _$AppDatabase {
         }
       }
 
-      await customStatement(
-        'UPDATE cards SET phase = ?, step = ?, scheduled_days = ?, '
-        'reps = ?, lapses = ?, last_review = ? WHERE id = ?',
-        <Object?>[
-          phase,
-          step,
-          scheduledDays,
-          reps,
-          lapses,
-          row.read<int?>('last_reviewed_at'),
-          row.read<int>('card_id'),
-        ],
-      );
+      pending.add(<Object?>[
+        phase,
+        step,
+        scheduledDays,
+        reps,
+        lapses,
+        row.read<int?>('last_reviewed_at'),
+        row.read<int>('card_id'),
+      ]);
+      if (pending.length >= 500) await flush();
     }
+    await flush();
   }
 }
