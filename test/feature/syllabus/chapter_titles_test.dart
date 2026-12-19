@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/core/syllabus/syllabus_seed.dart';
 import 'package:study_companion/feature/syllabus/chapter_titles.dart';
-import 'package:study_companion/feature/syllabus/syllabus_seed_loader.dart';
 
 void main() {
   test('maps every seeded id to its title', () async {

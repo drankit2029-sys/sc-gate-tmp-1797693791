@@ -498,10 +498,10 @@ class BackupService {
   /// validation, one transaction clears all six tables and inserts the backup
   /// rows (ids preserved). Card image paths are rewritten to the restored
   /// file under [filesDir] (the exported device's absolute path is never
-  /// kept); a path with no restored file is cleared to null. Entitlement
-  /// preserves the earlier `firstInstallAt` and the local
-  /// `cohortFlag`, and both `premiumEnabled` and `oneTimeUnlockOwned` are
-  /// forced false (a local zip must never grant entitlement). Image payloads
+  /// kept); a path with no restored file is cleared to null. The zip never
+  /// grants entitlement: its entitlement row is discarded, and this device's
+  /// own row keeps `firstInstallAt`, `cohortFlag`, `premiumEnabled` and
+  /// `oneTimeUnlockOwned` exactly as they were. Image payloads
   /// are written and flushed into [filesDir] before the transaction starts, so
   /// a failed import leaves the database untouched and never leaves committed
   /// rows pointing at files that were not written.

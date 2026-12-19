@@ -1,8 +1,9 @@
 /// Google UMP (User Messaging Platform) consent for AdMob.
 ///
-/// Ads are only loaded after [ensureAdsConsent] returns `true`, and the result
-/// is memoized: the UMP flow runs at most once per app session, no matter how
-/// many surfaces ask for consent.
+/// Ads are only loaded after [ensureAdsConsent] returns `true`, and a
+/// decision is memoized: concurrent and later surfaces share it. It is
+/// deliberately not once per session - a failed update, a privacy-options
+/// change and an erase-all each clear the memo so UMP runs again.
 ///
 /// Consent denied is not an error: the app keeps working, it just shows no
 /// ads. In this build the banner always requests non-personalised ads
@@ -177,7 +178,8 @@ class AdsConsentController {
   /// Runs the UMP flow once and returns whether ads may be requested.
   ///
   /// Repeated (including concurrent) calls share the first result. A failed
-  /// update resolves to `false` for this session; the next app launch retries.
+  /// update resolves to `false` now, but the memo is cleared so the next ad
+  /// surface retries.
   Future<bool> ensureConsent({bool Function()? stillWanted}) {
     if (stillWanted != null) _wanted.add(stillWanted);
     final cached = _consent;

@@ -201,7 +201,7 @@ removes the local data).
   "Delete all my data" removes every mistake, review, attempt (including
   practice history and drafts), syllabus tick, setting and saved photo from
   the device, and stops any focus block; your
-  install record (used for the v1.0 cohort) is kept. Uninstalling the app or
+  install record and purchase record are kept. Uninstalling the app or
   clearing its data deletes the rest. Because we hold no copy, we cannot
   recover your data for you after deletion.
 

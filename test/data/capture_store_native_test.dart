@@ -80,7 +80,12 @@ void main() {
       support: support.path,
     );
     final legacy = Directory('${temp.path}/captures')..createSync();
-    final old = File('${legacy.path}/old.jpg')..writeAsBytesSync(<int>[7]);
+    final old = File('${legacy.path}/mistake-old.jpg')
+      ..writeAsBytesSync(<int>[7]);
+    // A user file that merely shares the folder: never copied, never
+    // deleted (r94 panel).
+    final userFile = File('${legacy.path}/thesis.pdf')
+      ..writeAsBytesSync(<int>[9]);
 
     final moved = await migrateLegacyCaptures();
 
@@ -94,6 +99,7 @@ void main() {
     expect(await migrateLegacyCaptures(), hasLength(1));
     await cleanupLegacyCaptures();
     expect(old.existsSync(), isFalse);
+    expect(userFile.existsSync(), isTrue);
   });
 
   test('clear removes the captures folder and is safe when absent', () async {

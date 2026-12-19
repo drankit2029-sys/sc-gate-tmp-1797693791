@@ -52,6 +52,10 @@ Future<Map<String, String>> migrateLegacyCaptures() async {
   await for (final entity in legacy.list()) {
     if (entity is! File) continue;
     final name = entity.path.split(Platform.pathSeparator).last;
+    // Only files this app created (see [persistCapturedImage]): the
+    // Documents folder is shared with the user, and a same-name collision
+    // silently discarded their version (r94 panel).
+    if (!name.startsWith('mistake-')) continue;
     final target = File('${captures.path}${Platform.pathSeparator}$name');
     if (await target.exists()) {
       // A previous run copied it but died before the cleanup: report it so
@@ -83,6 +87,8 @@ Future<void> cleanupLegacyCaptures() async {
   await for (final entity in legacy.list()) {
     if (entity is! File) continue;
     final name = entity.path.split(Platform.pathSeparator).last;
+    // Never delete a user file that merely shares the folder.
+    if (!name.startsWith('mistake-')) continue;
     final target = File('${captures.path}${Platform.pathSeparator}$name');
     if (!await target.exists()) continue;
     try {

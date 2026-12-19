@@ -332,8 +332,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         content: const Text(
           'This removes every mistake, review, attempt, syllabus tick and '
           'setting from this device, including saved photos, and stops any '
-          'focus block. Your install record (used for the v1.0 cohort) is '
-          'kept. It cannot be undone.',
+          'focus block. Your install record and purchase record are kept. '
+          'It cannot be undone.',
         ),
         actions: [
           TextButton(

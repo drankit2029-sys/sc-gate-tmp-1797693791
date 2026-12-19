@@ -102,6 +102,10 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
   /// switch still does not hammer the SDK.
   DateTime? _retryAt;
 
+  /// Wakes the backoff: without it a failed load stays dark until the next
+  /// navigation or consent change (r94 panel).
+  Timer? _retryTimer;
+
   bool get _isAndroid =>
       widget.debugIsAndroid ??
       (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
@@ -205,6 +209,14 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
   void _retryLater() {
     _loadStarted = false;
     _retryAt = DateTime.now().add(const Duration(seconds: 30));
+    _retryTimer?.cancel();
+    _retryTimer = Timer(const Duration(seconds: 30), () {
+      if (!mounted) return;
+      setState(() {
+        _retryAt = null;
+        _maybeStart();
+      });
+    });
   }
 
   Future<void> _loadBanner() async {
@@ -366,6 +378,7 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
 
   @override
   void dispose() {
+    _retryTimer?.cancel();
     adsConsentChanges.removeListener(_onConsentChanged);
     final ad = _ad;
     _ad = null;
