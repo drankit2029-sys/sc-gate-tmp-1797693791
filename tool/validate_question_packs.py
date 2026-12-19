@@ -42,6 +42,10 @@ KNOWN_TYPES = OPTION_TYPES | NUMERIC_TYPES | {
     "TEXT",
 }
 
+# Mirrors lib/core/question/question.dart (jeeMainExamMask etc.): one bit per
+# exam a question fits.
+EXAM_MASK_BITS = {"JEE_MAIN": 1, "JEE_ADV": 2, "NEET": 4}
+
 errors = []
 notes = []
 
@@ -237,9 +241,29 @@ def main():
             ):
                 err(where, "difficulty must be an integer 1..5")
 
+            exam = question.get("exam")
+            if exam not in EXAM_MASK_BITS:
+                err(where, f"unknown exam {exam!r}")
             exam_mask = question.get("examMask")
             if not isinstance(exam_mask, int) or isinstance(exam_mask, bool):
                 err(where, "missing or non-integer examMask")
+            elif exam in EXAM_MASK_BITS:
+                # The single definition lives in lib/core/question/question.dart
+                # (jeeMainExamMask/jeeAdvancedExamMask/neetExamMask). A mask
+                # that does not contain the question's own exam would drop it
+                # from a future exam filter, and unknown bits mean the author
+                # used a different convention (r94 panel).
+                known_mask = 0
+                for bit in EXAM_MASK_BITS.values():
+                    known_mask |= bit
+                if not exam_mask & EXAM_MASK_BITS[exam]:
+                    err(
+                        where,
+                        f"examMask {exam_mask} does not contain the bit for "
+                        f"{exam} ({EXAM_MASK_BITS[exam]})",
+                    )
+                if exam_mask & ~known_mask:
+                    err(where, f"examMask {exam_mask} has undefined bits")
             source = question.get("source")
             if not isinstance(source, str) or not source.strip():
                 err(where, "missing or empty source")

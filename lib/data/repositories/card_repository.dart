@@ -225,7 +225,7 @@ class CardRepository {
       ..addColumns([count])
       ..where(_db.reviews.reviewedAt.isBiggerOrEqualValue(dayStart))
       ..where(
-        notExists(
+        notExistsQuery(
           _db.selectOnly(earlier)
             ..addColumns([earlier.cardId])
             ..where(earlier.cardId.equalsExp(_db.reviews.cardId))

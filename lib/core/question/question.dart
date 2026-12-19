@@ -66,6 +66,26 @@ Set<String> examQuestionTypeCodes(String exam) => switch (exam) {
   _ => const <String>{},
 };
 
+/// Bits of [Question.examMask]: one per exam a question fits.
+///
+/// The single definition of the mask - the packs, the generator and the
+/// validator all follow it, so a future exam filter cannot silently drop
+/// questions whose stored mask used a different bit (r94 panel).
+const int jeeMainExamMask = 1;
+const int jeeAdvancedExamMask = 2;
+const int neetExamMask = 4;
+
+/// Every defined exam-mask bit.
+const int knownExamMask = jeeMainExamMask | jeeAdvancedExamMask | neetExamMask;
+
+/// The mask bit for a stored exam tag; 0 when the exam is unknown.
+int examMaskFor(String exam) => switch (exam) {
+  'NEET' => neetExamMask,
+  'JEE_MAIN' => jeeMainExamMask,
+  'JEE_ADV' => jeeAdvancedExamMask,
+  _ => 0,
+};
+
 /// Difficulty bands 1 (very easy) .. 5 (very hard).
 const int kMinDifficulty = 1;
 const int kMaxDifficulty = 5;

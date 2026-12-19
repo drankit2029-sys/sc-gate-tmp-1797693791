@@ -514,4 +514,19 @@ void main() {
       expect(parseQuestionPack('{"questions": 3}').errors, isNotEmpty);
     });
   });
+
+  group('exam mask', () {
+    test('each exam has exactly one defined bit', () {
+      expect(examMaskFor('JEE_MAIN'), jeeMainExamMask);
+      expect(examMaskFor('JEE_ADV'), jeeAdvancedExamMask);
+      expect(examMaskFor('NEET'), neetExamMask);
+      expect(examMaskFor('unknown'), 0);
+      // The bits are distinct and all within the known range.
+      expect(
+        {jeeMainExamMask, jeeAdvancedExamMask, neetExamMask},
+        hasLength(3),
+      );
+      expect(knownExamMask, jeeMainExamMask | jeeAdvancedExamMask | neetExamMask);
+    });
+  });
 }
