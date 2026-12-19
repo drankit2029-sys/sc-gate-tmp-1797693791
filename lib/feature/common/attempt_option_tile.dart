@@ -115,7 +115,9 @@ class AttemptOptionTile extends StatelessWidget {
                       // The 2 px control-outline ring bounds the disc; it
                       // insets the child, so the box is 28 + 2*2 = 32 px,
                       // inside the row's 36 px content height.
-                      key: ValueKey('$prefix-option-avatar-ring-$index-$option'),
+                      key: ValueKey(
+                        '$prefix-option-avatar-ring-$index-$option',
+                      ),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(color: scheme.outline, width: 2),
@@ -124,7 +126,9 @@ class AttemptOptionTile extends StatelessWidget {
                         radius: 14,
                         backgroundColor: avatarBackground,
                         child: Text(
-                          jee ? String.fromCharCode(65 + option) : '${option + 1}',
+                          jee
+                              ? String.fromCharCode(65 + option)
+                              : '${option + 1}',
                           style: TextStyle(
                             color: avatarInk,
                             fontWeight: FontWeight.w600,

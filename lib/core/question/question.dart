@@ -560,9 +560,7 @@ Question parseQuestion(Map<String, Object?> json) {
       throw const QuestionParseException('tolerance must be finite and >= 0');
     }
     if (type == QuestionType.numInt && value != value.roundToDouble()) {
-      throw const QuestionParseException(
-        'NUM_INT needs an integer value',
-      );
+      throw const QuestionParseException('NUM_INT needs an integer value');
     }
     answer = NumericAnswer(value, tolerance: tol is num ? tol : 0);
   } else if (type == QuestionType.matrixMatch) {
@@ -656,9 +654,7 @@ Question parseQuestion(Map<String, Object?> json) {
       throw QuestionParseException('MCQ_SINGLE needs exactly one correct key');
     }
     if (type == QuestionType.mcqMulti && keys.length < 2) {
-      throw QuestionParseException(
-        'MCQ_MULTI needs at least 2 correct keys',
-      );
+      throw QuestionParseException('MCQ_MULTI needs at least 2 correct keys');
     }
     answer = OptionAnswer(keys);
   }

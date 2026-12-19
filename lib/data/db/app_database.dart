@@ -227,6 +227,7 @@ class TestSessions extends Table {
   TextColumn get exam => text()();
   TextColumn get patternId => text().nullable()();
   TextColumn get configJson => text().withDefault(const Constant('{}'))();
+
   /// The paper's question ids at submission time, kept as a JSON list: a
   /// soft reference for history, not a foreign key (the bank can change).
   TextColumn get questionIdsJson => text().withDefault(const Constant('[]'))();
