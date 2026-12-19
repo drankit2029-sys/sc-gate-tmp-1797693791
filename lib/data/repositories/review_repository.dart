@@ -33,9 +33,15 @@ class ReviewRepository {
   final SettingsRepository _settings;
 
   /// Every review event, oldest first (one-shot history for model training).
-  Future<List<ReviewRow>> allReviews() => (_db.select(
-    _db.reviews,
-  )..orderBy([(t) => OrderingTerm.asc(t.reviewedAt)])).get();
+  /// Every review, oldest first.
+  ///
+  /// Ties on [reviewedAt] (drift stores whole seconds) break by id: the
+  /// order used to be arbitrary within a second, which the revision planner
+  /// then had to re-sort itself (r96 panel).
+  Future<List<ReviewRow>> allReviews() => (_db.select(_db.reviews)..orderBy([
+    (t) => OrderingTerm.asc(t.reviewedAt),
+    (t) => OrderingTerm.asc(t.id),
+  ])).get();
 
   /// How many reviews were completed at or after [since] (today's ring).
   Future<int> reviewCountSince(DateTime since) async {

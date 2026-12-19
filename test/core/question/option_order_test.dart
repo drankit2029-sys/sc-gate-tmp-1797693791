@@ -6,7 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/core/question/option_order.dart';
 import 'package:study_companion/core/question/question.dart';
 
-Question _question(String id, {int optionCount = 4}) => parseQuestionPack(
+Question _question(
+  String id, {
+  int optionCount = 4,
+  List<String> steps = const ['step'],
+  String? explanation,
+}) => parseQuestionPack(
   jsonEncode({
     'pack_id': 'p',
     'version': 1,
@@ -25,9 +30,8 @@ Question _question(String id, {int optionCount = 4}) => parseQuestionPack(
             {'key': String.fromCharCode(65 + i), 'text': 'opt $i'},
         ],
         'answerJson': {'correct': 'A'},
-        'solutionJson': {
-          'steps': ['step'],
-        },
+        'solutionJson': {'steps': steps},
+        if (explanation != null) 'explanation': explanation,
         'tagsJson': <String>[],
         'source': 'original',
       },
@@ -123,6 +127,31 @@ void main() {
       answer: OptionAnswer(['A']),
     );
     expect(displayOptions(question).single.option.key, 'A');
+  });
+
+  test('a solution that names option letters keeps the stored order', () {
+    // Rotating would make "Option B" point at a different option (r96
+    // panel): the text was written against the stored order.
+    final question = _question('q1', steps: ['Option B is the saturated one.']);
+    final options = displayOptions(question);
+    expect(options.map((o) => o.option.key).toList(), ['A', 'B', 'C', 'D']);
+    expect(options.map((o) => o.label).toList(), ['A', 'B', 'C', 'D']);
+  });
+
+  test('only standalone uppercase letters count as option references', () {
+    expect(
+      referencesOptionLetters(_question('q1', steps: ['4 ATP are produced'])),
+      isFalse,
+      reason: 'letters inside words are prose',
+    );
+    expect(
+      referencesOptionLetters(_question('q1', steps: ['Option B holds'])),
+      isTrue,
+    );
+    expect(
+      referencesOptionLetters(_question('q1', explanation: 'Only A, C.')),
+      isTrue,
+    );
   });
 
   test('labels follow the display position, not the authored key', () {

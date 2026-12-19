@@ -46,11 +46,29 @@ int _rotation(int hash, int count) {
   return h % count;
 }
 
+/// Whether the solution or explanation names option letters (A-D).
+///
+/// The text was written against the STORED order, so after a rotation every
+/// named letter points at another option - 509 authored questions showed a
+/// letter that contradicted their solution (r96 panel). Conservative on
+/// purpose: a false positive only skips the rotation, a false negative shows
+/// a wrong letter. Uppercase only: a lowercase `a` is ordinary prose.
+bool referencesOptionLetters(Question question) {
+  final text = <String>[
+    ?question.explanation,
+    ...question.solutionSteps,
+  ].join('\n');
+  return RegExp(r'(?<![A-Za-z])[A-D](?![A-Za-z])').hasMatch(text);
+}
+
 /// The options of [question] in a stable, id-dependent rotated order,
 /// labelled by position.
+///
+/// A question whose text names option letters keeps the stored order:
+/// correctness beats the display-bias rotation there.
 List<DisplayOption> displayOptions(Question question) {
   final options = question.options;
-  final rotation = options.length < 2
+  final rotation = options.length < 2 || referencesOptionLetters(question)
       ? 0
       : _rotation(stableHash(question.id), options.length);
   return <DisplayOption>[

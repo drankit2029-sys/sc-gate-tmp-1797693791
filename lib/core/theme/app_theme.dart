@@ -476,6 +476,52 @@ BorderSide? _lightChipSide(Set<WidgetState> states) {
   return const BorderSide(color: _lightDivider, width: 2);
 }
 
+// Geometry-only component themes shared by both brightnesses.
+//
+// The light and dark theme lists carried byte-identical copies of each (r96
+// panel), so a change had to be made twice and would drift.
+final ElevatedButtonThemeData _sharedElevatedButtonTheme =
+    ElevatedButtonThemeData(
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll<Size>(Size(64, 48)),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        // Same label as the filled family so a raised CTA cannot weigh less.
+        textStyle: WidgetStatePropertyAll<TextStyle>(ctaLabel),
+        shape: const WidgetStatePropertyAll<OutlinedBorder>(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(20)),
+          ),
+        ),
+      ),
+    );
+final SegmentedButtonThemeData _sharedSegmentedButtonTheme =
+    SegmentedButtonThemeData(
+      style: ButtonStyle(
+        minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 48)),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        shape: const WidgetStatePropertyAll<OutlinedBorder>(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(20)),
+          ),
+        ),
+      ),
+    );
+const DialogThemeData _sharedDialogTheme = DialogThemeData(
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(28)),
+  ),
+);
+const SnackBarThemeData _sharedSnackBarTheme = SnackBarThemeData(
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(12)),
+  ),
+);
+const BottomSheetThemeData _sharedBottomSheetTheme = BottomSheetThemeData(
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+  ),
+);
+
 /// Light theme: a tinted page under near-white cards, with explicit component
 /// themes so the M3 defaults cannot reintroduce black elevation hairlines,
 /// invisible selected chips or undersized controls.
@@ -744,19 +790,7 @@ ThemeData appLightTheme() {
         ),
       ),
     ),
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll<Size>(Size(64, 48)),
-        tapTargetSize: MaterialTapTargetSize.padded,
-        // Same label as the filled family so a raised CTA cannot weigh less.
-        textStyle: WidgetStatePropertyAll<TextStyle>(ctaLabel),
-        shape: const WidgetStatePropertyAll<OutlinedBorder>(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(20)),
-          ),
-        ),
-      ),
-    ),
+    elevatedButtonTheme: _sharedElevatedButtonTheme,
     // The outlined button's boundary is the UI outline, not the faint card
     // hairline, so the button reads as a control on every surface. Width 2 is
     // the same full-row guarantee as the card and input sides (a half-covered
@@ -803,32 +837,10 @@ ThemeData appLightTheme() {
         ),
       ),
     ),
-    segmentedButtonTheme: SegmentedButtonThemeData(
-      style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 48)),
-        tapTargetSize: MaterialTapTargetSize.padded,
-        shape: const WidgetStatePropertyAll<OutlinedBorder>(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(20)),
-          ),
-        ),
-      ),
-    ),
-    dialogTheme: const DialogThemeData(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(28)),
-      ),
-    ),
-    snackBarTheme: const SnackBarThemeData(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
-      ),
-    ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-    ),
+    segmentedButtonTheme: _sharedSegmentedButtonTheme,
+    dialogTheme: _sharedDialogTheme,
+    snackBarTheme: _sharedSnackBarTheme,
+    bottomSheetTheme: _sharedBottomSheetTheme,
     // One nav height: NavigationBar's M3 default is 80 and the shell golden
     // measures exactly 80 bar rows (y811-890 light, y811-890 dark) under its
     // top rule. Set explicitly so a package default cannot drift it. The
@@ -1814,45 +1826,11 @@ ThemeData appDarkTheme() {
         ),
       ),
     ),
-    elevatedButtonTheme: ElevatedButtonThemeData(
-      style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll<Size>(Size(64, 48)),
-        tapTargetSize: MaterialTapTargetSize.padded,
-        // Same label as the filled family so a raised CTA cannot weigh less.
-        textStyle: WidgetStatePropertyAll<TextStyle>(ctaLabel),
-        shape: const WidgetStatePropertyAll<OutlinedBorder>(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(20)),
-          ),
-        ),
-      ),
-    ),
-    segmentedButtonTheme: SegmentedButtonThemeData(
-      style: ButtonStyle(
-        minimumSize: const WidgetStatePropertyAll<Size>(Size(0, 48)),
-        tapTargetSize: MaterialTapTargetSize.padded,
-        shape: const WidgetStatePropertyAll<OutlinedBorder>(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(20)),
-          ),
-        ),
-      ),
-    ),
-    dialogTheme: const DialogThemeData(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(28)),
-      ),
-    ),
-    snackBarTheme: const SnackBarThemeData(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
-      ),
-    ),
-    bottomSheetTheme: const BottomSheetThemeData(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-    ),
+    elevatedButtonTheme: _sharedElevatedButtonTheme,
+    segmentedButtonTheme: _sharedSegmentedButtonTheme,
+    dialogTheme: _sharedDialogTheme,
+    snackBarTheme: _sharedSnackBarTheme,
+    bottomSheetTheme: _sharedBottomSheetTheme,
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
         TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),

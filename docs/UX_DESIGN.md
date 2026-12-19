@@ -628,7 +628,7 @@ The app does not override `textTheme`; it uses the Material 3 default scale
 | Backup picker titles | `backup_io.dart:36`, `48` | Native dialog title; allowed |
 | Android label | `android/app/src/main/AndroidManifest.xml:39` | OS chrome; allowed |
 | iOS display name | `ios/Runner/Info.plist:10` | OS chrome; allowed |
-| Web title/manifest | `web/index.html:44` (`study_companion`), `web/manifest.json:2-3` (lowercase package name), `web/index.html:21` ("A new Flutter project.") | **Defect:** user-facing metadata is a package name/template. Set `Study Companion` / a real description. |
+| Web title/manifest | `web/index.html:44` (`Study Companion`), `web/manifest.json:2-3` (real name), `web/index.html:21` (real description) | **Fixed:** the package name and Flutter template text are gone (r96 panel verified). |
 
 A widget test (§5-R10) must fail if any `Text` containing the app name resolves
 to an effective font size ≥ 24 in any screen.
@@ -715,7 +715,7 @@ review phase badge (`review_screen.dart:502`), 4 for micro badges
 | UX-17 | **P2** | Settings / Data | Backup busy state is only disabled rows; success/failure is a transient snackbar with no last-backup record | `settings_screen.dart:93-115`, `212-213` | Inline progress + persistent outcome |
 | UX-18 | **P2** | Menus / sheets | Popup and dropdown menus keep default shapes outside the r20 scale; reminder hour `Material` does not clip its ink | `main.dart:299-485` (no menu themes); `reminder_settings_section.dart:238-244` | Radius 12 + clip |
 | UX-19 | **P2** | Focus | Start can be disabled with no single on-screen reason; unlock claims reviews were finished without checking; no unlocked countdown; Stop has no confirmation | `focus_screen.dart:123-128`, `298-303`, `321-324` | §1.4 target |
-| UX-20 | **P2** | Web metadata | Web title/manifest is the package name and the description is the Flutter template | `web/index.html:21`, `44`; `web/manifest.json:2-3` | Real name/description (never large in-app) |
+| UX-20 | **P2** | Web metadata | ~~Web title/manifest is the package name and the description is the Flutter template~~ | `web/index.html:21`, `44`; `web/manifest.json:2-3` | **Done:** real name/description (never large in-app) |
 
 **Top 8, ranked by loop impact**
 

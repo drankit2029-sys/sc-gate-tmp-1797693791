@@ -27,16 +27,32 @@ Future<String?> quarantineLocalDatabase() async {
   // into it). With the sidecars moved the old database simply fails to open
   // again and quarantine can retry; a lone WAL without its database is also
   // moved away so it cannot poison the next fresh file.
+  final movedSidecars = <String>[];
   for (final suffix in const ['-wal', '-shm']) {
     final sidecar = File('$base$suffix');
     if (await sidecar.exists()) {
       await sidecar.rename('$target$suffix');
+      movedSidecars.add(suffix);
       moved = true;
     }
   }
   final file = File(base);
   if (await file.exists()) {
-    await file.rename(target);
+    try {
+      await file.rename(target);
+    } catch (_) {
+      // Put the sidecars back: without its WAL the database can lose
+      // committed frames, while the UI promised the old data is kept
+      // (r96 panel). Best effort, then the original error.
+      for (final suffix in movedSidecars) {
+        try {
+          await File('$target$suffix').rename('$base$suffix');
+        } catch (_) {
+          // Nothing more to do; the quarantine copy stays on disk.
+        }
+      }
+      rethrow;
+    }
     moved = true;
   }
   return moved ? target : null;

@@ -131,6 +131,7 @@ class BackupService {
   static String? decodedBudgetError(
     Object? json, {
     int budget = maxDecodedDataBytes,
+    String label = 'backup data.json',
   }) {
     var total = 0;
     void walk(Object? node) {
@@ -152,9 +153,18 @@ class BackupService {
 
     walk(json);
     return total > budget
-        ? 'backup data.json expands beyond $budget bytes of content'
+        ? '$label expands beyond $budget bytes of content'
         : null;
   }
+
+  /// Decoded-node budget for ONE nested JSON string column.
+  ///
+  /// The outer data.json has its own budget, but a string column is decoded
+  /// and materialized on its own; the tree is transient, so bounding each
+  /// decode bounds the peak (r96 panel). Set to the whole payload's budget:
+  /// a legitimate value (a stored paper is up to 2 MB of dense JSON) charges
+  /// far less, while a hostile string of millions of nodes is refused.
+  static const int maxNestedJsonBytes = maxDecodedDataBytes;
 
   /// Hard cap on archive entries, so a zip with millions of tiny entries is
   /// rejected instead of decoded.
@@ -597,6 +607,13 @@ class BackupService {
         ? _rows(tables, 'topic_stats')
         : const <Map<String, dynamic>>[];
     final settingRows = _rows(tables, 'settings');
+    final settingKeys = <String>{};
+    for (final row in settingRows) {
+      final key = SettingRow.fromJson(row).key;
+      if (!settingKeys.add(key)) {
+        throw FormatException('backup has a duplicate setting "$key"');
+      }
+    }
     // Optional: current exports deliberately drop the install anchor, while
     // older backups still carry it (it is validated, never adopted).
     final entitlementRows = tables.containsKey('entitlement')
@@ -612,19 +629,33 @@ class BackupService {
         throw const FormatException('backup entitlement row must have id 1');
       }
     }
-    final attemptIds = <int>{
-      for (final row in attemptRows) AttemptRow.fromJson(row).id,
-    };
+    final attemptIds = <int>{};
+    for (final row in attemptRows) {
+      // A duplicated primary key used to pass validation and then die on a
+      // raw SQLite constraint mid-import: atomic, but an opaque message
+      // after a wasted restore (r96 panel).
+      if (!attemptIds.add(AttemptRow.fromJson(row).id)) {
+        throw const FormatException('backup has a duplicate attempt id');
+      }
+    }
     final cardIds = <int>{};
     for (final row in cardRows) {
       final card = _schedulableCard(
         _withoutDanglingAttempt(CardRow.fromJson(row), attemptIds),
       );
       _validateCard(card);
-      cardIds.add(card.id);
+      if (!cardIds.add(card.id)) {
+        throw FormatException('backup has a duplicate card id ${card.id}');
+      }
     }
+    final reviewIds = <int>{};
     for (final row in reviewRows) {
       final review = ReviewRow.fromJson(row);
+      if (!reviewIds.add(review.id)) {
+        throw FormatException(
+          'backup has a duplicate review id ${review.id}',
+        );
+      }
       if (!cardIds.contains(review.cardId)) {
         throw FormatException(
           'backup review ${review.id} references missing card '
@@ -1317,7 +1348,14 @@ Object? _decodeNestedJson(String text) {
   if (jsonExceedsDepth(text)) {
     throw const FormatException('nested JSON is too deep');
   }
-  return jsonDecode(text);
+  final decoded = jsonDecode(text);
+  final budgetError = BackupService.decodedBudgetError(
+    decoded,
+    budget: BackupService.maxNestedJsonBytes,
+    label: 'a backup JSON field',
+  );
+  if (budgetError != null) throw FormatException(budgetError);
+  return decoded;
 }
 
 /// Decodes `data.json` text: the decoded object, or the rejection message.
