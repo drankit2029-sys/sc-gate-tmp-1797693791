@@ -245,8 +245,29 @@ class QuestionRepository {
         if (!present.contains(chapter)) chapter,
     ];
     if (missing.isEmpty) return rows;
+    // One pooled sample over every missing chapter first: a per-chapter call
+    // is a COUNT plus ordered slices each, so ~119 chapters meant hundreds
+    // of statements (r96 panel). Four rows per chapter gives the sample
+    // room to reach each one, and only the chapters it still misses get
+    // their own call.
     final extra = <QuestionRow>[];
+    final pooled = await sampleQuestions(
+      limit: missing.length * 4,
+      seed: seed,
+      subject: subject,
+      chapterIds: missing.toSet(),
+      exams: exams,
+      types: types,
+    );
+    final perChapter = <String, int>{};
+    for (final row in pooled) {
+      final seen = perChapter[row.chapterId] ?? 0;
+      if (seen >= 2) continue;
+      perChapter[row.chapterId] = seen + 1;
+      extra.add(row);
+    }
     for (final chapter in missing) {
+      if (perChapter.containsKey(chapter)) continue;
       extra.addAll(
         await sampleQuestions(
           limit: 2,

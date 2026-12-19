@@ -461,7 +461,12 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
       // into a shorter test and the "10-minute" run lasted 30+ (r96 panel).
       final kept = draft.liveRemainingMs;
       final cap = widget.duration.inMilliseconds;
-      _remaining = Duration(milliseconds: kept > cap ? cap : kept);
+      // An untimed draft has no clock to keep: a timed setup gives it its
+      // full time back instead of a zero that would auto-submit at once.
+      final remainingMs = draft.durationMs == 0
+          ? cap
+          : (kept > cap ? cap : kept);
+      _remaining = Duration(milliseconds: remainingMs);
       _startedAt = widget.clock().toUtc().subtract(
         widget.duration - _remaining,
       );
