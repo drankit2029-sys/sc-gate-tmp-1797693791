@@ -182,11 +182,17 @@ class AdsConsentController {
   /// surface retries.
   Future<bool> ensureConsent({bool Function()? stillWanted}) {
     if (stillWanted != null) _wanted.add(stillWanted);
+    // The probe is needed only while the form decision is pending: the
+    // long-lived shell banner used to add one per retry forever (r95 panel).
+    void dropProbe() {
+      if (stillWanted != null) _wanted.remove(stillWanted);
+    }
+
     final cached = _consent;
-    if (cached != null) return cached;
+    if (cached != null) return cached.whenComplete(dropProbe);
     final pending = _gatherConsent();
     _consent = pending;
-    return pending;
+    return pending.whenComplete(dropProbe);
   }
 
   Future<bool> _gatherConsent() async {

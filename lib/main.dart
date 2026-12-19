@@ -929,9 +929,14 @@ class _HomeShellState extends State<_HomeShell> {
               // on every return (round 37 panel); building it above the
               // keep-alive stack also rebuilt every tab's State on an
               // ad/non-ad switch (round 36 panel).
-              StudyAdBanner(
-                visible: _isAdSurface(_index),
-                debugConsent: widget.debugAdsConsent,
+              // The wide layout has no bottom navigation bar to absorb the
+              // gesture inset, so the banner pads itself there (r95 panel).
+              SafeArea(
+                top: false,
+                child: StudyAdBanner(
+                  visible: _isAdSurface(_index),
+                  debugConsent: widget.debugAdsConsent,
+                ),
               ),
             ],
           ),

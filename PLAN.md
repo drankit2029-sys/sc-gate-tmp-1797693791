@@ -40,8 +40,11 @@ Evidence from the v1 tree before deletion (9,522 LOC Kotlin, 52 files):
 
 ## Product definition carried over (unchanged unless owner says otherwise)
 
-- Offline-first NEET/JEE study companion. No accounts, no servers, no ads,
-  no billing, no analytics. All data stays on the user's device(s).
+- Offline-first NEET/JEE study companion. No accounts, no servers, no
+  analytics. All data stays on the user's device(s). (Ads and billing were
+  later re-scoped: Android builds show non-personalised AdMob ads after UMP
+  consent, and an optional one-time unlock exists behind `PREMIUM_ENABLED` -
+  see FEATURE_SET §6.)
 - Feature set (same as v1 spec): Mistake Vault (capture/crop/search), FSRS-5 review
   queue, solve-to-unlock blocker (mechanism per platform, above), Digital OMR
   (NEET 180Q / JEE 75Q / custom, +4/−1), syllabus checklist (174 NCERT chapters,

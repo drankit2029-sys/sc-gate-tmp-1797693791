@@ -214,25 +214,35 @@ class CardRepository {
   /// Cards whose first-ever review happened at or after [dayStart].
   ///
   /// Written as "reviewed today and never before" instead of a GROUP BY over
-  /// every review ever: the outer scan reads only today's slice through
-  /// `idx_reviews_reviewed_at`, and the NOT EXISTS probe is a point lookup on
-  /// `idx_reviews_card_reviewed` - the old form was index-only but still
-  /// walked the whole review history on every queue emission (r94 panel).
+  /// every review ever: the outer scan reads only today's slice, and the NOT
+  /// EXISTS probe is a point lookup on `idx_reviews_card_reviewed` (r94
+  /// panel). `INDEXED BY` pins the outer scan to the reviewed_at index: with
+  /// the drift-built query SQLite preferred a full scan of the covering
+  /// (card_id, reviewed_at) index - index-only, but the whole history on
+  /// every queue emission (r95 panel, verified by test/data/query_plan_test).
   Future<int> introducedSince(DateTime dayStart) async {
-    final earlier = _db.alias(_db.reviews, 'earlier');
-    final count = _db.reviews.cardId.count(distinct: true);
-    final query = _db.selectOnly(_db.reviews)
-      ..addColumns([count])
-      ..where(_db.reviews.reviewedAt.isBiggerOrEqualValue(dayStart))
-      ..where(
-        notExistsQuery(
-          _db.selectOnly(earlier)
-            ..addColumns([earlier.cardId])
-            ..where(earlier.cardId.equalsExp(_db.reviews.cardId))
-            ..where(earlier.reviewedAt.isSmallerThanValue(dayStart)),
-        ),
-      );
-    return (await query.getSingle()).read(count) ?? 0;
+    final seconds =
+        dayStart.millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond;
+    final row = await _db
+        .customSelect(
+          '''
+SELECT COUNT(*) AS n FROM (
+  SELECT DISTINCT card_id FROM reviews INDEXED BY idx_reviews_reviewed_at
+    WHERE reviewed_at >= ?
+) today
+WHERE NOT EXISTS (
+  SELECT 1 FROM reviews earlier
+    WHERE earlier.card_id = today.card_id AND earlier.reviewed_at < ?
+)
+''',
+          variables: [
+            Variable.withInt(seconds),
+            Variable.withInt(seconds),
+          ],
+          readsFrom: {_db.reviews},
+        )
+        .getSingle();
+    return row.read<int>('n');
   }
 
   /// The review queue at [now]: due cards first (earliest due first), then up

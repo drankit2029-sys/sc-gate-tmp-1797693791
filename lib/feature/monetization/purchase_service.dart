@@ -615,7 +615,9 @@ class PurchaseService implements PurchaseController {
             ? const PurchaseError(
                 'The unlock is not ready yet. Try again shortly.',
               )
-            : const PurchaseAvailable(),
+            // The product is known: keep its price, or the card falls back
+            // to the placeholder after a restore timeout (r95 panel).
+            : PurchaseAvailable(price: _product?.price),
       );
     });
 
@@ -808,10 +810,12 @@ class PurchaseService implements PurchaseController {
     if (!_updates.isClosed) _updates.add(next);
   }
 
-  /// User-facing message. Receipt/verification payloads are never included.
+  /// User-facing message. Receipt/verification payloads are never included,
+  /// and neither are internal StateError texts like "call
+  /// EntitlementRepository.ensureSingleton first" (r95 panel).
   String _message(Object error) {
     if (error is PurchaseStoreException) return error.message;
-    if (error is StateError) return error.message;
+    if (error is StateError) return 'The store is not ready yet. Try again.';
     return 'Something went wrong with the store. Please try again.';
   }
 

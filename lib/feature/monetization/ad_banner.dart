@@ -106,6 +106,13 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
   /// navigation or consent change (r94 panel).
   Timer? _retryTimer;
 
+  /// Only the newest load may apply its result.
+  ///
+  /// A width change starts a second load while the first is still awaiting;
+  /// the loser used to reset the winner's latch or call the backoff for it
+  /// (r95 panel).
+  int _loadGeneration = 0;
+
   bool get _isAndroid =>
       widget.debugIsAndroid ??
       (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
@@ -180,6 +187,9 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
         _loadStarted = false;
         _retryAt = null;
       });
+      // The in-flight load is for the old width: it must bail after its
+      // next await instead of applying a stale creative.
+      _loadGeneration++;
       if (ad != null) unawaited(ad.dispose());
     }
     _maybeStart();
@@ -200,7 +210,7 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
     // request the window width and immediately have to throw it away.
     if (_layoutWidth == null) return;
     _loadStarted = true;
-    unawaited(_loadBanner());
+    unawaited(_loadBanner(++_loadGeneration));
   }
 
   /// Releases the latch with a short backoff: no-fill, offline and SDK errors
@@ -219,16 +229,18 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
     });
   }
 
-  Future<void> _loadBanner() async {
+  Future<void> _loadBanner(int generation) async {
     // Ads are Android-only right now: iOS monetization is on standby and the
     // AdMob Flutter SDK has no web/desktop implementation.
     if (!_isAndroid) return;
+
+    bool current() => mounted && generation == _loadGeneration;
 
     // A consent change mid-load invalidates the answer this load is about
     // to receive: it was granted (or denied) under the old decision.
     final epoch = adsConsentEpoch;
     final consented = await _ensureConsent();
-    if (!mounted || epoch != adsConsentEpoch) return;
+    if (!current() || epoch != adsConsentEpoch) return;
     if (!consented) {
       // Not latched: a form skipped because the student was in a protected
       // flow is forgotten by the consent controller, so the next dependency
@@ -247,24 +259,24 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
       await MobileAds.instance.initialize();
     } catch (_) {
       // A failed init must not disable the banner for the session.
-      _retryLater();
+      if (current()) _retryLater();
       return;
     }
-    if (!mounted || epoch != adsConsentEpoch) return;
+    if (!current() || epoch != adsConsentEpoch) return;
 
     // The banner's own laid-out width (the reading column minus the rail on
     // wide windows - r94 panel).
     final width = _layoutWidth;
     if (width == null || width <= 0) {
-      _retryLater();
+      if (current()) _retryLater();
       return;
     }
     _requestedWidth = width;
 
     final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
-    if (!mounted || epoch != adsConsentEpoch) return;
+    if (!current() || epoch != adsConsentEpoch) return;
     if (size == null) {
-      _retryLater();
+      if (current()) _retryLater();
       return;
     }
 

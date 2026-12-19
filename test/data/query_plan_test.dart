@@ -1,0 +1,90 @@
+// Query-plan guards for the 1M-scale claims in app_database.dart.
+//
+// Those claims live in comments ("19.5-27.6 s -> 46-100 ms"). This test
+// captures the SQL the repositories actually run and asks SQLite for its
+// plan, so an index dropped or reordered by a future schema edit fails here
+// instead of on a student's phone at a million rows (r94 panel).
+library;
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:study_companion/data/db/app_database.dart';
+import 'package:study_companion/data/repositories/question_repository.dart';
+import 'package:study_companion/data/repositories/study_repository.dart';
+import 'package:study_companion/feature/practice/question_pack_loader.dart';
+
+import '../feature/practice/practice_fixtures.dart';
+
+/// One prepared statement, with the arguments it was run with.
+class _Captured {
+  const _Captured(this.sql, this.args);
+
+  final String sql;
+  final List<Object?> args;
+}
+
+/// Records every statement the database prepares.
+class _Capture extends QueryInterceptor {
+  final List<_Captured> selects = <_Captured>[];
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    selects.add(_Captured(statement, args));
+    return super.runSelect(executor, statement, args);
+  }
+}
+
+void main() {
+  late AppDatabase db;
+  late _Capture capture;
+
+  setUp(() {
+    capture = _Capture();
+    db = AppDatabase(NativeDatabase.memory().interceptWith(capture));
+  });
+
+  tearDown(() => db.close());
+
+  Future<String> plan(_Captured statement) async {
+    // Through the executor: the captured args are already in the shape
+    // SQLite binds, so the plan is for exactly the statement the app ran.
+    final rows = await db.executor.runSelect(
+      'EXPLAIN QUERY PLAN ${statement.sql}',
+      statement.args,
+    );
+    return rows.map((row) => row['detail']).join('\n');
+  }
+
+  _Captured lastWhere(List<_Captured> sql, String fragment) =>
+      sql.lastWhere((statement) => statement.sql.contains(fragment));
+
+  test('the sampler walks the covering random-key index', () async {
+    final questions = QuestionRepository(db);
+    // A few rows so the slice query runs (an empty bank returns early).
+    await QuestionPackLoader(
+      repository: questions,
+      assetPaths: const ['assets/question_bank/seed_questions.json'],
+      bundle: FakePackBundle(),
+    ).load();
+
+    await questions.sampleQuestions(limit: 1);
+
+    final planText = await plan(lastWhere(capture.selects, 'random_key'));
+    expect(planText, contains('idx_questions_status_random_key_id'));
+  });
+
+  test('the new-card allowance probes instead of scanning every review', () async {
+    await CardRepository(db).introducedSince(DateTime.utc(2026, 1, 1));
+
+    final planText = await plan(lastWhere(capture.selects, 'earlier'));
+    // The outer slice reads only recent reviews; the inner probe is a point
+    // lookup on the covering index.
+    expect(planText, contains('idx_reviews_reviewed_at'), reason: planText);
+    expect(planText, contains('idx_reviews_card_reviewed'), reason: planText);
+  });
+}

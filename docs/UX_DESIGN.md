@@ -389,7 +389,7 @@ and control ad consent without internal jargon.
 | 2 | Export | File picker + snackbar result; rows disabled while busy | `settings_screen.dart:93-115`, `277-311` |
 | 3 | Import | Pick → destructive confirmation → replace | `settings_screen.dart:117-156`, `130-151` |
 | 4 | Premium | State stream: idle/loading/available/purchasing/restoring/owned/error/unsupported | `settings_screen.dart:233-255`, `319-431` |
-| 5 | Consent | UMP is requested on ad surfaces (Dashboard/Vault) once per session, memoized | `main.dart:895-912`; `consent.dart:91-111` |
+| 5 | Consent | UMP is requested on ad surfaces (Dashboard/Vault), memoized per decision - re-runs after a failure, a privacy-options change or an erase-all | `main.dart:895-912`; `consent.dart:91-111` |
 | 6 | Ads | Banner under home content, Android only, after consent | `main.dart:959-968`; `ad_banner.dart:67-135` |
 
 **States**
