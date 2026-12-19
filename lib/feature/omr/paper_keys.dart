@@ -8,15 +8,22 @@ library;
 import 'dart:convert';
 
 import '../../core/import/paper_import.dart';
+import 'attempt_draft.dart';
 
 /// Settings key holding the edited key list for [paperId].
 String paperKeysSetting(String paperId) => 'omr.keys.$paperId';
 
 /// Encodes the current key of every question; null means "no key".
-String encodePaperKeys(PaperImport paper) => jsonEncode([
-  for (final question in paper.questions)
-    question.hasCorrectKey ? question.correctKey : null,
-]);
+///
+/// Tied to the paper's content fingerprint: a corrected re-import under the
+/// same paper id must not be graded with the old keys (r94 panel).
+String encodePaperKeys(PaperImport paper) => jsonEncode({
+  'fingerprint': paperContentFingerprint(paper),
+  'keys': [
+    for (final question in paper.questions)
+      question.hasCorrectKey ? question.correctKey : null,
+  ],
+});
 
 /// Applies stored key edits to [paper]; unreadable or mismatched data is
 /// ignored (the paper stays as imported).
@@ -24,8 +31,23 @@ PaperImport applyPaperKeys(PaperImport paper, String? stored) {
   if (stored == null) return paper;
   List<int?> keys;
   try {
-    // Eager: a lazy cast would throw outside this guard on first index.
-    keys = List<int?>.from(jsonDecode(stored) as List);
+    final decoded = jsonDecode(stored);
+    if (decoded is Map && decoded['keys'] is List) {
+      // Stored against a fingerprint: ignore it when the paper body changed
+      // (re-imported with corrections), or the old keys would grade the new
+      // questions by index (r94 panel).
+      if (decoded['fingerprint'] != paperContentFingerprint(paper)) {
+        return paper;
+      }
+      keys = List<int?>.from(decoded['keys'] as List);
+    } else if (decoded is List) {
+      // Legacy bare list: no fingerprint to check. It is kept because an
+      // untouched resumed paper is the common case; the next edit rewrites
+      // it in the fingerprinted form.
+      keys = List<int?>.from(decoded);
+    } else {
+      return paper;
+    }
   } catch (_) {
     return paper;
   }

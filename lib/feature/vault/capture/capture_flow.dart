@@ -711,12 +711,18 @@ class _CaptureScreenState extends State<CaptureScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
             FilledButton(
+              key: const ValueKey('capture-shutter'),
               onPressed: _busy ? null : _takePicture,
               style: FilledButton.styleFrom(
                 shape: const CircleBorder(),
                 padding: const EdgeInsets.all(22),
               ),
-              child: const Icon(Icons.camera_alt, size: 30),
+              // A camera icon alone gives a screen reader no name.
+              child: const Icon(
+                Icons.camera_alt,
+                size: 30,
+                semanticLabel: 'Take photo',
+              ),
             ),
           ],
         ),

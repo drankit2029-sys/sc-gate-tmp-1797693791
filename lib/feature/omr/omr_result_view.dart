@@ -9,6 +9,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/import/paper_import.dart';
+import '../common/feature_colors.dart';
 import '../common/feature_metrics.dart';
 import '../common/scroll_end_hint.dart';
 import 'omr_engine.dart';
@@ -274,7 +275,8 @@ class OmrResultView extends StatelessWidget {
                   : 'Attempt not saved, and the draft could not be written '
                         'either - your answers may be lost: $saveError',
               key: const ValueKey('omr-save-error'),
-              style: TextStyle(color: theme.colorScheme.error),
+              // AA text, not the raw error fill (3.99:1 on the card - r94 panel).
+              style: TextStyle(color: errorTextOn(theme)),
             )
           else
             Text(

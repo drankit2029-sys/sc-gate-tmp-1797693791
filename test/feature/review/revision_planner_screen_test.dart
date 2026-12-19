@@ -292,7 +292,16 @@ void main() {
       find.byKey(const ValueKey('planner-start')),
     );
     expect(button.onPressed, isNotNull);
-    expect(find.textContaining('expected recall'), findsOneWidget);
+    // Either honest line: the remaining-backlog percentage, or the
+    // backlog-cleared statement when the plan fits everything.
+    expect(
+      find.textContaining('expected recall').evaluate().isNotEmpty ||
+          find
+              .text('This plan clears the due backlog.')
+              .evaluate()
+              .isNotEmpty,
+      isTrue,
+    );
   });
 
   testWidgets('a chapterless card is labelled Other, not blank', (

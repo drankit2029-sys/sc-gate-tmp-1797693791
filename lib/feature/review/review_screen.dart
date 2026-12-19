@@ -242,13 +242,17 @@ class _ReviewScreenState extends State<ReviewScreen>
   /// Merges planned rows ahead of the due queue (each card once) and syncs.
   void _rebuildSession() {
     final seen = <int>{};
+    final queued = {for (final row in _queueRows) row.id};
     final merged = <CardRow>[
       for (final row in [..._plannedRows, if (!_planRestricted) ..._queueRows])
-        // A card graded in this sitting must not be served again: the
-        // planned rows are refreshed asynchronously, so a second emission
-        // could re-merge the row that was just graded and apply a duplicate
-        // same-day FSRS update (r93 panel). Undo clears the graded mark.
-        if (!_session.isGraded(row.id) && seen.add(row.id)) row,
+        // A planned row refreshed asynchronously can outlive its grade: a
+        // second emission would re-merge the just-graded row and apply a
+        // duplicate same-day FSRS update (r93 panel). The queue is the
+        // exception: a card graded Again is due again and must rejoin the
+        // sitting (r94 panel - filtering every graded id broke that).
+        if ((!_session.isGraded(row.id) || queued.contains(row.id)) &&
+            seen.add(row.id))
+          row,
     ];
     _session.sync(_inPlanOrder(merged).map(_toItem));
   }

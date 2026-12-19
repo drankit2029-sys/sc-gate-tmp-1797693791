@@ -40,6 +40,21 @@ void main() {
     expect(state.confidence, lessThanOrEqualTo(1));
   });
 
+  test('a partial answer moves mastery without touching the streaks', () {
+    const current = MasteryState(streakCorrect: 2, streakWrong: 1);
+    final next = applyAttempt(
+      current,
+      score: 1,
+      difficulty: 3,
+      correct: null,
+    );
+    expect(next.streakCorrect, 2);
+    expect(next.streakWrong, 1);
+    expect(next.correct, current.correct);
+    expect(next.attempts, current.attempts + 1);
+    expect(next.mastery, greaterThan(current.mastery));
+  });
+
   test('weakness: a wrong streak flags it, low confident mastery flags it', () {
     expect(const MasteryState(mastery: 0.3, confidence: 0.5).isWeak, isTrue);
     expect(const MasteryState(streakWrong: 2).isWeak, isTrue);

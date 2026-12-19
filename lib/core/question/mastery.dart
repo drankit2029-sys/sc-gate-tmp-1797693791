@@ -57,7 +57,7 @@ MasteryState applyAttempt(
   MasteryState current, {
   required double score,
   required int difficulty,
-  required bool correct,
+  required bool? correct,
 }) {
   final evidence = 1 / (1 + current.attempts / 8);
   final difficultyWeight = 0.6 + 0.1 * difficulty.clamp(1, 5);
@@ -73,8 +73,18 @@ MasteryState applyAttempt(
     mastery: mastery,
     confidence: confidence,
     attempts: attempts,
-    correct: current.correct + (correct ? 1 : 0),
-    streakCorrect: correct ? current.streakCorrect + 1 : 0,
-    streakWrong: correct ? 0 : current.streakWrong + 1,
+    correct: current.correct + (correct == true ? 1 : 0),
+    // Null is a partially credited answer: it is an attempt and moves
+    // mastery by [score], but it neither breaks nor extends a streak.
+    streakCorrect: switch (correct) {
+      true => current.streakCorrect + 1,
+      false => 0,
+      null => current.streakCorrect,
+    },
+    streakWrong: switch (correct) {
+      true => 0,
+      false => current.streakWrong + 1,
+      null => current.streakWrong,
+    },
   );
 }

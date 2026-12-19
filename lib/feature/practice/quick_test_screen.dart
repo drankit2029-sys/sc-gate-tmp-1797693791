@@ -694,7 +694,6 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
     }
     final maxScore = _session.length * kQuickTestCorrectMarks;
     setState(() => _results = results);
-    await _clearDraft();
     try {
       await widget.questions.markSessionSubmitted(
         _sessionId,
@@ -747,6 +746,10 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
         ),
       );
     }
+    // Only once every answer reached the bank: the draft is the last copy,
+    // so clearing it before the writes lost the sitting on a failure
+    // (r94 panel).
+    if (unsaved == 0) await _clearDraft();
     if (auto && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Time up - the test was submitted.')),
@@ -1276,7 +1279,7 @@ class _Results extends StatelessWidget {
                 '$raw',
                 key: const ValueKey('quick-test-score'),
                 style: theme.textTheme.headlineMedium?.copyWith(
-                  color: raw >= 0 ? scheme.onSurface : scheme.error,
+                  color: raw >= 0 ? scheme.onSurface : errorTextOn(theme),
                 ),
               ),
               const SizedBox(width: 12),
@@ -1329,7 +1332,7 @@ class _ResultRow extends StatelessWidget {
         ? scheme.primary
         : skipped || partial
         ? scheme.onSurfaceVariant
-        : scheme.error;
+        : errorTextOn(theme);
     final label = correct
         ? 'correct'
         : partial

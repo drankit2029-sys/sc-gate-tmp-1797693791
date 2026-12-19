@@ -343,7 +343,7 @@ class QuestionRepository {
     required String topicKey,
     required double score,
     required int difficulty,
-    required bool correct,
+    required bool? correct,
     required DateTime now,
   }) async {
     late MasteryState next;
@@ -393,7 +393,7 @@ class QuestionRepository {
     required String topicKey,
     required double score,
     required int difficulty,
-    required bool correct,
+    required bool? correct,
     required DateTime now,
   }) async {
     final existing = await (_db.select(
@@ -441,7 +441,7 @@ class QuestionRepository {
     required String topicKey,
     required double score,
     required int difficulty,
-    required bool correct,
+    required bool? correct,
     required DateTime now,
   }) async {
     late MasteryState next;
@@ -479,7 +479,9 @@ class QuestionRepository {
       topicKey: question.chapterId,
       score: grade.score,
       difficulty: question.difficulty,
-      correct: grade.correct,
+      // A partially credited answer is not a wrong one: neutral for the
+      // streaks, while [score] still moves mastery (r94 panel).
+      correct: grade.correct ? true : (grade.partiallyCorrect ? null : false),
       now: at,
       attempt: QuestionAttemptsCompanion.insert(
         sessionId: sessionId == null ? const Value.absent() : Value(sessionId),

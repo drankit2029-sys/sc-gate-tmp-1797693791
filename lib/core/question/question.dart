@@ -39,12 +39,23 @@ enum QuestionType {
 /// multi-correct and decimal numeric answers. Matrix-match stays out: the
 /// attempt engine cannot grade it (see mock paper sections).
 const Set<String> neetQuestionTypeCodes = {'MCQ_SINGLE', 'ASSERTION_REASON'};
-const Set<String> jeeMainQuestionTypeCodes = {'MCQ_SINGLE', 'NUM_INT'};
+const Set<String> jeeMainQuestionTypeCodes = {
+  'MCQ_SINGLE',
+  'NUM_INT',
+  // The practice UI grades these too; the exam chip must not hide them
+  // (r94 panel).
+  'MATRIX_MATCH',
+  'PARAGRAPH',
+  'STATEMENT_GRID',
+};
 const Set<String> jeeAdvancedQuestionTypeCodes = {
   'MCQ_SINGLE',
   'MCQ_MULTI',
   'NUM_INT',
   'NUM_DECIMAL',
+  'MATRIX_MATCH',
+  'PARAGRAPH',
+  'STATEMENT_GRID',
 };
 
 /// The type codes for a stored exam tag, empty when the exam is unknown.

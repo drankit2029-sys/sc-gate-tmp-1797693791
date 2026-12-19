@@ -948,7 +948,7 @@ def tpl_chem_gas_volume_stp() -> list[dict]:
             chapter="chem-01-some-basic-concepts-of-chemistry", topic="mole-concept", qtype="MCQ_SINGLE", difficulty=1,
             stem=f"What volume (in mL) do {moles} mol of an ideal gas occupy at STP (22.4 L/mol)?",
             options=opts, answer=key,
-            steps=[f"Volume = {moles} * 22.4 L = {moles*22} L approx; in mL: {moles}*22400.", f"Volume = {vol_ml} mL."],
+            steps=[f"Volume = {moles} mol * 22.4 L/mol = {moles*22.4:g} L = {vol_ml} mL.", f"Volume = {vol_ml} mL."],
             explanation=f"{moles}*22400 = {vol_ml} mL.", tags=["mole-concept","stp"], template_id=tid))
     return out
 
