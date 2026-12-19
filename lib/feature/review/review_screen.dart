@@ -1263,14 +1263,10 @@ class _GradeButton extends StatelessWidget {
       // theme's explicit disabled branch; every enabled pixel is unchanged.
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.disabled)
-              ? null
-              : background,
+          (states) => states.contains(WidgetState.disabled) ? null : background,
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.disabled)
-              ? null
-              : foreground,
+          (states) => states.contains(WidgetState.disabled) ? null : foreground,
         ),
         minimumSize: const WidgetStatePropertyAll<Size>(
           Size(0, FeatureMetrics.controlHeight),

@@ -731,15 +731,15 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
                     ? 'Question ${_index + 1} (no stem text in this imported paper)'
                     : stem,
                 key: const ValueKey('omr-stem'),
-              // Hierarchy: the stem is the question, the rows below are its
-              // answers. Both are 16 sp, and the option label sits on the
-              // darker row fill (11.61:1) while the stem sits on the card
-              // (8.70:1), so contrast alone ranks the answers above the
-              // question (round-54 census: stem 536 exact #F5F3F9 px in a
-              // 14-row band, each option label 91-101 px in an 11-12 row
-              // band). One weight step (w600 over bodyLarge w400) restores
-              // the reading order without changing size, line box or the
-              // option rows' geometry.
+                // Hierarchy: the stem is the question, the rows below are its
+                // answers. Both are 16 sp, and the option label sits on the
+                // darker row fill (11.61:1) while the stem sits on the card
+                // (8.70:1), so contrast alone ranks the answers above the
+                // question (round-54 census: stem 536 exact #F5F3F9 px in a
+                // 14-row band, each option label 91-101 px in an 11-12 row
+                // band). One weight step (w600 over bodyLarge w400) restores
+                // the reading order without changing size, line box or the
+                // option rows' geometry.
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),

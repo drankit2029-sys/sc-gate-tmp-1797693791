@@ -30,6 +30,7 @@ import '../syllabus/syllabus_seed_loader.dart';
 import '../common/feature_chip.dart';
 import '../common/answer_label.dart';
 import '../common/feature_metrics.dart';
+import '../common/semantics_text.dart';
 import '../common/page_width.dart';
 import '../common/passage_panel.dart';
 import '../common/question_diagram.dart';
@@ -1583,7 +1584,7 @@ class _Summary extends StatelessWidget {
         ),
         if (answered.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text('This run', style: theme.textTheme.titleMedium),
+          Heading('This run', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           for (final entry in answered)
             Padding(
@@ -1654,7 +1655,7 @@ class _EmptyState extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 12),
-            Text('No questions yet', style: theme.textTheme.titleMedium),
+            Heading('No questions yet', style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
               message,
@@ -1774,7 +1775,7 @@ class _MoreFiltersSheetState extends State<_MoreFiltersSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Question type', style: theme.textTheme.titleMedium),
+            Heading('Question type', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -1796,7 +1797,7 @@ class _MoreFiltersSheetState extends State<_MoreFiltersSheet> {
               ],
             ),
             const SizedBox(height: 16),
-            Text('Difficulty', style: theme.textTheme.titleMedium),
+            Heading('Difficulty', style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,

@@ -17,6 +17,7 @@ import './exam_progress.dart';
 import '../../data/repositories/question_repository.dart';
 import '../../data/repositories/study_repository.dart';
 import '../common/feature_metrics.dart';
+import '../common/semantics_text.dart';
 
 /// Whole-history progress grouped by exam.
 class ProgressReportScreen extends StatefulWidget {
@@ -369,7 +370,7 @@ class _BlockHeading extends StatelessWidget {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: FeatureMetrics.controlGap),
-      child: Text(
+      child: Heading(
         label,
         style: theme.textTheme.labelMedium?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,

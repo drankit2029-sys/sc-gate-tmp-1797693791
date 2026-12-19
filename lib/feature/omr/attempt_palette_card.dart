@@ -231,6 +231,9 @@ class AttemptPaletteCard extends StatelessWidget {
                     : 'Question ${index + 1}, $stateLabel',
                 style: TextStyle(
                   color: foreground,
+                  // One-line numeral inside a 44 px bubble: 14 sp w700 is the
+                  // largest that keeps two digits clear of the ring, and it
+                  // matches the JEE and NEET palettes (r96: rationale).
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),

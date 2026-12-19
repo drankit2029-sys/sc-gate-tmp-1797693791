@@ -548,7 +548,7 @@ class _PlanCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text("Today's plan", style: theme.textTheme.titleMedium),
+            Heading("Today's plan", style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
               plan.isEmpty
@@ -711,7 +711,7 @@ class _ForecastCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Next 7 days', style: theme.textTheme.titleMedium),
+            Heading('Next 7 days', style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
               'Scheduled load and what you stand to forget if nothing is reviewed.',
@@ -973,7 +973,7 @@ class _WeakSpotsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Weak spots', style: theme.textTheme.titleMedium),
+            Heading('Weak spots', style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
               'Chapters where your answers are most likely to be forgotten next.',
