@@ -121,10 +121,7 @@ void main() {
   test('the model learns a separable pattern', () {
     final data = [
       for (var i = 0; i < 40; i++)
-        (
-          features: <double>[i.isEven ? 0.9 : 0.1, 0.5],
-          lapsed: i.isEven,
-        ),
+        (features: <double>[i.isEven ? 0.9 : 0.1, 0.5], lapsed: i.isEven),
     ];
     final model = ForgetRiskModel.train(data);
     expect(model.isReady, isTrue);
@@ -135,10 +132,7 @@ void main() {
   test('weights round-trip through JSON and foreign versions are refused', () {
     final model = ForgetRiskModel.train([
       for (var i = 0; i < 40; i++)
-        (
-          features: <double>[i.isEven ? 0.8 : 0.2, 0.4],
-          lapsed: i.isEven,
-        ),
+        (features: <double>[i.isEven ? 0.8 : 0.2, 0.4], lapsed: i.isEven),
     ]);
     final restored = ForgetRiskModel.fromJson(model.toJson())!;
     expect(restored.samples, model.samples);

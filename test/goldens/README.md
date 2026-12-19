@@ -29,6 +29,8 @@ Harness: `app_screens_golden_test.dart`. Surface 411x891 logical px
 | OMR answered | the attempt view with a bubbled answer |
 | Shell home | the app shell's Dashboard tab |
 | Focus block | `FocusScreen` with a fake blocker client and two blocked packages |
+| JEE CBT attempt | the JEE attempt shell over the 75-question fixture |
+| Practice question | the practice loop's question card |
 
 Everything in the list is captured. Nothing is skipped.
 

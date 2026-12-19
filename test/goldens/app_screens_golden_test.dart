@@ -70,6 +70,14 @@ void main() {
 
   setUpAll(() async {
     await _loadDesignFonts();
+    // A fontless run still "passes" - every glyph is just a box - and an
+    // --update-goldens would commit those boxes. Fail loudly instead
+    // (r95 panel).
+    expect(
+      _loadedFontFamilies,
+      containsAll(<String>['Roboto', 'MaterialIcons']),
+      reason: 'goldens need the real text and icon fonts',
+    );
     seed = await _loadSeed();
   });
 
@@ -521,6 +529,10 @@ Future<void> _loadDesignFonts() async {
   }
 }
 
+/// Families actually loaded, so a fontless environment is a failure instead
+/// of silent box glyphs.
+final Set<String> _loadedFontFamilies = <String>{};
+
 Future<void> _loadFontFamily(String family, List<String> paths) async {
   final existing = <String>[
     for (final path in paths)
@@ -534,6 +546,7 @@ Future<void> _loadFontFamily(String family, List<String> paths) async {
     );
   }
   await loader.load();
+  _loadedFontFamilies.add(family);
 }
 
 // ---------------------------------------------------------------------------
