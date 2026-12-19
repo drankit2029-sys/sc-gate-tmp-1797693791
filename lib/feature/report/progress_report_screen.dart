@@ -17,6 +17,7 @@ import './exam_progress.dart';
 import '../../data/repositories/question_repository.dart';
 import '../../data/repositories/study_repository.dart';
 import '../common/feature_metrics.dart';
+import '../common/page_width.dart';
 import '../common/semantics_text.dart';
 
 /// Whole-history progress grouped by exam.

@@ -27,27 +27,48 @@ void main() {
   Future<void> pumpSetup(
     WidgetTester tester, {
     DateTime Function()? now,
+    double textScale = 1,
   }) async {
     final questions = QuestionRepository(db);
     await tester.pumpWidget(
       MaterialApp(
         theme: appLightTheme(),
-        home: QuickTestSetupScreen(
-          questions: questions,
-          // No pack paths: the started test reads the empty bank instead of
-          // the real 38 MB assets.
-          loader: QuestionPackLoader(
-            repository: questions,
-            assetPaths: const <String>[],
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: QuickTestSetupScreen(
+              questions: questions,
+              // No pack paths: the started test reads the empty bank instead
+              // of the real 38 MB assets.
+              loader: QuestionPackLoader(
+                repository: questions,
+                assetPaths: const <String>[],
+              ),
+              settings: SettingsRepository(db),
+              seedLoader: _realSeed,
+              now: now,
+            ),
           ),
-          settings: SettingsRepository(db),
-          seedLoader: _realSeed,
-          now: now,
         ),
       ),
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('the setup form at 2x text scale does not overflow', (
+    tester,
+  ) async {
+    // A phone width with the WCAG 1.4.4 200% scale: the segmented rows are
+    // the ones that cannot wrap (r96 panel).
+    tester.view.physicalSize = const Size(411, 891);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await pumpSetup(tester, textScale: 2);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('selections configure the started quick test', (tester) async {
     final fixed = DateTime(2026, 5, 4, 12);
