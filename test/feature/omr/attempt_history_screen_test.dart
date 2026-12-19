@@ -47,7 +47,12 @@ final OmrResult _result = grade(
   AnswerSheet(const {0: Answer.mcq(1), 1: Answer.mcq(1)}),
 );
 
-Future<int> _seedAttempt(AppDatabase db) {
+Future<int> _seedAttempt(
+  AppDatabase db, {
+  OmrResult? result,
+  DateTime? finishedAt,
+}) {
+  final graded = result ?? _result;
   return AttemptRepository(db).insertAttempt(
     examConfig: 'neet-2025/26',
     sourceLabel: 'Sample paper',
@@ -55,10 +60,10 @@ Future<int> _seedAttempt(AppDatabase db) {
     kind: 'in-app',
     durationMin: 10,
     startedAt: DateTime.utc(2026, 1, 2, 10),
-    finishedAt: DateTime.utc(2026, 1, 2, 10, 15),
-    maxScore: _result.maxScore.toDouble(),
-    rawScore: _result.rawScore.toDouble(),
-    resultsJson: jsonEncode(_result.toJson()),
+    finishedAt: finishedAt ?? DateTime.utc(2026, 1, 2, 10, 15),
+    maxScore: graded.maxScore.toDouble(),
+    rawScore: graded.rawScore.toDouble(),
+    resultsJson: jsonEncode(graded.toJson()),
   );
 }
 
@@ -170,6 +175,46 @@ void main() {
     expect(find.text('Attempt deleted'), findsOneWidget);
     expect(await db.select(db.attempts).get(), isEmpty);
     expect(find.text('No attempts saved yet.'), findsOneWidget);
+
+    await _unmount(tester);
+  });
+
+  testWidgets('deleting an expanded attempt does not leak its state into the '
+      'row that takes its place', (tester) async {
+    // The older attempt: Q1 wrong (answered option 1, key 0).
+    final first = await _seedAttempt(
+      db,
+      finishedAt: DateTime.utc(2026, 1, 1, 10),
+    );
+    // The newer attempt, listed first: Q1 right, Q2 wrong.
+    final second = await _seedAttempt(
+      db,
+      result: grade(
+        _paper,
+        AnswerSheet(const {0: Answer.mcq(0), 1: Answer.mcq(0)}),
+      ),
+      finishedAt: DateTime.utc(2026, 1, 2, 10),
+    );
+    await pump(tester);
+
+    await tester.tap(find.byKey(ValueKey('attempt-$second')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Q2: answered option 1'), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.byKey(ValueKey('attempt-$second-delete')),
+    );
+    await tester.tap(find.byKey(ValueKey('attempt-$second-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('attempt-$second-delete-confirm')));
+    await tester.pumpAndSettle();
+
+    // The element at the deleted row's position used to be reused with the
+    // old attempt's expanded state and cached details (r94 panel HIGH).
+    await tester.tap(find.byKey(ValueKey('attempt-$first')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Q1: answered option 2'), findsOneWidget);
+    expect(find.textContaining('Q2:'), findsNothing);
 
     await _unmount(tester);
   });

@@ -734,187 +734,195 @@ class _PracticeScreenState extends State<PracticeScreen> {
     return _questionView(context);
   }
 
-  Widget _questionView(BuildContext context) {
+  /// Filter chips, the question counter and the session progress bar:
+  /// the header half of [_questionView], split out so neither grows
+  /// past a screenful (r94 panel).
+  Widget _questionHeader(BuildContext context) {
     final theme = Theme.of(context);
-    final question = _current;
     final progress = (_index + 1) / _session.length;
     final topics = _chapterTopics;
-    return Column(
-      key: ValueKey('practice-question-${question.id}'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            FeatureMetrics.pageHorizontal,
-            8,
-            FeatureMetrics.pageHorizontal,
-            0,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (_allRows.isNotEmpty) ...[
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      if (_chapterFilter != null)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: featureFilterChip(
-                            context,
-                            key: const ValueKey('practice-filter-chapter'),
-                            label: _chapterTitle ?? 'This chapter',
-                            selected: true,
-                            onSelected: (_) => _setChapterFilter(null),
-                          ),
-                        ),
-                      for (final exam in const <String>[
-                        'NEET',
-                        'JEE_MAIN',
-                        'JEE_ADV',
-                      ])
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: featureFilterChip(
-                            context,
-                            key: ValueKey('practice-filter-exam-$exam'),
-                            label: _examLabel(exam),
-                            selected: _examFilter == exam,
-                            onSelected: (selected) =>
-                                _setExamFilter(selected ? exam : null),
-                          ),
-                        ),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: featureFilterChip(
-                          context,
-                          key: const ValueKey('practice-filter-weak'),
-                          label: 'Weak topics',
-                          selected: _weakOnly,
-                          onSelected: _setWeakOnly,
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: featureFilterChip(
-                          context,
-                          key: const ValueKey('practice-filter-hardest'),
-                          label: 'Hardest (D5)',
-                          selected: _hardestOnly,
-                          onSelected: _setHardestOnly,
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: featureFilterChip(
-                          context,
-                          key: const ValueKey('practice-filter-more'),
-                          label:
-                              _typeFilter.isEmpty && _difficultyFilter.isEmpty
-                              ? 'More filters'
-                              : 'Filters (${_typeFilter.length + _difficultyFilter.length})',
-                          selected:
-                              _typeFilter.isNotEmpty ||
-                              _difficultyFilter.isNotEmpty,
-                          onSelected: (_) => _openMoreFilters(),
-                        ),
-                      ),
-                      for (final subject in <String?>[null, ..._subjects])
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: featureFilterChip(
-                            context,
-                            key: ValueKey(
-                              'practice-filter-${subject ?? 'all'}',
-                            ),
-                            label: subject == null
-                                ? 'All'
-                                : _subjectLabel(subject),
-                            selected: _subjectFilter == subject,
-                            onSelected: (_) => _setSubjectFilter(subject),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                // Only a chapter with something to narrow to gets a topic
-                // row: one topic (or none) would be a chip that changes
-                // nothing.
-                if (topics.length >= 2) ...[
-                  const SizedBox(height: 8),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: featureFilterChip(
-                            context,
-                            key: const ValueKey('practice-topic-all'),
-                            label: 'All topics',
-                            selected: _topicFilter == null,
-                            onSelected: (_) => _setTopicFilter(null),
-                          ),
-                        ),
-                        for (final topic in topics)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: featureFilterChip(
-                              context,
-                              key: ValueKey('practice-topic-$topic'),
-                              label: _topicLabel(topic),
-                              selected: _topicFilter == topic,
-                              onSelected: (_) => _setTopicFilter(topic),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 8),
-              ],
-              Row(
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        FeatureMetrics.pageHorizontal,
+        8,
+        FeatureMetrics.pageHorizontal,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_allRows.isNotEmpty) ...[
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
                 children: [
-                  Expanded(
-                    child: Text(
-                      'Question ${_index + 1} of ${_session.length}',
-                      style: theme.textTheme.labelLarge,
+                  if (_chapterFilter != null)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: featureFilterChip(
+                        context,
+                        key: const ValueKey('practice-filter-chapter'),
+                        label: _chapterTitle ?? 'This chapter',
+                        selected: true,
+                        onSelected: (_) => _setChapterFilter(null),
+                      ),
+                    ),
+                  for (final exam in const <String>[
+                    'NEET',
+                    'JEE_MAIN',
+                    'JEE_ADV',
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: featureFilterChip(
+                        context,
+                        key: ValueKey('practice-filter-exam-$exam'),
+                        label: _examLabel(exam),
+                        selected: _examFilter == exam,
+                        onSelected: (selected) =>
+                            _setExamFilter(selected ? exam : null),
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: featureFilterChip(
+                      context,
+                      key: const ValueKey('practice-filter-weak'),
+                      label: 'Weak topics',
+                      selected: _weakOnly,
+                      onSelected: _setWeakOnly,
                     ),
                   ),
-                  Text(
-                    _tally.attempted == 0
-                        ? 'No answers yet'
-                        : '${_tally.correct} correct so far',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: featureFilterChip(
+                      context,
+                      key: const ValueKey('practice-filter-hardest'),
+                      label: 'Hardest (D5)',
+                      selected: _hardestOnly,
+                      onSelected: _setHardestOnly,
                     ),
                   ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: featureFilterChip(
+                      context,
+                      key: const ValueKey('practice-filter-more'),
+                      label:
+                          _typeFilter.isEmpty && _difficultyFilter.isEmpty
+                          ? 'More filters'
+                          : 'Filters (${_typeFilter.length + _difficultyFilter.length})',
+                      selected:
+                          _typeFilter.isNotEmpty ||
+                          _difficultyFilter.isNotEmpty,
+                      onSelected: (_) => _openMoreFilters(),
+                    ),
+                  ),
+                  for (final subject in <String?>[null, ..._subjects])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: featureFilterChip(
+                        context,
+                        key: ValueKey(
+                          'practice-filter-${subject ?? 'all'}',
+                        ),
+                        label: subject == null
+                            ? 'All'
+                            : _subjectLabel(subject),
+                        selected: _subjectFilter == subject,
+                        onSelected: (_) => _setSubjectFilter(subject),
+                      ),
+                    ),
                 ],
               ),
+            ),
+            // Only a chapter with something to narrow to gets a topic
+            // row: one topic (or none) would be a chip that changes
+            // nothing.
+            if (topics.length >= 2) ...[
               const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween(begin: 0, end: progress),
-                  duration: MotionTokens.durationOf(
-                    context,
-                    MotionTokens.progress,
-                  ),
-                  curve: MotionTokens.progressCurve,
-                  builder: (context, value, _) => LinearProgressIndicator(
-                    value: value,
-                    minHeight: 6,
-                    semanticsLabel: 'Practice progress',
-                    // Progress semantics parse this as a number: a bare
-                    // percent, never the word "percent" (scheduler assert).
-                    semanticsValue: '${(value * 100).round()}',
-                  ),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: featureFilterChip(
+                        context,
+                        key: const ValueKey('practice-topic-all'),
+                        label: 'All topics',
+                        selected: _topicFilter == null,
+                        onSelected: (_) => _setTopicFilter(null),
+                      ),
+                    ),
+                    for (final topic in topics)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: featureFilterChip(
+                          context,
+                          key: ValueKey('practice-topic-$topic'),
+                          label: _topicLabel(topic),
+                          selected: _topicFilter == topic,
+                          onSelected: (_) => _setTopicFilter(topic),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+          ],
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Question ${_index + 1} of ${_session.length}',
+                  style: theme.textTheme.labelLarge,
+                ),
+              ),
+              Text(
+                _tally.attempted == 0
+                    ? 'No answers yet'
+                    : '${_tally.correct} correct so far',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: progress),
+              duration: MotionTokens.durationOf(
+                context,
+                MotionTokens.progress,
+              ),
+              curve: MotionTokens.progressCurve,
+              builder: (context, value, _) => LinearProgressIndicator(
+                value: value,
+                minHeight: 6,
+                semanticsLabel: 'Practice progress',
+                // Progress semantics parse this as a number: a bare
+                // percent, never the word "percent" (scheduler assert).
+                semanticsValue: '${(value * 100).round()}',
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _questionView(BuildContext context) {
+    final theme = Theme.of(context);
+    final question = _current;
+    return Column(
+      key: ValueKey('practice-question-${question.id}'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _questionHeader(context),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(

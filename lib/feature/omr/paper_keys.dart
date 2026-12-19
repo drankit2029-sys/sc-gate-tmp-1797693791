@@ -60,7 +60,10 @@ PaperImport applyPaperKeys(PaperImport paper, String? stored) {
         if (entry is int)
           <int>[entry]
         else if (entry is List)
-          [for (final key in entry) if (key is int) key]
+          [
+            for (final key in entry)
+              if (key is int) key,
+          ]
         else
           const <int>[],
     ];

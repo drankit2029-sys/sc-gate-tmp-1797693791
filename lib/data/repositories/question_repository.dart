@@ -359,13 +359,13 @@ class QuestionRepository {
   /// genuinely weak topic stop being flagged after a few idle weeks
   /// ([MasteryState.isWeak] gates on it), so it is served as stored. Streaks
   /// are raw evidence and do not decay either.
-  Future<Map<String, MasteryState>> masteryByTopic() async {
+  Future<Map<String, MasteryState>> masteryByTopic({DateTime? now}) async {
     final rows = await _db.select(_db.topicStats).get();
-    final now = DateTime.now().toUtc();
+    final at = (now ?? DateTime.now()).toUtc();
     return {
       for (final row in rows)
         row.topicId: MasteryState(
-          mastery: decayedMastery(row.mastery, row.lastSeenAt, now),
+          mastery: decayedMastery(row.mastery, row.lastSeenAt, at),
           confidence: row.confidence,
           attempts: row.attemptsCount,
           correct: row.correctCount,

@@ -68,8 +68,7 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
     final stored = question.hasCorrectKey
         ? question.answerKeySet
         : const <int>{};
-    return selected.length == stored.length &&
-        selected.containsAll(stored);
+    return selected.length == stored.length && selected.containsAll(stored);
   }
 
   /// Whether anything differs from the paper as imported.
@@ -134,7 +133,6 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
     }
     Navigator.of(context).pop(edited);
   }
-
 
   @override
   Widget build(BuildContext context) {

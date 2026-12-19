@@ -32,18 +32,23 @@ import 'package:study_companion/core/import/paper_import.dart';
 import 'package:study_companion/core/permissions/permission_service.dart';
 import 'package:study_companion/core/syllabus/syllabus_seed.dart';
 import 'package:study_companion/data/db/app_database.dart';
+import 'package:study_companion/data/repositories/question_repository.dart';
 import 'package:study_companion/data/repositories/study_repository.dart';
 import 'package:study_companion/feature/blocker/blocker_service.dart';
 import 'package:study_companion/feature/blocker/focus_screen.dart';
 import 'package:study_companion/feature/dashboard/dashboard_screen.dart';
 import 'package:study_companion/feature/monetization/purchase_service.dart';
 import 'package:study_companion/feature/omr/omr_screen.dart';
+import 'package:study_companion/feature/practice/practice_screen.dart';
+import 'package:study_companion/feature/practice/question_pack_loader.dart';
 import 'package:study_companion/feature/reminders/reminder_scheduler.dart';
 import 'package:study_companion/feature/revision/memory_decks.dart';
 import 'package:study_companion/feature/review/review_screen.dart';
 import 'package:study_companion/feature/review/revision_planner_screen.dart';
 import 'package:study_companion/data/backup/backup_actions.dart';
 import 'package:study_companion/feature/settings/settings_screen.dart';
+
+import '../feature/practice/practice_fixtures.dart';
 import 'package:study_companion/feature/syllabus/syllabus_screen.dart';
 import 'package:study_companion/feature/syllabus/syllabus_seed_loader.dart';
 import 'package:study_companion/feature/vault/ui/vault_card_query.dart';
@@ -299,6 +304,26 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('omr-option-0-2')));
         await tester.pumpAndSettle(const Duration(milliseconds: 50));
         await _expectGolden(tester, 'omr_answered_$mode');
+        await _unmount(tester);
+      });
+
+      testWidgets('Practice · question · $mode', (tester) async {
+        // The practice loop had no static golden (r94 panel): its question
+        // card, option rows and check bar were unguarded.
+        final questions = QuestionRepository(db);
+        await _pumpScreen(
+          tester,
+          PracticeScreen(
+            questions: questions,
+            loader: QuestionPackLoader(
+              repository: questions,
+              bundle: FakePackBundle(),
+            ),
+            sessionSize: 1,
+          ),
+          brightness: brightness,
+        );
+        await _expectGolden(tester, 'practice_question_$mode');
         await _unmount(tester);
       });
 

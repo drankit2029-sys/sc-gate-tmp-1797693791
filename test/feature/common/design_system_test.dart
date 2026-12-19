@@ -153,6 +153,36 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('settings at 2x text scale renders without overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(2),
+            ),
+            child: SettingsScreen(
+              purchaseService: _FakePurchaseController(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    // An overflowing row reports a FlutterError in debug (r94 panel: only
+    // Practice had 2x coverage).
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   test('the reminder-hour accent chip source sets its clip', () {
     // Widget-level would need the full reminder harness; the regression this
     // guards is the missing clipBehavior on the 10dp-radius Material.
