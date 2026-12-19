@@ -15,6 +15,7 @@ jobs:
       - run: flutter --version
       - run: python3 tool/validate_question_packs.py
       - run: python3 tool/verify_web_assets.py
+      - run: python3 tool/validate_question_packs_selftest.py
       - run: python3 tool/audit_question_coverage.py
       - run: flutter pub get
       - run: dart format lib test

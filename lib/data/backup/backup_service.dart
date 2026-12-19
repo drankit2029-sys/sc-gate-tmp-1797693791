@@ -652,9 +652,7 @@ class BackupService {
     for (final row in reviewRows) {
       final review = ReviewRow.fromJson(row);
       if (!reviewIds.add(review.id)) {
-        throw FormatException(
-          'backup has a duplicate review id ${review.id}',
-        );
+        throw FormatException('backup has a duplicate review id ${review.id}');
       }
       if (!cardIds.contains(review.cardId)) {
         throw FormatException(

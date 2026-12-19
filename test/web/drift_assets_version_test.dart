@@ -28,9 +28,10 @@ void main() {
     );
     expect(locked, isNotNull, reason: 'drift is not in pubspec.lock');
 
-    final recorded = File(
-      'web/DRIFT_ASSETS_VERSION',
-    ).readAsLinesSync().first.trim();
+    final recorded = File('web/DRIFT_ASSETS_VERSION')
+        .readAsLinesSync()
+        .first
+        .trim();
     expect(
       recorded,
       locked,
@@ -47,5 +48,4 @@ void main() {
       expect(file.lengthSync(), greaterThan(1024), reason: path);
     }
   });
-
 }

@@ -360,16 +360,44 @@ void main() {
     },
   );
 
-  test('schema v3 migration creates question tables', () async {
-    // A fresh v3 database should have the new tables usable.
-    await db.customSelect('SELECT COUNT(*) AS c FROM questions').getSingle();
-    await db
-        .customSelect('SELECT COUNT(*) AS c FROM question_attempts')
-        .getSingle();
-    await db
-        .customSelect('SELECT COUNT(*) AS c FROM test_sessions')
-        .getSingle();
-    await db.customSelect('SELECT COUNT(*) AS c FROM topic_stats').getSingle();
+  test('the question tables have the columns the app reads', () async {
+    // A bare COUNT passes for any shape - it only proves the table opens.
+    // The real v1->v3 migration is covered in migration_test.dart; this
+    // pins the fresh schema's column names.
+    Future<Set<String>> columns(String table) async {
+      final rows = await db.customSelect('PRAGMA table_info($table)').get();
+      return {for (final row in rows) row.read<String>('name')};
+    }
+
+    expect(
+      await columns('questions'),
+      containsAll(<String>{
+        'id',
+        'exam',
+        'exam_mask',
+        'subject',
+        'chapter_id',
+        'type',
+        'difficulty',
+        'random_key',
+        'status',
+      }),
+    );
+    expect(
+      await columns('question_attempts'),
+      containsAll(<String>{
+        'id',
+        'question_id',
+        'session_id',
+        'score',
+        'partial_credit',
+      }),
+    );
+    expect(await columns('test_sessions'), containsAll(<String>{'id', 'mode'}));
+    expect(
+      await columns('topic_stats'),
+      containsAll(<String>{'topic_id', 'mastery', 'attempts_count'}),
+    );
   });
 
   test('a stale mastery row is decayed before folding new evidence', () async {
