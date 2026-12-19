@@ -1163,6 +1163,11 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
   final Map<int, Answer> _answers = <int, Answer>{};
   int _index = 0;
+
+  /// Questions the student has seen: the palette separates "not answered"
+  /// (visited) from "not visited" with a dash, and its legend promises that
+  /// distinction (r94 panel).
+  final Set<int> _visited = <int>{};
   bool _submitted = false;
   bool _stallPromptOpen = false;
   DateTime _lastInteractionAt = DateTime.now();
@@ -1236,7 +1241,10 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     // state is not an accident of startAnswering's `??=`.
     _timer.startWindow();
     _timer.start();
-    if (_questions.isNotEmpty) _timer.enterQuestion(0);
+    if (_questions.isNotEmpty) {
+      _timer.enterQuestion(0);
+      _visited.add(0);
+    }
     _attemptRunning = true;
     _startTimers();
     _settings = widget.settings;
@@ -1348,6 +1356,8 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
           ? null
           : _timer.windowRemaining.inMilliseconds,
       answers: AttemptDraft.encodeAnswers(_answers),
+      // The palette's visited marks survive a resume like the JEE shell's.
+      visited: _visited.toList()..sort(),
       timeSpentMs: _timeSpentMs(),
       paperFingerprint: paperContentFingerprint(_paper),
     );
@@ -1401,6 +1411,9 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
         ..clear()
         ..addAll(restored);
       _index = index;
+      _visited
+        ..addAll(draft.visited)
+        ..add(index);
       _startedAt = draft.startedAt;
     });
     // The resumed question may be far past the first palette rows.
@@ -1483,7 +1496,10 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   void _goTo(int index) {
     if (index < 0 || index >= _questions.length) return;
     _timer.enterQuestion(index);
-    setState(() => _index = index);
+    setState(() {
+      _index = index;
+      _visited.add(index);
+    });
     _noteInteraction();
     scheduleDraftSave();
     _revealPaletteBubble(index);
@@ -1586,6 +1602,9 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     setState(() {
       _answers.clear();
       _index = 0;
+      _visited
+        ..clear()
+        ..add(0);
       _result = null;
       _saveError = null;
       _draftSaved = true;
@@ -1702,6 +1721,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
                 AttemptPaletteCard(
                   questions: _questions,
                   answers: _answers,
+                  visited: _visited,
                   currentIndex: _index,
                   paletteScroll: _paletteScroll,
                   paletteKeys: _paletteKeys,

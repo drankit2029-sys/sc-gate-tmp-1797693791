@@ -20,6 +20,7 @@ class AttemptPaletteCard extends StatelessWidget {
     required this.questions,
     required this.answers,
     required this.currentIndex,
+    this.visited = const <int>{},
     required this.paletteScroll,
     required this.paletteKeys,
     required this.onGoTo,
@@ -28,6 +29,9 @@ class AttemptPaletteCard extends StatelessWidget {
   final List<PaperQuestion> questions;
   final Map<int, Answer> answers;
   final int currentIndex;
+
+  /// Questions seen so far: separates "not answered" from "not visited".
+  final Set<int> visited;
   final ScrollController paletteScroll;
   final Map<int, GlobalKey> paletteKeys;
   final void Function(int index) onGoTo;
@@ -176,24 +180,35 @@ class AttemptPaletteCard extends StatelessWidget {
     final answered = answer?.isAnswered ?? false;
     final marked = answer?.isMarkedForReview ?? false;
     final current = index == currentIndex;
+    // The same state model as the legend below the grid (and the JEE card):
+    // before this, the NEET grid had no visited state at all, so the legend
+    // taught a dash the bubbles could never show (r94 panel).
+    final state = paletteStateOf(
+      answered: answered,
+      marked: marked,
+      visited: visited.contains(index),
+      current: current,
+    );
     // Spoken state for the bubble: the ring is the visual current marker, but
     // a screen reader only hears the number unless the state is in the label.
     final stateLabel = <String>[
-      if (answered) 'answered',
-      if (marked) 'marked for review',
+      state.spoken,
       if (current) 'current',
     ].join(', ');
-    // Marked wins over answered (the bubble is a review marker first).
-    final background = marked
-        ? scheme.tertiaryContainer
-        : answered
-        ? scheme.secondaryContainer
-        : scheme.surfaceContainerHighest;
-    final foreground = marked
-        ? scheme.onTertiaryContainer
-        : answered
-        ? scheme.onSecondaryContainer
-        : foregroundOnSurfaceHighest(theme);
+    final background = switch (state) {
+      PaletteState.answered => scheme.secondaryContainer,
+      PaletteState.marked ||
+      PaletteState.answeredAndMarked => scheme.tertiaryContainer,
+      PaletteState.notVisited ||
+      PaletteState.notAnswered => scheme.surfaceContainerHighest,
+    };
+    final foreground = switch (state) {
+      PaletteState.answered => scheme.onSecondaryContainer,
+      PaletteState.marked ||
+      PaletteState.answeredAndMarked => scheme.onTertiaryContainer,
+      PaletteState.notVisited ||
+      PaletteState.notAnswered => foregroundOnSurfaceHighest(theme),
+    };
     return PaletteBubble(
       // The attempt scrolls the palette to this key when the question
       // changes; the bubble must carry it (r93 regression).
@@ -225,6 +240,12 @@ class AttemptPaletteCard extends StatelessWidget {
           // Non-colour carriers: the dark scheme collapses the three
           // container fills to one tone, so the marker (not the fill)
           // separates answered from marked there.
+          if (state == PaletteState.notAnswered)
+            Positioned(
+              right: 3,
+              bottom: 2,
+              child: Icon(Icons.remove, size: 11, color: foreground),
+            ),
           if (answered)
             Positioned(
               right: FeatureMetrics.omrMarkerInset,
