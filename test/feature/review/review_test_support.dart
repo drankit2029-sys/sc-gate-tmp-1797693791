@@ -59,9 +59,8 @@ Future<void> pumpReview(
       theme: theme ?? ThemeData(useMaterial3: true),
       home: Builder(
         builder: (context) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
           child: ReviewScreen(
             cards: CardRepository(db),
             reviews: ReviewRepository(db, SettingsRepository(db)),

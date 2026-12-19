@@ -170,10 +170,11 @@ class CardRepository {
   /// sweep used to select and decode full card rows just to read this field
   /// (r96 panel).
   Future<List<String>> imagePaths() async {
-    final rows = await (_db.selectOnly(_db.cards)
-          ..addColumns([_db.cards.imagePath])
-          ..where(_db.cards.imagePath.isNotNull()))
-        .get();
+    final rows =
+        await (_db.selectOnly(_db.cards)
+              ..addColumns([_db.cards.imagePath])
+              ..where(_db.cards.imagePath.isNotNull()))
+            .get();
     return <String>[
       for (final row in rows)
         if (row.read(_db.cards.imagePath) case final String path) path,
@@ -186,11 +187,8 @@ class CardRepository {
   Future<void> rewriteImagePaths(Map<String, String> moved) async {
     if (moved.isEmpty) return;
     for (final entry in moved.entries) {
-      await (_db.update(
-        _db.cards,
-      )..where((t) => t.imagePath.equals(entry.key))).write(
-        CardsCompanion(imagePath: Value(entry.value)),
-      );
+      await (_db.update(_db.cards)..where((t) => t.imagePath.equals(entry.key)))
+          .write(CardsCompanion(imagePath: Value(entry.value)));
     }
   }
 

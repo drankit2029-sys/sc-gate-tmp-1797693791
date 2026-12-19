@@ -1075,7 +1075,6 @@ class _FocusTimerCardState extends State<_FocusTimerCard>
     });
   }
 
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);

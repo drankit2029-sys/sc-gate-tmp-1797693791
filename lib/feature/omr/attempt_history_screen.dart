@@ -331,8 +331,7 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
                 attempts: widget.attempts,
                 cards: widget.cards,
                 titles: _titles,
-                onVaultChanged: () =>
-                    setState(() => _vaultRevision++),
+                onVaultChanged: () => setState(() => _vaultRevision++),
               );
             },
           );

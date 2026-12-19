@@ -679,8 +679,8 @@ class _PlanCard extends StatelessWidget {
               // wrong when there is nothing to serve at all (r91 panel).
               // New cards held by the daily allowance cannot be served
               // either: the tap used to open a queue that had nothing (r96).
-              onPressed: plan.isEmpty &&
-                      (newCardCount == 0 || newLeftToday == 0)
+              onPressed:
+                  plan.isEmpty && (newCardCount == 0 || newLeftToday == 0)
                   ? null
                   : onStart,
               style: FilledButton.styleFrom(
