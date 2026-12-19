@@ -836,6 +836,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
                 child: _keypadButton(
                   key: const ValueKey('jee-key-sign'),
                   label: '±',
+                  semanticsLabel: 'Toggle sign',
                   onTap: _toggleSign,
                 ),
               ),
@@ -846,6 +847,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
                 child: _keypadButton(
                   key: const ValueKey('jee-key-backspace'),
                   label: '⌫',
+                  semanticsLabel: 'Backspace',
                   onTap: _backspace,
                 ),
               ),
@@ -873,6 +875,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   Widget _keypadButton({
     required Key key,
     required String label,
+    String? semanticsLabel,
     required VoidCallback onTap,
   }) {
     return OutlinedButton(
@@ -881,7 +884,8 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(FeatureMetrics.controlHeight),
       ),
-      child: Text(label),
+      // A screen reader would otherwise read the glyph itself ("±", "⌫").
+      child: Text(label, semanticsLabel: semanticsLabel),
     );
   }
 

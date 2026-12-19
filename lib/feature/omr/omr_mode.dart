@@ -33,7 +33,11 @@ extension OmrModeLabel on OmrMode {
 }
 
 /// The display name for a stored raw mode name (drafts store [OmrMode.name]).
+///
+/// `jee` is not an [OmrMode]: the CBT shell stores it under the same draft
+/// scheme, and the resume card showed the raw token (r95 panel).
 String omrModeLabel(String raw) {
+  if (raw == 'jee') return 'JEE CBT';
   for (final mode in OmrMode.values) {
     if (mode.name == raw) return mode.label;
   }

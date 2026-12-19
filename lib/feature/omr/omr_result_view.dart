@@ -51,8 +51,8 @@ class OmrResultView extends StatelessWidget {
   /// reassurance below must not promise a draft that is not on disk.
   final bool draftSaved;
 
-  /// Forces the per-question review on or off; null keeps the M5a rule
-  /// (review only for the burst drill). The JEE CBT passes true.
+  /// Forces the per-question review on or off; null shows it (the M5a
+  /// burst-drill-only rule was later widened to every surface).
   final bool? showPerQuestionReview;
 
   /// Syllabus id -> chapter title; an unknown id is shown as-is.

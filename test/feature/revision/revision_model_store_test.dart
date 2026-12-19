@@ -115,10 +115,7 @@ void main() {
     expect((await loadRevisionModel(settings)).isReady, isFalse);
     expect(await revisionModelEnabled(settings), isTrue);
 
-    final model = ForgetRiskModel(
-      weights: const [0.1, 0.2, 0.3],
-      samples: 42,
-    );
+    final model = ForgetRiskModel(weights: const [0.1, 0.2, 0.3], samples: 42);
     await saveRevisionModel(settings, model);
     final loaded = await loadRevisionModel(settings);
     expect(loaded.isReady, isTrue);

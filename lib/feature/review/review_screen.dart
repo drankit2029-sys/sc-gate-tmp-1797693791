@@ -578,37 +578,10 @@ class _ReviewScreenState extends State<ReviewScreen>
                       axis: Axis.vertical,
                       child: SingleChildScrollView(
                         child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Fade between cards and between front/answer; every
-                          // key inside the panel is preserved.
-                          AnimatedSwitcher(
-                            duration: MotionTokens.durationOf(
-                              context,
-                              MotionTokens.swapIn,
-                            ),
-                            switchInCurve: MotionTokens.swapInCurve,
-                            switchOutCurve: MotionTokens.swapOutCurve,
-                            // Top-aligned during the cross-fade: the taller
-                            // revealed card grows downward, so the prompt
-                            // keeps its y instead of being re-centred by the
-                            // default centre-aligned Stack.
-                            layoutBuilder: (currentChild, previousChildren) =>
-                                Stack(
-                                  alignment: Alignment.topCenter,
-                                  children: [
-                                    ...previousChildren,
-                                    ?currentChild,
-                                  ],
-                                ),
-                            child: _CardPanel(
-                              key: ValueKey('${item.cardId}-$revealed'),
-                              item: item,
-                              revealed: revealed,
-                            ),
-                          ),
-                          if (_nextDue != null) ...[
-                            const SizedBox(height: 8),
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Fade between cards and between front/answer; every
+                            // key inside the panel is preserved.
                             AnimatedSwitcher(
                               duration: MotionTokens.durationOf(
                                 context,
@@ -616,20 +589,47 @@ class _ReviewScreenState extends State<ReviewScreen>
                               ),
                               switchInCurve: MotionTokens.swapInCurve,
                               switchOutCurve: MotionTokens.swapOutCurve,
-                              child: KeyedSubtree(
-                                key: ValueKey(_nextDue),
-                                child: _NextDueLine(due: _nextDue!),
+                              // Top-aligned during the cross-fade: the taller
+                              // revealed card grows downward, so the prompt
+                              // keeps its y instead of being re-centred by the
+                              // default centre-aligned Stack.
+                              layoutBuilder: (currentChild, previousChildren) =>
+                                  Stack(
+                                    alignment: Alignment.topCenter,
+                                    children: [
+                                      ...previousChildren,
+                                      ?currentChild,
+                                    ],
+                                  ),
+                              child: _CardPanel(
+                                key: ValueKey('${item.cardId}-$revealed'),
+                                item: item,
+                                revealed: revealed,
                               ),
                             ),
+                            if (_nextDue != null) ...[
+                              const SizedBox(height: 8),
+                              AnimatedSwitcher(
+                                duration: MotionTokens.durationOf(
+                                  context,
+                                  MotionTokens.swapIn,
+                                ),
+                                switchInCurve: MotionTokens.swapInCurve,
+                                switchOutCurve: MotionTokens.swapOutCurve,
+                                child: KeyedSubtree(
+                                  key: ValueKey(_nextDue),
+                                  child: _NextDueLine(due: _nextDue!),
+                                ),
+                              ),
+                            ],
+                            if (upNext != null) ...[
+                              const SizedBox(height: 12),
+                              _UpNextStrip(
+                                item: upNext,
+                                remaining: session.remaining,
+                              ),
+                            ],
                           ],
-                          if (upNext != null) ...[
-                            const SizedBox(height: 12),
-                            _UpNextStrip(
-                              item: upNext,
-                              remaining: session.remaining,
-                            ),
-                          ],
-                        ],
                         ),
                       ),
                     ),

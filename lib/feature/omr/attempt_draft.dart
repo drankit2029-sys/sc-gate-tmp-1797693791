@@ -27,7 +27,18 @@ import 'omr_engine.dart';
 /// different questions. Every question's stem, options, key and syllabus
 /// item participate, in order, so any edit changes the fingerprint.
 String paperContentFingerprint(PaperImport paper) {
-  final buffer = StringBuffer(paper.paperId);
+  final buffer = StringBuffer(paper.paperId)
+    // Paper-level identity too: the exam decides the shell and marking, the
+    // duration and window the clock - an edited paper under the same id used
+    // to restore its old answers into the new shell (r95 panel).
+    ..write('\u0003')
+    ..write(paper.examConfig)
+    ..write('\u0003')
+    ..write(paper.durationMin)
+    ..write('\u0003')
+    ..write(paper.windowMin ?? '')
+    ..write('\u0003')
+    ..write('${paper.marks.correct}/${paper.marks.wrong}/${paper.marks.unattempted}');
   for (final question in paper.questions) {
     buffer
       ..write('\u0000')
