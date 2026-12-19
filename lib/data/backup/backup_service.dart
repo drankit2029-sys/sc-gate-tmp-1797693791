@@ -326,6 +326,17 @@ class BackupService {
         'can restore. Remove some photos and try again.',
       );
     }
+    // The importer also caps the DECODED content (a per-node charge on top
+    // of the strings): a near-cap payload of millions of empty fields would
+    // otherwise be written and then refused by the app itself on restore
+    // (r96 panel).
+    final budgetError = decodedBudgetError(payload);
+    if (budgetError != null) {
+      throw StateError(
+        'The study data is too large to restore once decoded. '
+        'Delete some old attempts or papers and try again.',
+      );
+    }
     final tables = payload['tables']! as Map<String, dynamic>;
     for (final entry in tables.entries) {
       final rows = entry.value as List<dynamic>;

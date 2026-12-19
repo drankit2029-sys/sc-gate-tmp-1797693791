@@ -36,6 +36,9 @@ Future<String?> eraseAllUserData(
     await db.delete(db.testSessions).go();
     await db.delete(db.topicStats).go();
     await db.delete(db.settings).go();
+    // AUTOINCREMENT counters are metadata the VACUUM keeps: the highest id
+    // ever used would survive "Delete all my data" without this (r96 panel).
+    await db.customStatement('DELETE FROM sqlite_sequence');
   });
   // secure_delete covers freed pages, but a WAL still holds the pre-delete
   // ones and the file keeps its old size: truncate the log and compact.
@@ -62,7 +65,10 @@ Future<String?> eraseAllUserData(
     // The pragma RETURNS a row (busy, log, checkpointed) instead of throwing
     // when it cannot truncate, so the outcome must be read, not assumed.
     final rows = await db.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
-    warning = walCheckpointWarning(
+    // Accumulate, never overwrite: a clean checkpoint used to clear the
+    // file-clear warning set above, so Settings claimed a complete wipe
+    // while captures survived (r96 panel).
+    warning ??= walCheckpointWarning(
       rows.isEmpty ? null : rows.first.data['busy'] as int?,
     );
     await db.customStatement('VACUUM');

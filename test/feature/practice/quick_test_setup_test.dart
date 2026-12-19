@@ -35,9 +35,8 @@ void main() {
         theme: appLightTheme(),
         home: Builder(
           builder: (context) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: TextScaler.linear(textScale)),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
             child: QuickTestSetupScreen(
               questions: questions,
               // No pack paths: the started test reads the empty bank instead

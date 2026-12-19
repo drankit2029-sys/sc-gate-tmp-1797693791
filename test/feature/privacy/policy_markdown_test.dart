@@ -19,6 +19,17 @@ void main() {
     expect((blocks[4] as PolicyBullet).text, 'two');
   });
 
+  test('a wrapped bullet stays one bullet', () {
+    // The policy wraps its bullets; each continuation line used to become
+    // its own paragraph, splitting the sentence in the in-app copy (r96).
+    final blocks = parsePolicyMarkdown(
+      '- first line\n  second line\n\nAfter\n',
+    );
+    expect(blocks, hasLength(2));
+    expect((blocks[0] as PolicyBullet).text, 'first line second line');
+    expect((blocks[1] as PolicyParagraph).text, 'After');
+  });
+
   test('HTML comments are dropped, including multi-line ones', () {
     final blocks = parsePolicyMarkdown(
       '# Title\n\n<!--\nowner note\nhidden\n-->\n\nVisible text\n\n'

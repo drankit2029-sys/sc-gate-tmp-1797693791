@@ -44,8 +44,25 @@ final RegExp _heading = RegExp(r'^(#{1,3})\s+(.*)$');
 List<PolicyBlock> parsePolicyMarkdown(String source) {
   final blocks = <PolicyBlock>[];
   final paragraph = <String>[];
+  // A bullet's continuation lines: the policy wraps its bullets, and each
+  // wrapped line used to become a separate paragraph, splitting the sentence
+  // mid-way in the in-app copy (r96 panel).
+  final bullet = <String>[];
+
+  void flushBullet() {
+    if (bullet.isEmpty) return;
+    blocks.add(
+      PolicyBullet(
+        stripPolicyEmphasis(
+          bullet.join(' ').replaceAll(RegExp(r'\s+'), ' ').trim(),
+        ),
+      ),
+    );
+    bullet.clear();
+  }
 
   void flush() {
+    flushBullet();
     if (paragraph.isEmpty) return;
     blocks.add(
       PolicyParagraph(
@@ -97,7 +114,12 @@ List<PolicyBlock> parsePolicyMarkdown(String source) {
     }
     if (trimmed.startsWith('- ')) {
       flush();
-      blocks.add(PolicyBullet(stripPolicyEmphasis(trimmed.substring(2))));
+      bullet.add(trimmed.substring(2));
+      continue;
+    }
+    if (bullet.isNotEmpty) {
+      // A continuation of the open bullet.
+      bullet.add(trimmed);
       continue;
     }
     paragraph.add(trimmed);

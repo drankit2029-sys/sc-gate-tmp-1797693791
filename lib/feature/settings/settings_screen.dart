@@ -73,7 +73,8 @@ class SettingsScreen extends StatefulWidget {
   /// Wipes all user content (database rows, captures, drafts) and cancels
   /// scheduled reminders. Returns a warning when part of the erase could
   /// not run (e.g. scheduled notifications survived), or null when it was
-  /// complete. Null callback hides the erase row (tests, web).
+  /// complete. Null callback hides the erase row (tests only - web keeps it,
+  /// the erase works there even though no backup can be taken).
   final Future<String?> Function()? onEraseAll;
 
   /// Runs after a successful backup import: the imported profile replaces
