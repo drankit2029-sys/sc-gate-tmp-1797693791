@@ -291,6 +291,31 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('a plan whose ids all vanished does not restrict the sitting', (
+    tester,
+  ) async {
+    await insertReviewCard(
+      db,
+      front: 'Due card',
+      phase: 'review',
+      dueAt: DateTime.now().subtract(const Duration(minutes: 1)),
+    );
+
+    await pumpReview(
+      tester,
+      db,
+      plannedCardIds: const [999999],
+      restrictToPlanned: true,
+    );
+
+    // The plan resolves to nothing, so the due queue is served directly
+    // instead of an "All caught up" screen with a Continue button.
+    expect(find.text('Due card'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('a planned drill that is not due is still served', (
     tester,
   ) async {

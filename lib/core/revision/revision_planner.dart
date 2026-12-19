@@ -99,10 +99,14 @@ double revisionRetrievability(
 ///
 /// Features, in order (part of the serialized format):
 /// 0. 1 - FSRS retrievability now
-/// 1. chapter mastery (0-1)
-/// 2. wrong streak, capped at 3 -> 0-1
-/// 3. FSRS card difficulty -> 0-1 (same `d/10` scale as training)
-/// 4. share of application (A) mistakes in the chapter
+/// 1. FSRS card difficulty -> 0-1 (same `d/10` scale as training)
+///
+/// Version 1 also trained on chapter mastery, wrong streak and application
+/// share, but those were CURRENT snapshots applied to every historical
+/// review - the model learned from information that did not exist at the
+/// labelled event - so a temporal split could not validate it (r95 panel).
+/// v2 uses only what the review history itself records; older stored
+/// weights are rejected and retrained.
 ///
 /// Trained by full-batch gradient descent on the student's own stored
 /// reviews and attempts; weights live in Settings JSON. With fewer than
@@ -112,12 +116,12 @@ final class ForgetRiskModel {
   ForgetRiskModel({required List<double> weights, required this.samples})
     : weights = List<double>.unmodifiable(weights);
 
-  static const int featureCount = 5;
+  static const int featureCount = 2;
   static const int minSamples = 30;
 
   /// Fewest examples of each outcome (lapsed / not) before a fit is trusted.
   static const int minClassSamples = 3;
-  static const int version = 1;
+  static const int version = 2;
 
   /// Bias first, then one weight per feature.
   final List<double> weights;
@@ -131,10 +135,7 @@ final class ForgetRiskModel {
   /// Student-facing names of the features, in the serialized order.
   static const List<String> featureNames = <String>[
     'cards that are nearly forgotten',
-    'a weak chapter',
-    'a run of wrong answers',
     'hard cards',
-    'application mistakes',
   ];
 
   /// The feature contributing most to a HIGHER forget-risk for [features],
@@ -247,10 +248,7 @@ List<double> revisionFeatures(
   final r = revisionRetrievability(candidate, now, scheduler: scheduler);
   return <double>[
     (1 - r).clamp(0.0, 1.0),
-    candidate.mastery.clamp(0.0, 1.0),
-    (candidate.wrongStreak / 3).clamp(0.0, 1.0),
     (candidate.difficulty / 10).clamp(0.0, 1.0),
-    candidate.causeRate('A').clamp(0.0, 1.0),
   ];
 }
 

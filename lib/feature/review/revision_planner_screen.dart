@@ -240,7 +240,6 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       final data = revisionTrainingData(
         reviews: reviews,
         cardsById: {for (final card in cards) card.id: card},
-        chapters: _covariates(cards, mastery),
       );
       ForgetRiskModel? model = stored.isReady ? stored : null;
       if (data.length >= ForgetRiskModel.minSamples &&
@@ -277,24 +276,6 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       map[cause] = (map[cause] ?? 0) + 1;
     }
     return counts;
-  }
-
-  Map<String, ChapterCovariates> _covariates(
-    List<CardRow> cards,
-    Map<String, MasteryState> mastery,
-  ) {
-    final causes = _causeCounts(cards);
-    return <String, ChapterCovariates>{
-      for (final entry in mastery.entries)
-        entry.key: (
-          mastery: entry.value.mastery,
-          wrongStreak: entry.value.streakWrong,
-          causes: causes[entry.key] ?? const <String, int>{},
-        ),
-      for (final entry in causes.entries)
-        if (!mastery.containsKey(entry.key))
-          entry.key: (mastery: 0, wrongStreak: 0, causes: entry.value),
-    };
   }
 
   /// Scheduled cards become plan candidates; brand-new cards (no due time)

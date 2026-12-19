@@ -39,12 +39,11 @@ abstract final class BackupArchive {
     final bytes = zipBytes is Uint8List
         ? zipBytes
         : Uint8List.fromList(zipBytes);
-    final eocd = endOfCentralDirectory(bytes);
-    final data = ByteData.sublistView(bytes);
+    final info = directoryInfo(bytes, endOfCentralDirectory(bytes));
     return sumDeclaredSizes(
       bytes,
-      entryCount: data.getUint16(eocd + 10, Endian.little),
-      firstEntry: data.getUint32(eocd + 16, Endian.little),
+      entryCount: info.entryCount,
+      firstEntry: info.directoryOffset,
       baseOffset: 0,
     );
   }
@@ -62,11 +61,13 @@ abstract final class BackupArchive {
     try {
       await handle.setPosition(length - tailLength);
       final tail = await handle.read(tailLength);
-      final eocd = endOfCentralDirectory(tail);
-      final data = ByteData.sublistView(tail);
-      final entryCount = data.getUint16(eocd + 10, Endian.little);
-      final directorySize = data.getUint32(eocd + 12, Endian.little);
-      final directoryOffset = data.getUint32(eocd + 16, Endian.little);
+      final info = directoryInfo(
+        tail,
+        endOfCentralDirectory(tail),
+        baseOffset: length - tailLength,
+      );
+      final directorySize = info.directorySize;
+      final directoryOffset = info.directoryOffset;
       if (directoryOffset + directorySize > length) {
         throw const FormatException('backup has a corrupt zip directory');
       }
@@ -83,13 +84,58 @@ abstract final class BackupArchive {
       final directory = await handle.read(directorySize);
       sumDeclaredSizes(
         directory,
-        entryCount: entryCount,
+        entryCount: info.entryCount,
         firstEntry: directoryOffset,
         baseOffset: directoryOffset,
       );
     } finally {
       await handle.close();
     }
+  }
+
+  /// Entry count, central-directory size and offset from the EOCD record,
+  /// reading the zip64 record when the 16/32-bit fields overflow.
+  ///
+  /// A small archive written by a zip64-aware tool stores 0xFFFF/0xFFFFFFFF
+  /// placeholders in the classic EOCD even though nothing is huge; refusing
+  /// them as "oversized" would reject a perfectly valid backup (r95 panel).
+  /// [bytes] holds the archive from [baseOffset] onward (the tail read on
+  /// disk); all offsets are absolute in the archive.
+  static ({int entryCount, int directorySize, int directoryOffset})
+  directoryInfo(Uint8List bytes, int eocd, {int baseOffset = 0}) {
+    final data = ByteData.sublistView(bytes);
+    final entryCount = data.getUint16(eocd + 10, Endian.little);
+    final directorySize = data.getUint32(eocd + 12, Endian.little);
+    final directoryOffset = data.getUint32(eocd + 16, Endian.little);
+    if (entryCount != 0xFFFF &&
+        directorySize != 0xFFFFFFFF &&
+        directoryOffset != 0xFFFFFFFF) {
+      return (
+        entryCount: entryCount,
+        directorySize: directorySize,
+        directoryOffset: directoryOffset,
+      );
+    }
+    // The zip64 locator sits immediately before the EOCD record and points
+    // at the zip64 EOCD record.
+    if (eocd < 20 || data.getUint32(eocd - 20, Endian.little) != 0x07064B50) {
+      throw const FormatException('backup has a corrupt zip64 directory');
+    }
+    final record = data.getUint64(eocd - 12, Endian.little);
+    final at = record - baseOffset;
+    if (at < 0 ||
+        at + 56 > bytes.length ||
+        data.getUint32(at, Endian.little) != 0x06064B50) {
+      throw const FormatException('backup has a corrupt zip64 directory');
+    }
+    final count = data.getUint64(at + 32, Endian.little);
+    final size = data.getUint64(at + 40, Endian.little);
+    final offset = data.getUint64(at + 48, Endian.little);
+    // A hostile value above 2^63-1 comes back negative from the 64-bit read.
+    if (count < 0 || size < 0 || offset < 0) {
+      throw const FormatException('backup has a corrupt zip64 directory');
+    }
+    return (entryCount: count, directorySize: size, directoryOffset: offset);
   }
 
   /// Index of the end-of-central-directory record, searching the last 64 KiB

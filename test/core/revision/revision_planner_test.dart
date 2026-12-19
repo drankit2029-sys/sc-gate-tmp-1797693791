@@ -173,34 +173,25 @@ void main() {
   });
 
   test('the top driver names the largest weighted feature', () {
-    final model = ForgetRiskModel(
-      weights: const [0, 0, 5, 0, 0, 0],
-      samples: 100,
-    );
-    expect(model.topDriver(const [0.9, 0.1, 0.2, 0.1, 0]), 'a weak chapter');
-    expect(
-      ForgetRiskModel.untrained().topDriver(const [1, 1, 1, 1, 1]),
-      isNull,
-    );
+    final model = ForgetRiskModel(weights: const [0, 1, 5], samples: 100);
+    expect(model.topDriver(const [0.9, 0.2]), 'hard cards');
+    expect(ForgetRiskModel.untrained().topDriver(const [1, 1]), isNull);
   });
 
   test('chapter risk carries the model top driver when ready', () {
-    final model = ForgetRiskModel(
-      weights: const [0, 0, 10, 0, 0, 0],
-      samples: 100,
-    );
+    final model = ForgetRiskModel(weights: const [0, 0, 10], samples: 100);
     final rows = rankChapterRisks(
-      candidates: [_candidate(id: 'a', mastery: 0.9)],
+      candidates: [_candidate(id: 'a', difficulty: 9)],
       now: _now,
       model: model,
     );
-    expect(rows.single.topDriver, 'a weak chapter');
+    expect(rows.single.topDriver, 'hard cards');
   });
 
   test('one class of outcome never becomes a ready model', () {
     final data = [
       for (var i = 0; i < 40; i++)
-        (features: const <double>[0.5, 0.5, 0, 0.5, 0], lapsed: false),
+        (features: const <double>[0.5, 0.5], lapsed: false),
     ];
     // No lapses at all: a fit would push every weight negative and rank a
     // forgotten card below a fresh one.

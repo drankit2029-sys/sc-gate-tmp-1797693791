@@ -837,6 +837,46 @@ Uint8List _directoryOnlyZip({required int uncompressedSize, int entries = 1}) {
   return bytes;
 }
 
+/// [_directoryOnlyZip] with a zip64 end-of-directory record: the classic
+/// EOCD carries the 0xFFFF/0xFFFFFFFF overflow markers, exactly what a
+/// zip64-aware writer emits even for a small archive.
+Uint8List _zip64DirectoryOnlyZip({
+  required int uncompressedSize,
+  int entries = 1,
+}) {
+  final base = _directoryOnlyZip(
+    uncompressedSize: uncompressedSize,
+    entries: entries,
+  );
+  final centralSize = base.length - 22;
+  final record = centralSize;
+  final locator = record + 56;
+  final eocd = locator + 20;
+  final bytes = Uint8List(eocd + 22);
+  bytes.setAll(0, base);
+  final data = ByteData.sublistView(bytes);
+  // zip64 EOCD record.
+  data.setUint32(record, 0x06064B50, Endian.little);
+  data.setUint64(record + 4, 44, Endian.little);
+  data.setUint64(record + 24, entries, Endian.little);
+  data.setUint64(record + 32, entries, Endian.little);
+  data.setUint64(record + 40, centralSize, Endian.little);
+  data.setUint64(record + 48, 0, Endian.little);
+  // zip64 EOCD locator.
+  data.setUint32(locator, 0x07064B50, Endian.little);
+  data.setUint64(locator + 8, record, Endian.little);
+  data.setUint32(locator + 16, 1, Endian.little);
+  // Classic EOCD with the overflow markers.
+  bytes[eocd] = 0x50;
+  bytes[eocd + 1] = 0x4B;
+  bytes[eocd + 2] = 0x05;
+  bytes[eocd + 3] = 0x06;
+  data.setUint16(eocd + 10, 0xFFFF, Endian.little);
+  data.setUint32(eocd + 12, 0xFFFFFFFF, Endian.little);
+  data.setUint32(eocd + 16, 0xFFFFFFFF, Endian.little);
+  return bytes;
+}
+
 void _panelUncompressedGuardTests() {
   test('a directory declaring an oversized expansion is rejected', () {
     // 600 MiB declared: over the 512 MiB total cap.
@@ -863,6 +903,31 @@ void _panelUncompressedGuardTests() {
     // A truncated/corrupt directory is a format error, not a crash.
     expect(
       () => BackupArchive.declaredUncompressedBytes(<int>[1, 2, 3]),
+      throwsFormatException,
+    );
+  });
+
+  test('a zip64 end-of-directory is read, not rejected as oversized', () {
+    // A small archive from a zip64-aware tool: the classic EOCD is all
+    // markers, the real values live in the zip64 record (r95 panel).
+    expect(
+      BackupArchive.declaredUncompressedBytes(
+        _zip64DirectoryOnlyZip(uncompressedSize: 1024, entries: 3),
+      ),
+      3 * 1024,
+    );
+    // The zip64 directory is still capped like the classic one.
+    expect(
+      () => BackupArchive.declaredUncompressedBytes(
+        _zip64DirectoryOnlyZip(uncompressedSize: 600 * 1024 * 1024),
+      ),
+      throwsFormatException,
+    );
+    // A marker without the locator is corrupt, not oversized.
+    final broken = _zip64DirectoryOnlyZip(uncompressedSize: 1024);
+    broken[broken.length - 22 - 20] = 0;
+    expect(
+      () => BackupArchive.declaredUncompressedBytes(broken),
       throwsFormatException,
     );
   });

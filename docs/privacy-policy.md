@@ -15,7 +15,7 @@ OWNER ACTION REQUIRED before submission:
   billing surface changes.
 -->
 
-**Last updated: 2026-12-16**
+**Last updated: 2026-12-20**
 
 Study Companion is a study app for competitive-exam preparation (NEET and
 JEE). Android is the release train; iOS and web builds are also available,
@@ -37,7 +37,8 @@ study data stays on your device and is not sent to us.
   third-party advertising SDK, and it runs only where ads are enabled.
 - In phone and desktop builds you can export and import your own backup at
   any time (the web build has no backup yet), and uninstalling the app
-  removes your data.
+  removes your data from this device (a device backup taken before the
+  uninstall may keep a copy - see section 8).
 
 ## 2. What is stored on your device
 

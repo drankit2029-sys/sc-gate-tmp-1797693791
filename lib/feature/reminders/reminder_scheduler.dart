@@ -109,15 +109,14 @@ abstract interface class DueCardCounter {
   Future<int> countDue(DateTime now);
 }
 
-/// [DueCardCounter] backed by the vault's due-card stream.
+/// [DueCardCounter] over the vault's SQL count.
 class CardRepositoryDueCounter implements DueCardCounter {
   CardRepositoryDueCounter(this._cards);
 
   final CardRepository _cards;
 
   @override
-  Future<int> countDue(DateTime now) async =>
-      (await _cards.watchDueCards(now).first).length;
+  Future<int> countDue(DateTime now) => _cards.dueCount(now);
 }
 
 /// Payload carried by a due reminder notification.

@@ -503,9 +503,25 @@ class _OmrScreenState extends State<OmrScreen> {
     if (mounted) await _forgetPaperIfNoDraft(paper);
   }
 
+  /// One bank-mock build at a time.
+  ///
+  /// Sampling runs for seconds at a million rows; a double tap used to start
+  /// two builds and push two attempts (r95 panel).
+  bool _buildingMock = false;
+
   /// Builds a full exam-pattern mock from the local bank and opens it in the
   /// existing attempt engine (OMR for NEET, CBT for JEE Main).
   Future<void> _startBankMock(MockPattern pattern) async {
+    if (_buildingMock) return;
+    _buildingMock = true;
+    try {
+      await _buildBankMock(pattern);
+    } finally {
+      _buildingMock = false;
+    }
+  }
+
+  Future<void> _buildBankMock(MockPattern pattern) async {
     final questions = widget.questions;
     if (questions == null) return;
     // Fresh install: Practice normally loads the bundled packs, but a mock

@@ -56,6 +56,20 @@ class FlutterLocalNotificationsReminderNotifier implements ReminderNotifier {
   bool _initialized = false;
   tz.Location? _location;
 
+  /// The device timezone, resolved on first use.
+  ///
+  /// The tzdata load and the 600-location scan are synchronous and used to run
+  /// on EVERY launch inside initialize(), even with no reminder enabled
+  /// (r95 panel). timezone's `tz.local` is UTC unless the host app sets it, so
+  /// the zone is resolved from the current offset/abbreviation; callers can
+  /// inject an exact Location.
+  tz.Location get _resolvedLocation {
+    final cached = _location;
+    if (cached != null) return cached;
+    tzdata.initializeTimeZones();
+    return _location = _localLocation ?? _resolveLocalLocation(DateTime.now());
+  }
+
   bool get _isWeb => _debugIsWeb ?? kIsWeb;
 
   TargetPlatform get _targetPlatform => _debugPlatform ?? defaultTargetPlatform;
@@ -79,11 +93,6 @@ class FlutterLocalNotificationsReminderNotifier implements ReminderNotifier {
       _initialized = true;
       return;
     }
-    tzdata.initializeTimeZones();
-    // timezone's `tz.local` is UTC unless the host app sets it. Resolve the
-    // device zone from its current offset/abbreviation so scheduling lands on
-    // the right wall-clock hour; callers can inject an exact Location.
-    _location = _localLocation ?? _resolveLocalLocation(DateTime.now());
 
     const androidSettings = AndroidInitializationSettings(
       // A monochrome vector, not the launcher mipmap (which renders as a
@@ -156,7 +165,7 @@ class FlutterLocalNotificationsReminderNotifier implements ReminderNotifier {
     );
     await _plugin.zonedSchedule(
       id: id,
-      scheduledDate: tz.TZDateTime.from(scheduledAt, _location ?? tz.UTC),
+      scheduledDate: tz.TZDateTime.from(scheduledAt, _resolvedLocation),
       notificationDetails: details,
       // Inexact on Android whatever the caller asks: the exact-alarm
       // permission is deliberately never declared, so exactAllowWhileIdle

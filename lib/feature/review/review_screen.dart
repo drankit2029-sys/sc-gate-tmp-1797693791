@@ -18,6 +18,7 @@ import '../common/local_image.dart';
 import '../../data/repositories/study_repository.dart';
 import '../common/due_label.dart';
 import '../common/feature_metrics.dart';
+import '../common/scroll_end_hint.dart';
 import '../common/motion.dart';
 import 'review_session.dart';
 import 'revision_planner_screen.dart';
@@ -221,6 +222,10 @@ class _ReviewScreenState extends State<ReviewScreen>
         for (final row in rows)
           if (!_session.isGraded(row.id)) row,
       ];
+      // A plan whose ids no longer exist cannot restrict anything: keeping
+      // it left the screen on "All caught up" with a Continue button even
+      // though no planned card was ever served (r95 panel).
+      if (rows.isEmpty) _planRestricted = false;
     } catch (_) {
       // The due queue still runs; an unreadable planned card is not served.
       if (!mounted) return;
@@ -567,8 +572,12 @@ class _ReviewScreenState extends State<ReviewScreen>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
-                    child: SingleChildScrollView(
-                      child: Column(
+                    // End-of-scroll feedback, as motion-map row E5 specifies:
+                    // a long answer used to just cut off at the fold.
+                    child: ScrollEdgeFade(
+                      axis: Axis.vertical,
+                      child: SingleChildScrollView(
+                        child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           // Fade between cards and between front/answer; every
@@ -621,6 +630,7 @@ class _ReviewScreenState extends State<ReviewScreen>
                             ),
                           ],
                         ],
+                        ),
                       ),
                     ),
                   ),

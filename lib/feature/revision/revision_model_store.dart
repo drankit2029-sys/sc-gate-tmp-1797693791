@@ -58,16 +58,6 @@ Future<void> saveRevisionModel(
 /// the answer was forgotten (FSRS grade 1, "Again").
 typedef RevisionSample = ({List<double> features, bool lapsed});
 
-/// Chapter covariates used as training features. Chapter-level values are
-/// CURRENT snapshots (mastery, wrong streak, cause mix) - review history
-/// does not store them per-event, and the code says so rather than
-/// pretending otherwise.
-typedef ChapterCovariates = ({
-  double mastery,
-  int wrongStreak,
-  Map<String, int> causes,
-});
-
 /// Rebuilds training samples from stored review history.
 ///
 /// For each review after the card's first, the stability BEFORE it is the
@@ -77,10 +67,14 @@ typedef ChapterCovariates = ({
 /// skipped. Difficulty is the previous review's FSRS difficulty (1-10)
 /// normalised to 0-1; the prediction side normalises question difficulty
 /// the same way, so both live on one scale.
+///
+/// No chapter covariates: mastery, wrong streak and cause mix are CURRENT
+/// snapshots, and applying them to every historical review leaked the
+/// future into training (r95 panel). Only what the review row records is
+/// used.
 List<RevisionSample> revisionTrainingData({
   required List<ReviewRow> reviews,
   required Map<int, CardRow> cardsById,
-  required Map<String, ChapterCovariates> chapters,
   Scheduler? scheduler,
 }) {
   final s = scheduler ?? Scheduler();
@@ -92,17 +86,6 @@ List<RevisionSample> revisionTrainingData({
   for (final entry in byCard.entries) {
     final card = cardsById[entry.key];
     if (card == null) continue;
-    final covariates = card.syllabusItemId == null
-        ? null
-        : chapters[card.syllabusItemId];
-    final causes = covariates?.causes ?? const <String, int>{};
-    var causeTotal = 0;
-    for (final count in causes.values) {
-      causeTotal += count;
-    }
-    final applicationRate = causeTotal == 0
-        ? 0.0
-        : (causes['A'] ?? 0) / causeTotal;
 
     final rows = entry.value.toList()
       ..sort((a, b) {
@@ -128,13 +111,7 @@ List<RevisionSample> revisionTrainingData({
       final retrievability = s.retrievability(state, current.reviewedAt);
       final difficulty = (previous.difficultyAfter / 10).clamp(0.0, 1.0);
       samples.add((
-        features: <double>[
-          (1 - retrievability).clamp(0.0, 1.0),
-          (covariates?.mastery ?? 0).clamp(0.0, 1.0),
-          ((covariates?.wrongStreak ?? 0) / 3).clamp(0.0, 1.0),
-          difficulty,
-          applicationRate.clamp(0.0, 1.0),
-        ],
+        features: <double>[(1 - retrievability).clamp(0.0, 1.0), difficulty],
         lapsed: current.rating == 1,
       ));
     }

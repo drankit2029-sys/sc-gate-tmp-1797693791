@@ -53,11 +53,21 @@ void main() {
     // The exact type-to-reason mapping, not just well-formed codes: Apple
     // validates the codes at submission, so a wrong but plausible one would
     // stay green here (round 35 panel).
-    const knownReasons = <String, String>{
+    const verifiedReasons = <String, String>{
       'NSPrivacyAccessedAPICategoryFileTimestamp': 'C617.1',
       'NSPrivacyAccessedAPICategoryUserDefaults': 'CA92.1',
+    };
+    // Declared as a safety margin: no source in the tree uses them, the
+    // Flutter engine is the likely consumer. Over-declaring is safer than
+    // under-declaring at App Review, but they are NOT pinned - Xcode's
+    // Privacy Report on a real archive decides (r95 panel).
+    const unverifiedReasons = <String, String>{
       'NSPrivacyAccessedAPICategoryDiskSpace': 'E174.1',
       'NSPrivacyAccessedAPICategorySystemBootTime': '35F9.1',
+    };
+    const knownReasons = <String, String>{
+      ...verifiedReasons,
+      ...unverifiedReasons,
     };
     final knownTypes = knownReasons.keys.toSet();
     final declared = <String>{};
@@ -83,7 +93,7 @@ void main() {
         knownReasons[type]!,
       ], reason: '$type must declare exactly its known reason');
     }
-    expect(declared, knownTypes);
+    expect(declared, containsAll(verifiedReasons.keys));
   });
 
   test('the Info.plist parses and declares the purpose strings we use', () {

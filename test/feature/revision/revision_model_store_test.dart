@@ -73,23 +73,16 @@ void main() {
         ),
       ],
       cardsById: {1: _card()},
-      chapters: {
-        'phy-04-laws-of-motion': (
-          mastery: 0.4,
-          wrongStreak: 3,
-          causes: {'A': 2, 'R': 1},
-        ),
-      },
     );
     expect(samples, hasLength(1));
     expect(samples.single.lapsed, isTrue);
     final features = samples.single.features;
+    // Only review-recorded values: no current chapter snapshot is applied
+    // to a past event (r95 panel).
+    expect(features, hasLength(ForgetRiskModel.featureCount));
     // R(10 days, S=10) = 0.9 by FSRS construction -> feature0 ~ 0.1.
     expect(features[0], closeTo(0.1, 0.02));
-    expect(features[1], 0.4);
-    expect(features[2], 1.0); // streak 3 capped
-    expect(features[3], closeTo(0.5, 1e-9)); // FSRS difficulty 5/10
-    expect(features[4], closeTo(2 / 3, 1e-9)); // application share
+    expect(features[1], closeTo(0.5, 1e-9)); // FSRS difficulty 5/10
   });
 
   test('a card with one review and an unknown card give no samples', () {
@@ -110,7 +103,6 @@ void main() {
         ),
       ],
       cardsById: {1: _card()},
-      chapters: const {},
     );
     expect(samples, isEmpty);
   });
@@ -124,7 +116,7 @@ void main() {
     expect(await revisionModelEnabled(settings), isTrue);
 
     final model = ForgetRiskModel(
-      weights: const [0.1, 0.2, 0.3, 0.4, 0.5, 0.6],
+      weights: const [0.1, 0.2, 0.3],
       samples: 42,
     );
     await saveRevisionModel(settings, model);
