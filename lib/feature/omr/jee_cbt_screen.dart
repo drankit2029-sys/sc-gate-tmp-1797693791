@@ -230,6 +230,14 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     dialogPrefix: 'jee',
     apply: _applyDraft,
     clear: _clearDraft,
+    // An expired draft is graded and archived, exactly like the on-screen
+    // expiry path - never silently deleted (r94 panel).
+    salvageExpired: (draft) async {
+      if (!draftWritable) return false;
+      _applyDraft(draft);
+      await _finishAttempt();
+      return true;
+    },
   );
 
   void _applyDraft(AttemptDraft draft) {

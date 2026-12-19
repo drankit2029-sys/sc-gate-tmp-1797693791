@@ -123,10 +123,11 @@ class _OmrScreenState extends State<OmrScreen> {
   /// again). Null for papers not imported from text (bank mocks).
   String? _paperRaw;
 
-  /// Unfinished attempts found on disk: paper id, OMR mode name and the raw
-  /// paper JSON needed to reopen them.
-  List<({String paperId, String mode, String raw})> _resumable =
-      const <({String paperId, String mode, String raw})>[];
+  /// Unfinished attempts found on disk: paper id, OMR mode name, the raw
+  /// paper JSON needed to reopen them, and whether their clock already ran
+  /// out (an expired draft is salvaged into a graded result, not deleted).
+  List<({String paperId, String mode, String raw, bool expired})> _resumable =
+      const <({String paperId, String mode, String raw, bool expired})>[];
 
   List<String> _warnings = const <String>[];
   String? _error;
@@ -153,43 +154,37 @@ class _OmrScreenState extends State<OmrScreen> {
   Future<void> _loadResumable() async {
     try {
       final paperKeys = await widget.settings.keysWithPrefix(_paperKeyPrefix);
-      final found = <({String paperId, String mode, String raw})>[];
+      final found = <({String paperId, String mode, String raw, bool expired})>[];
       for (final key in paperKeys) {
         final paperId = key.substring(_paperKeyPrefix.length);
         final raw = await widget.settings.getJson(key);
         if (raw == null) continue;
-        // List every mode that holds a live draft (R2-10: the old scan
-        // stopped at the first mode, hiding a second sitting on the same
-        // paper), and clear expired drafts as they are found so the store
-        // does not accumulate unresumable rows.
+        // List every mode that holds a draft (R2-10: the old scan stopped
+        // at the first mode, hiding a second sitting on the same paper).
+        // An expired draft is kept and flagged: opening it grades and
+        // archives the answers instead of deleting them (r94 panel).
         for (final mode in OmrMode.values) {
           final key = 'omr.draft.$paperId.${mode.name}';
           final draft = await AttemptDraft.read(widget.settings, key);
           if (draft == null) continue;
-          if (draft.isExpired) {
-            try {
-              await widget.settings.removeJson(key);
-            } catch (_) {
-              // Cleanup is best-effort; listing must not fail on it.
-            }
-            continue;
-          }
-          found.add((paperId: paperId, mode: mode.name, raw: raw));
+          found.add((
+            paperId: paperId,
+            mode: mode.name,
+            raw: raw,
+            expired: draft.isExpired,
+          ));
         }
         // JEE drafts live under their own key: without this scan a kill
         // during a JEE sitting left the attempt invisible on this list.
         final jeeKey = 'jee.draft.$paperId';
         final jee = await AttemptDraft.read(widget.settings, jeeKey);
         if (jee != null) {
-          if (jee.isExpired) {
-            try {
-              await widget.settings.removeJson(jeeKey);
-            } catch (_) {
-              // Cleanup is best-effort.
-            }
-          } else {
-            found.add((paperId: paperId, mode: _jeeMode, raw: raw));
-          }
+          found.add((
+            paperId: paperId,
+            mode: _jeeMode,
+            raw: raw,
+            expired: jee.isExpired,
+          ));
         }
       }
       if (!mounted) return;
@@ -255,7 +250,7 @@ class _OmrScreenState extends State<OmrScreen> {
   }
 
   Future<void> _resume(
-    ({String paperId, String mode, String raw}) entry,
+    ({String paperId, String mode, String raw, bool expired}) entry,
   ) async {
     await _importPaperJson(entry.raw);
     final imported = _paper;
@@ -298,7 +293,7 @@ class _OmrScreenState extends State<OmrScreen> {
   }
 
   Future<void> _discardResumable(
-    ({String paperId, String mode, String raw}) entry,
+    ({String paperId, String mode, String raw, bool expired}) entry,
   ) async {
     try {
       await widget.settings.removeJson(
@@ -758,7 +753,9 @@ class _OmrScreenState extends State<OmrScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Unfinished attempt',
+                          entry.expired
+                              ? 'Unfinished attempt - time ran out'
+                              : 'Unfinished attempt',
                           style: theme.textTheme.titleMedium,
                         ),
                         const SizedBox(height: 4),
@@ -775,7 +772,9 @@ class _OmrScreenState extends State<OmrScreen> {
                                   'omr-resume-start-${entry.paperId}-${entry.mode}',
                                 ),
                                 onPressed: () => _resume(entry),
-                                child: const Text('Resume'),
+                                child: Text(
+                                  entry.expired ? 'Submit result' : 'Resume',
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -1339,6 +1338,14 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     dialogPrefix: 'omr',
     apply: _applyDraft,
     clear: _clearDraft,
+    // An expired draft is graded and archived, exactly like the on-screen
+    // expiry path - never silently deleted (r94 panel).
+    salvageExpired: (draft) async {
+      if (!draftWritable) return false;
+      _applyDraft(draft);
+      await _finishAttempt();
+      return true;
+    },
   );
 
   void _applyDraft(AttemptDraft draft) {

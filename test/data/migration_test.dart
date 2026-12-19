@@ -17,6 +17,44 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/data/db/app_database.dart';
 
+/// Every table's columns (type, nullability, default, pk) and every named
+/// index's columns: the shape a migrated database must share with a fresh one.
+///
+/// Compared as data, not as CREATE statements: the incremental migration adds
+/// columns with ALTER TABLE (appended at the end, different order from the
+/// fresh DDL) but the resulting table must be equivalent column for column.
+Future<Map<String, Object>> _schemaShape(AppDatabase db) async {
+  final tables = await db
+      .customSelect(
+        "SELECT name FROM sqlite_master WHERE type = 'table' "
+        "AND name NOT LIKE 'sqlite_%' ORDER BY name",
+      )
+      .get();
+  final shape = <String, Object>{};
+  for (final row in tables) {
+    final table = row.read<String>('name');
+    final columns = await db.customSelect('PRAGMA table_info($table)').get();
+    shape['table $table'] = <String, String>{
+      for (final column in columns)
+        column.read<String>('name'):
+            '${column.read<String>('type')}'
+            ':${column.read<int>('notnull')}'
+            ':${column.read<Object?>('dflt_value')}'
+            ':${column.read<int>('pk')}',
+    };
+    final indexes = await db.customSelect('PRAGMA index_list($table)').get();
+    for (final index in indexes) {
+      final name = index.read<String>('name');
+      if (name.startsWith('sqlite_autoindex')) continue;
+      final columns = await db.customSelect('PRAGMA index_info($name)').get();
+      shape['index $name'] = <String>[
+        for (final column in columns) column.read<String>('name'),
+      ];
+    }
+  }
+  return shape;
+}
+
 /// Drift stores DateTime as Unix seconds in an INTEGER column on native.
 int _seconds(DateTime value) =>
     value.toUtc().millisecondsSinceEpoch ~/ Duration.millisecondsPerSecond;
@@ -391,6 +429,26 @@ void main() {
       expect(await upgraded.select(upgraded.questionAttempts).get(), isEmpty);
     });
   }
+
+  test('a migrated database has the same schema shape as a fresh one', () async {
+    // The migration is incremental (ALTER/CREATE per version), so it can
+    // drift from the fresh createAll schema without any row-level test
+    // noticing - a missing index or column default would only show up as
+    // slowness or a constraint difference in production (r94 panel).
+    final fresh = AppDatabase(NativeDatabase.memory());
+    addTearDown(fresh.close);
+    final freshShape = await _schemaShape(fresh);
+
+    final file = await _writeV1Database(tempDir);
+    final migrated = AppDatabase.forFile(file);
+    addTearDown(migrated.close);
+    final migratedShape = await _schemaShape(migrated);
+
+    expect(migratedShape.keys.toSet(), freshShape.keys.toSet());
+    for (final key in freshShape.keys) {
+      expect(migratedShape[key], freshShape[key], reason: key);
+    }
+  });
 
   test('v1 -> v2 keeps rows, backfills the scheduler columns from the review '
       'and adds the review cascade', () async {

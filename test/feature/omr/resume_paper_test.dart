@@ -125,6 +125,41 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('an expired draft is graded and archived, not deleted', (
+    tester,
+  ) async {
+    await seedUnfinished();
+    // Time ran out while the app was closed: the draft has answers but no
+    // clock left.
+    final stored =
+        jsonDecode((await settings.getJson('omr.draft.$paperId.full'))!)
+            as Map<String, Object?>;
+    await settings.setJson(
+      'omr.draft.$paperId.full',
+      jsonEncode({
+        ...stored,
+        'remainingMs': 0,
+        'answers': <Object?>[
+          <String, Object?>{'q': 0, 'o': 1, 'm': false},
+        ],
+      }),
+    );
+    await pump(tester);
+
+    expect(find.text('Unfinished attempt - time ran out'), findsOneWidget);
+    await tester.tap(find.byKey(ValueKey('omr-resume-start-$paperId-full')));
+    await tester.pumpAndSettle();
+
+    // The answers became a saved attempt instead of vanishing with the
+    // draft (r94 panel).
+    final attempts = await AttemptRepository(db).recentAttempts();
+    expect(attempts, hasLength(1));
+    expect(await settings.getJson('omr.draft.$paperId.full'), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('discarding removes both the draft and the stored paper', (
     tester,
   ) async {

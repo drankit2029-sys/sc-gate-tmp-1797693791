@@ -429,7 +429,9 @@ class QuestionRepository {
             streakCorrect: Value(next.streakCorrect),
             streakWrong: Value(next.streakWrong),
             lastSeenAt: Value(now),
-            lastCorrectAt: Value(correct ? now : existing?.lastCorrectAt),
+            lastCorrectAt: Value(
+              correct == true ? now : existing?.lastCorrectAt,
+            ),
             updatedAt: now,
           ),
         );

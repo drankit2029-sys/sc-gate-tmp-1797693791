@@ -212,14 +212,27 @@ class CardRepository {
   static const int dailyNewCardLimit = 20;
 
   /// Cards whose first-ever review happened at or after [dayStart].
+  ///
+  /// Written as "reviewed today and never before" instead of a GROUP BY over
+  /// every review ever: the outer scan reads only today's slice through
+  /// `idx_reviews_reviewed_at`, and the NOT EXISTS probe is a point lookup on
+  /// `idx_reviews_card_reviewed` - the old form was index-only but still
+  /// walked the whole review history on every queue emission (r94 panel).
   Future<int> introducedSince(DateTime dayStart) async {
-    final firstReview = _db.reviews.reviewedAt.min();
+    final earlier = _db.alias(_db.reviews, 'earlier');
+    final count = _db.reviews.cardId.count(distinct: true);
     final query = _db.selectOnly(_db.reviews)
-      ..addColumns([_db.reviews.cardId, firstReview])
-      ..groupBy([
-        _db.reviews.cardId,
-      ], having: firstReview.isBiggerOrEqualValue(dayStart));
-    return (await query.get()).length;
+      ..addColumns([count])
+      ..where(_db.reviews.reviewedAt.isBiggerOrEqualValue(dayStart))
+      ..where(
+        notExists(
+          _db.selectOnly(earlier)
+            ..addColumns([earlier.cardId])
+            ..where(earlier.cardId.equalsExp(_db.reviews.cardId))
+            ..where(earlier.reviewedAt.isSmallerThanValue(dayStart)),
+        ),
+      );
+    return (await query.getSingle()).read(count) ?? 0;
   }
 
   /// The review queue at [now]: due cards first (earliest due first), then up

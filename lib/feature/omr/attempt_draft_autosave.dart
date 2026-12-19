@@ -97,6 +97,7 @@ mixin AttemptDraftAutosave<T extends StatefulWidget> on State<T> {
     required String dialogPrefix,
     required void Function(AttemptDraft draft) apply,
     required Future<void> Function() clear,
+    Future<bool> Function(AttemptDraft draft)? salvageExpired,
   }) async {
     final draft = await read();
     if (draft == null || !mounted || !draftWritable) return;
@@ -117,10 +118,11 @@ mixin AttemptDraftAutosave<T extends StatefulWidget> on State<T> {
       return;
     }
     if (draft.isExpired) {
-      // No time left: a "resume" would grade one second later. Drop it and
-      // start fresh instead of auto-submitting what the student cannot see
-      // (round 35 panel) - but say so, or the answers just vanish
-      // (round 36 panel).
+      // Time ran out while the app was closed. The on-screen expiry path
+      // grades and archives the attempt, so deleting the answers here lost
+      // them silently (r94 panel). The screen salvages them when it can;
+      // only a refusal discards.
+      if (salvageExpired != null && await salvageExpired(draft)) return;
       await clear();
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
