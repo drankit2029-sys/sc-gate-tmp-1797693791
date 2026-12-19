@@ -42,12 +42,7 @@ void main() {
 
   test('a partial answer moves mastery without touching the streaks', () {
     const current = MasteryState(streakCorrect: 2, streakWrong: 1);
-    final next = applyAttempt(
-      current,
-      score: 1,
-      difficulty: 3,
-      correct: null,
-    );
+    final next = applyAttempt(current, score: 1, difficulty: 3, correct: null);
     expect(next.streakCorrect, 2);
     expect(next.streakWrong, 1);
     expect(next.correct, current.correct);

@@ -119,6 +119,7 @@ class AdsConsentController {
     AdsConsentGateway? gateway,
     bool Function()? isAndroid,
     this.gatewayTimeout = const Duration(seconds: 15),
+    this.formTimeout = const Duration(minutes: 10),
   }) : _gateway = gateway ?? const UmpAdsConsentGateway(),
        _isAndroid =
            isAndroid ??
@@ -131,6 +132,13 @@ class AdsConsentController {
   /// memoized consent future would then hang every ad surface forever
   /// (round 33 panel).
   final Duration gatewayTimeout;
+
+  /// Bounds the consent form only as a last-resort hang guard.
+  ///
+  /// The form is modal and user-paced: a student reading it can easily take
+  /// longer than [gatewayTimeout], and timing it out discarded a consent
+  /// they did give (r94 panel).
+  final Duration formTimeout;
 
   Future<bool>? _consent;
 
@@ -190,7 +198,7 @@ class AdsConsentController {
       // must never cover those (round 31 panel).
       var formSkipped = false;
       if (_wanted.isEmpty || _anyWants()) {
-        await _gateway.showConsentFormIfAvailable().timeout(gatewayTimeout);
+        await _gateway.showConsentFormIfAvailable().timeout(formTimeout);
       } else {
         formSkipped = true;
       }
@@ -252,7 +260,7 @@ class AdsConsentController {
       if (!await _gateway.privacyOptionsRequired().timeout(gatewayTimeout)) {
         return false;
       }
-      await _gateway.showPrivacyOptionsForm().timeout(gatewayTimeout);
+      await _gateway.showPrivacyOptionsForm().timeout(formTimeout);
       shown = true;
       return true;
     } catch (_) {

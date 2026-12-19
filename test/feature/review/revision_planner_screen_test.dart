@@ -296,10 +296,7 @@ void main() {
     // backlog-cleared statement when the plan fits everything.
     expect(
       find.textContaining('expected recall').evaluate().isNotEmpty ||
-          find
-              .text('This plan clears the due backlog.')
-              .evaluate()
-              .isNotEmpty,
+          find.text('This plan clears the due backlog.').evaluate().isNotEmpty,
       isTrue,
     );
   });

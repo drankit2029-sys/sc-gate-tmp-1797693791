@@ -48,10 +48,7 @@ void main() {
     // would grade the new questions wrong.
     final changed = _paper.withQuestions(<PaperQuestion>[
       _paper.questions.first,
-      const PaperQuestion(
-        correctKey: 3,
-        syllabusItemId: 'chem-06-equilibrium',
-      ),
+      const PaperQuestion(correctKey: 3, syllabusItemId: 'chem-06-equilibrium'),
     ]);
     final stored = encodePaperKeys(_paper);
     expect(_keys(applyPaperKeys(changed, stored)), [0, 3]);

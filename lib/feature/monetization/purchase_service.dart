@@ -656,11 +656,19 @@ class PurchaseService implements PurchaseController {
           break;
         case StorePurchaseStatus.canceled:
           _clearRestoreTimer();
-          if (_current is! PurchaseOwned) _set(const PurchaseAvailable());
+          if (restoring && _restoreWasOwned) {
+            // A cancel/error during restore is not proof the unlock is
+            // gone: keep the local grant (r94 panel).
+            _set(const PurchaseOwned());
+          } else if (_current is! PurchaseOwned) {
+            _set(const PurchaseAvailable());
+          }
           break;
         case StorePurchaseStatus.error:
           _clearRestoreTimer();
-          if (_current is! PurchaseOwned) {
+          if (restoring && _restoreWasOwned) {
+            _set(const PurchaseOwned());
+          } else if (_current is! PurchaseOwned) {
             _set(
               PurchaseError(purchase.errorMessage ?? 'The purchase failed.'),
             );
@@ -673,7 +681,15 @@ class PurchaseService implements PurchaseController {
       _restoreTimer?.cancel();
       _restoreTimer = null;
       _restoreAwaitingAnswer = false;
-      if (!deliveredOurSku) {
+      // Only an owned-list answer - empty, or entries the store considers
+      // purchased - proves what the account owns. A cancel/error/pending
+      // event must never revoke a legitimate unlock (r94 panel).
+      final answeredOwnedList = purchases.every(
+        (p) =>
+            p.status == StorePurchaseStatus.purchased ||
+            p.status == StorePurchaseStatus.restored,
+      );
+      if (!deliveredOurSku && answeredOwnedList) {
         if (!_restoreWasOwned) {
           // Nothing was granted: leave the restoring state now instead of
           // waiting out the timeout (round 33 panel).

@@ -353,6 +353,37 @@ void main() {
     await revoking.dispose();
   });
 
+  test('a billing error during restore keeps a legitimate unlock', () async {
+    await service.buyUnlock();
+    store.emit(_storePurchase());
+    await _settle();
+    final owner = PurchaseService(
+      entitlementWriter: EntitlementWriter(db),
+      store: store,
+      premiumEnabled: true,
+      isSupportedPlatform: () => true,
+      restoreTimeout: const Duration(milliseconds: 20),
+    );
+    await owner.init();
+    expect(owner.currentState, isA<PurchaseOwned>());
+    await owner.restore();
+    // The plugin can surface a billing error (empty product id) instead of
+    // an owned list. It proves nothing about ownership, so it must never
+    // revoke the grant (r94 panel).
+    store.emitAll(const <StorePurchase>[
+      StorePurchase(
+        productId: '',
+        status: StorePurchaseStatus.error,
+        errorMessage: 'Billing unavailable',
+      ),
+    ]);
+    await Future<void>.delayed(const Duration(milliseconds: 2300));
+
+    expect((await _entitlement(db)).oneTimeUnlockOwned, isTrue);
+    expect(owner.currentState, isA<PurchaseOwned>());
+    await owner.dispose();
+  });
+
   test('a non-owner restore resolves on the answer, not the timeout', () async {
     await service.init();
     expect(service.currentState, isA<PurchaseAvailable>());

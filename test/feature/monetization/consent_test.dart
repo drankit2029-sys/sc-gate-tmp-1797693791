@@ -52,6 +52,14 @@ class _FakeConsentGateway implements AdsConsentGateway {
   }
 }
 
+class _SlowFormConsentGateway extends _FakeConsentGateway {
+  @override
+  Future<void> showConsentFormIfAvailable() async {
+    formCalls++;
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+  }
+}
+
 class _HangingConsentGateway implements AdsConsentGateway {
   @override
   Future<void> resetConsent() async {}
@@ -206,6 +214,20 @@ void main() {
       );
 
       expect(await controller.ensureConsent(), isFalse);
+    });
+
+    test('a slow reader in the form is not timed out', () async {
+      final slow = _SlowFormConsentGateway();
+      final controller = AdsConsentController(
+        gateway: slow,
+        isAndroid: () => true,
+        gatewayTimeout: const Duration(milliseconds: 20),
+      );
+
+      // The form takes 60 ms - three times the SDK timeout - and the answer
+      // after it must still be honoured instead of discarded (r94 panel).
+      expect(await controller.ensureConsent(), isTrue);
+      expect(slow.formCalls, 1);
     });
 
     test('non-Android platforms never touch the consent SDK', () async {
