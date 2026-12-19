@@ -197,8 +197,7 @@ class ReviewSession {
     // reschedule (a new due date) re-admits a graded card.
     final visible = <ReviewItem>[
       for (final item in rows)
-        if (!_gradedEverIds.contains(item.cardId) || isRescheduled(item))
-          item,
+        if (!_gradedEverIds.contains(item.cardId) || isRescheduled(item)) item,
     ];
 
     if (!isFinished) {

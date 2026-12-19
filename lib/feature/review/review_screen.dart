@@ -1310,6 +1310,9 @@ class _EmptyReview extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final next = nextDue;
+    // The plan's burst limit holding cards back is real work, not an empty
+    // inbox (r96 panel).
+    final hasWork = next != null || onContinue != null;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
@@ -1323,11 +1326,11 @@ class _EmptyReview extends StatelessWidget {
             // neutral icon and tone; only a real queue-cleared state is a
             // success.
             Icon(
-              next == null ? Icons.inbox_outlined : Icons.check_circle_outline,
+              hasWork ? Icons.check_circle_outline : Icons.inbox_outlined,
               size: 56,
-              color: next == null
-                  ? theme.colorScheme.onSurfaceVariant
-                  : theme.colorScheme.primary,
+              color: hasWork
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 12),
             Text(
@@ -1337,7 +1340,14 @@ class _EmptyReview extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              next == null
+              // The Continue button below can serve these cards: do not
+              // claim the daily allowance is holding them (r96 panel).
+              onContinue != null
+                  ? 'Your revision plan is done for now. '
+                        '$remaining card${remaining == 1 ? '' : 's'} from '
+                        'the rest of the queue '
+                        '${remaining == 1 ? 'is' : 'are'} ready.'
+                  : next == null
                   ? (newWaiting > 0
                         ? 'Waiting for the next daily allowance: '
                               '$newWaiting new '
