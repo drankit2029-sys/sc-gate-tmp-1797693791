@@ -1,0 +1,65 @@
+// The dependency direction between the layers, enforced instead of agreed.
+//
+// `data/` never imports `feature/` (docs and code comments say so, but nothing
+// failed if someone did) and `core/` stays the innermost layer: no imports of
+// `data/` or `feature/`. A wrong-direction import compiles fine and only
+// surfaces later as a circular dependency or a widget leaking into SQL code
+// (r94 panel).
+
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// Layers each layer must never import.
+const Map<String, Set<String>> _forbidden = {
+  'core': {'data', 'feature'},
+  'data': {'feature'},
+};
+
+/// The lib-relative path an import points at, or null for packages/dart.
+String? _resolve(String uri, String filePath) {
+  const package = 'package:study_companion/';
+  if (uri.startsWith(package)) return 'lib/${uri.substring(package.length)}';
+  if (uri.startsWith('package:') || uri.startsWith('dart:')) return null;
+  final base = filePath.split('/')..removeLast();
+  final out = <String>[];
+  for (final part in <String>[...base, uri]) {
+    if (part == '.') continue;
+    if (part == '..') {
+      if (out.isNotEmpty) out.removeLast();
+      continue;
+    }
+    out.add(part);
+  }
+  return out.join('/');
+}
+
+void main() {
+  test('the layers only depend inward', () {
+    final offenders = <String>[];
+    final importPattern = RegExp(
+      r'''^\s*(?:import|export)\s+(?:'|")([^'"]+)(?:'|")''',
+      multiLine: true,
+    );
+    for (final entity in Directory('lib').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final path = entity.path.replaceAll('\\', '/');
+      final segments = path.split('/');
+      if (segments.length < 3) continue;
+      final forbidden = _forbidden[segments[1]];
+      if (forbidden == null) continue;
+      for (final match in importPattern.allMatches(entity.readAsStringSync())) {
+        final target = _resolve(match.group(1)!, path);
+        if (target == null) continue;
+        final targetSegments = target.split('/');
+        final targetLayer = targetSegments.length > 2
+            ? targetSegments[1]
+            : null;
+        if (forbidden.contains(targetLayer)) {
+          offenders.add('$path -> ${match.group(1)}');
+        }
+      }
+    }
+    expect(offenders, isEmpty, reason: offenders.join('\n'));
+  });
+}
