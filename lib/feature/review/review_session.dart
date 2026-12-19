@@ -192,11 +192,13 @@ class ReviewSession {
     // Forget graded cards once they leave the queue: if one comes due again
     // (for example after "Again") it should be reviewable in a later sitting.
     _gradedCardIds.removeWhere((id) => !presentIds.contains(id));
-    _gradedDueAt.removeWhere((id, _) => !presentIds.contains(id));
 
+    // The ever-set, not the pruned suppression set: only a genuine
+    // reschedule (a new due date) re-admits a graded card.
     final visible = <ReviewItem>[
       for (final item in rows)
-        if (!_gradedCardIds.contains(item.cardId) || isRescheduled(item)) item,
+        if (!_gradedEverIds.contains(item.cardId) || isRescheduled(item))
+          item,
     ];
 
     if (!isFinished) {

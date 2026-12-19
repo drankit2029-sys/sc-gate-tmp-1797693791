@@ -175,6 +175,23 @@ class CardRepository {
     return (_db.select(_db.cards)..where((t) => t.id.isIn(list))).get();
   }
 
+  /// Front texts of the cards filed from one attempt.
+  ///
+  /// The result screen's "add wrong answers" action used to insert one card per
+  /// question on every tap: a second tap filed the same mistakes again (r96
+  /// panel). The front text is the deterministic per-question identity
+  /// ("OMR Q<n>: ...").
+  Future<List<String>> cardFrontsForAttempt(int attemptId) async {
+    final q = _db.selectOnly(_db.cards)
+      ..addColumns([_db.cards.front])
+      ..where(_db.cards.sourceAttemptId.equals(attemptId));
+    final rows = await q.get();
+    return <String>[
+      for (final row in rows)
+        if (row.read(_db.cards.front) != null) row.read(_db.cards.front)!,
+    ];
+  }
+
   /// Count per cause code over every card (untagged cards are not counted).
   Stream<Map<String, int>> watchCauseCounts() {
     final count = _db.cards.id.count();

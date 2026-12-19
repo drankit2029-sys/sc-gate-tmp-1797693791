@@ -121,6 +121,17 @@ Future<bool> _insertWrongCard(
     return text.isEmpty ? label : '$label · $text';
   }
 
+  // One card per attempt question: a second tap on the bulk action (or the
+  // per-question one) used to file the same mistake again (r96 panel).
+  final prefix = 'OMR Q${question.index + 1}:';
+  try {
+    final existing = await cards.cardFrontsForAttempt(attemptId);
+    if (existing.any((front) => front.startsWith(prefix))) return false;
+  } catch (_) {
+    // An unreadable Vault must not block filing; the insert reports its own
+    // error.
+  }
+
   try {
     await cards.insertCard(
       // The card must be recallable: given and key used to sit on the

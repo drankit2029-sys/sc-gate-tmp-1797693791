@@ -31,7 +31,7 @@ Question _question(
         ],
         'answerJson': {'correct': 'A'},
         'solutionJson': {'steps': steps},
-        if (explanation != null) 'explanation': explanation,
+        'explanation': ?explanation,
         'tagsJson': <String>[],
         'source': 'original',
       },

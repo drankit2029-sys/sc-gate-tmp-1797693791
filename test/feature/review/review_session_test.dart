@@ -155,8 +155,9 @@ void main() {
       session.sync(const []);
       expect(session.isFinished, isTrue);
 
-      // ...so a card that comes due again later is reviewable once more.
-      session.sync([_item(1)]);
+      // A card that comes due again later carries a NEW due date (the
+      // database rescheduled it) and is reviewable once more.
+      session.sync([_item(1, dueAt: DateTime.utc(2026, 1, 1, 0, 10))]);
       expect(session.isFinished, isFalse);
       expect(session.current?.cardId, 1);
     });
@@ -169,8 +170,8 @@ void main() {
       session.sync(const []);
       expect(session.isGraded(1), isTrue, reason: 'planned filter stays shut');
 
-      // A genuinely due card still restarts the sitting.
-      session.sync([_item(1)]);
+      // A genuinely rescheduled card still restarts the sitting.
+      session.sync([_item(1, dueAt: DateTime.utc(2026, 1, 1, 0, 10))]);
       expect(session.isFinished, isFalse);
     });
 
