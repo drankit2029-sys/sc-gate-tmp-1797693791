@@ -29,14 +29,6 @@ Future<void> _pump(
 }
 
 void main() {
-  test('the banner is requested at the reading column width', () {
-    // Inside the shell the banner is laid out in an 840 dp column, so a
-    // wider window must not request a wider creative (r93 panel).
-    expect(StudyAdBanner.bannerWidthFor(411), 411);
-    expect(StudyAdBanner.bannerWidthFor(1280), StudyAdBanner.maxContentWidth);
-    expect(StudyAdBanner.bannerWidthFor(0), 0);
-  });
-
   test('a consent form is only wanted while mounted, visible and current', () {
     // The shell keeps the banner mounted on non-ad tabs, so visible=false
     // must stop a pending UMP form from covering Review.

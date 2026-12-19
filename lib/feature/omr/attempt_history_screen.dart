@@ -301,8 +301,13 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
                   ),
                 );
               }
+              final summary = attempts[index - 1];
               return _AttemptCard(
-                summary: attempts[index - 1],
+                // Keyed by the attempt: after a delete, index reuse would
+                // otherwise carry the previous attempt's expanded state and
+                // its per-question results into the next row (r94 panel).
+                key: ValueKey('attempt-card-${summary.id}'),
+                summary: summary,
                 attempts: widget.attempts,
                 cards: widget.cards,
                 titles: _titles,
