@@ -528,7 +528,13 @@ class _OmrScreenState extends State<OmrScreen> {
         // Rotation is a bonus; the next drill repeats this slice.
       }
     }
-    if (mounted) await _forgetPaperIfNoDraft(paper);
+    if (mounted) {
+      // The attempt flushes its debounced draft in dispose, which runs
+      // after the exit animation: sweeping too early orphaned the flushed
+      // draft (same rule as the resume paths - r96 panel).
+      await Future<void>.delayed(kDraftFlushGrace);
+      if (mounted) await _forgetPaperIfNoDraft(paper);
+    }
   }
 
   /// One bank-mock build at a time.

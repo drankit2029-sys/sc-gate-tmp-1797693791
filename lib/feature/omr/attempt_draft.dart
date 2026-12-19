@@ -303,6 +303,10 @@ Future<bool?> showAttemptResumeDialog(
 }) {
   return showDialog<bool>(
     context: context,
+    // A barrier tap used to leave the fresh session running over the stored
+    // draft: the next answer change overwrote it, so "dismissed" silently
+    // became "discard" (r96 panel). The student must choose.
+    barrierDismissible: false,
     builder: (context) => AlertDialog(
       title: const Text('Resume this attempt?'),
       content: Text(

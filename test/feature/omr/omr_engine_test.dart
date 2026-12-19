@@ -192,10 +192,7 @@ void main() {
       // The buckets still reconcile: a partial is in none of the first
       // three, so the old three-term identity is false here (r96 panel).
       expect(
-        result.correct +
-            result.wrong +
-            result.unattempted +
-            result.partial,
+        result.correct + result.wrong + result.unattempted + result.partial,
         result.totalQuestions,
       );
     });
