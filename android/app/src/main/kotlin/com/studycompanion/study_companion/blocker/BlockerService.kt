@@ -504,5 +504,17 @@ class BlockerService : Service() {
         @Volatile
         var isRunning: Boolean = false
             private set
+
+        /**
+         * Marks the block stopped NOW.
+         *
+         * [onDestroy] runs after the MethodChannel reply, so a Dart read of
+         * [isRunning] right after stopBlocker used to still see true and the
+         * Focus screen kept claiming a running block for up to a tick
+         * (r95 panel).
+         */
+        fun markStopped() {
+            isRunning = false
+        }
     }
 }

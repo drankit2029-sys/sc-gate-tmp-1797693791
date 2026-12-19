@@ -63,6 +63,10 @@ class BlockerPlugin(
                     result.success(startBlocker(packages, minutes, askNotification))
                 }
                 "stopBlocker" -> {
+                    // The running flag drops before the reply: onDestroy runs
+                    // after it, and the Dart side re-reads isBlockerRunning
+                    // right away (r95 panel).
+                    BlockerService.markStopped()
                     context.stopService(Intent(context, BlockerService::class.java))
                     result.success(true)
                 }
@@ -87,6 +91,7 @@ class BlockerPlugin(
                 "openNotificationSettings" ->
                     result.success(openNotificationSettings())
                 "clearBlockerData" -> {
+                    BlockerService.markStopped()
                     context.stopService(Intent(context, BlockerService::class.java))
                     BlockerStore.clear(context)
                     result.success(true)
