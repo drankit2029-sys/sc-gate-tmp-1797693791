@@ -522,11 +522,15 @@ void main() {
       expect(examMaskFor('NEET'), neetExamMask);
       expect(examMaskFor('unknown'), 0);
       // The bits are distinct and all within the known range.
+      expect({
+        jeeMainExamMask,
+        jeeAdvancedExamMask,
+        neetExamMask,
+      }, hasLength(3));
       expect(
-        {jeeMainExamMask, jeeAdvancedExamMask, neetExamMask},
-        hasLength(3),
+        knownExamMask,
+        jeeMainExamMask | jeeAdvancedExamMask | neetExamMask,
       );
-      expect(knownExamMask, jeeMainExamMask | jeeAdvancedExamMask | neetExamMask);
     });
   });
 }
