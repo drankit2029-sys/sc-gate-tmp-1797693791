@@ -30,6 +30,7 @@ import '../syllabus/syllabus_seed_loader.dart';
 import '../common/feature_chip.dart';
 import '../common/answer_label.dart';
 import '../common/feature_metrics.dart';
+import '../common/passage_panel.dart';
 import '../common/question_diagram.dart';
 import '../common/statement_grid_input.dart';
 import '../common/option_row.dart';
@@ -938,20 +939,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
                     builder: (context, snapshot) {
                       final passage = snapshot.data;
                       if (passage == null) return const SizedBox.shrink();
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Container(
-                          key: const ValueKey('practice-passage'),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            passage,
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        ),
+                      return PassagePanel(
+                        passage: passage,
+                        panelKey: const ValueKey('practice-passage'),
                       );
                     },
                   ),

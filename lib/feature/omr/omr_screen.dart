@@ -703,6 +703,8 @@ class _OmrScreenState extends State<OmrScreen> {
           attempts: widget.attempts,
           settings: widget.settings,
           questions: widget.questions,
+          // Same reason as the resume route above: titles on every entry.
+          seedLoader: widget.seedLoader,
         ),
       ),
     );

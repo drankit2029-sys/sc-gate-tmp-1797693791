@@ -174,6 +174,17 @@ void main() {
       expect(await db.select(db.progress).get(), isEmpty);
       expect(await db.select(db.attempts).get(), isEmpty);
       expect(await db.select(db.settings).get(), isEmpty);
+      // Generic over every table: a table added later must be classified -
+      // user content (erased) or deliberately kept - instead of silently
+      // surviving erase-all (r95 panel).
+      for (final table in db.allTables) {
+        final name = table.entityName;
+        if (name == 'questions' || name == 'entitlement') continue;
+        final row = await db
+            .customSelect('SELECT COUNT(*) AS n FROM "$name"')
+            .getSingle();
+        expect(row.read<int>('n'), 0, reason: name);
+      }
       expect(filesCleared, 1);
       // The install anchor is not user content: it survives so a v1 student
       // does not lose the cohort by erasing their data.

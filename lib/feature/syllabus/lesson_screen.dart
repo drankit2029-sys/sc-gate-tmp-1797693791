@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/lesson/lesson.dart';
 import '../common/feature_metrics.dart';
+import '../common/semantics_text.dart';
 
 class LessonScreen extends StatelessWidget {
   const LessonScreen({super.key, required this.lesson, this.onPractice});
@@ -34,7 +35,7 @@ class LessonScreen extends StatelessWidget {
             FeatureMetrics.listBottom,
           ),
           children: [
-            Text(lesson.title, style: theme.textTheme.headlineSmall),
+            Heading(lesson.title, style: theme.textTheme.headlineSmall),
             const SizedBox(height: 4),
             Text(
               '${lesson.sections.length} section${lesson.sections.length == 1 ? '' : 's'} · read at your own pace',
@@ -77,7 +78,7 @@ class _SectionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(section.title, style: theme.textTheme.titleMedium),
+            Heading(section.title, style: theme.textTheme.titleMedium),
             const SizedBox(height: 8),
             Text(section.body, style: theme.textTheme.bodyMedium),
             if (section.formulas.isNotEmpty) ...[

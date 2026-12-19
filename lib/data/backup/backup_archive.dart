@@ -1,0 +1,165 @@
+/// The zip-level guards a backup import runs before decoding anything.
+///
+/// Split from [BackupService] (the row-level export/import) so the arithmetic
+/// of the zip directory - the part a hostile archive attacks - lives on its
+/// own, is unit-testable without a database, and stays small enough to review
+/// (r95 panel: the service was a 1,285-line god class).
+library;
+
+import 'dart:io';
+import 'dart:typed_data';
+
+/// Caps shared by the writer (which must produce restorable backups) and the
+/// reader (which must refuse hostile ones).
+abstract final class BackupLimits {
+  /// Hard cap on the compressed backup archive read into memory (512 MiB).
+  static const int maxBackupBytes = 512 * 1024 * 1024;
+
+  /// Hard cap on one decompressed archive entry (128 MiB).
+  static const int maxEntryBytes = 128 * 1024 * 1024;
+
+  /// Hard cap on the zip central directory itself (16 MiB).
+  static const int maxDirectoryBytes = 16 * 1024 * 1024;
+
+  /// Hard cap on the TOTAL declared uncompressed size (sum over entries).
+  static const int maxUncompressedBytes = maxBackupBytes;
+}
+
+/// Zip directory guards for a backup archive.
+abstract final class BackupArchive {
+  /// The declared uncompressed total of [zipBytes], refusing an archive whose
+  /// entries declare more than [BackupLimits.maxEntryBytes] each or
+  /// [BackupLimits.maxUncompressedBytes] together.
+  ///
+  /// This is a pre-decode guard, not a substitute for the per-entry checks:
+  /// a zip that lies in its directory is still bounded by the compressed-size
+  /// cap during decode. Zip64 size markers (0xFFFFFFFF) are rejected as
+  /// oversized - every real value they could stand for exceeds the caps.
+  static int declaredUncompressedBytes(List<int> zipBytes) {
+    final bytes = zipBytes is Uint8List
+        ? zipBytes
+        : Uint8List.fromList(zipBytes);
+    final eocd = endOfCentralDirectory(bytes);
+    final data = ByteData.sublistView(bytes);
+    return sumDeclaredSizes(
+      bytes,
+      entryCount: data.getUint16(eocd + 10, Endian.little),
+      firstEntry: data.getUint32(eocd + 16, Endian.little),
+      baseOffset: 0,
+    );
+  }
+
+  /// [declaredUncompressedBytes] for a backup on disk, reading only the
+  /// end-of-central-directory record and the central directory.
+  ///
+  /// The import used to read the whole zip into memory before this guard ran;
+  /// with the archive streamed instead (round 27 panel), the declared sizes
+  /// are still checked first, but from the directory alone.
+  static Future<void> guardDeclaredSizes(File zipFile) async {
+    final length = await zipFile.length();
+    final tailLength = length < 22 + 0xFFFF ? length : 22 + 0xFFFF;
+    final handle = await zipFile.open();
+    try {
+      await handle.setPosition(length - tailLength);
+      final tail = await handle.read(tailLength);
+      final eocd = endOfCentralDirectory(tail);
+      final data = ByteData.sublistView(tail);
+      final entryCount = data.getUint16(eocd + 10, Endian.little);
+      final directorySize = data.getUint32(eocd + 12, Endian.little);
+      final directoryOffset = data.getUint32(eocd + 16, Endian.little);
+      if (directoryOffset + directorySize > length) {
+        throw const FormatException('backup has a corrupt zip directory');
+      }
+      if (directorySize > BackupLimits.maxDirectoryBytes) {
+        // The entry count is 16-bit, but each entry may pad 64 KiB of
+        // name/extra/comment: without this the declared directory alone
+        // could allocate most of the file cap (round 35 panel).
+        throw FormatException(
+          'backup zip directory is $directorySize bytes '
+          '(limit ${BackupLimits.maxDirectoryBytes})',
+        );
+      }
+      await handle.setPosition(directoryOffset);
+      final directory = await handle.read(directorySize);
+      sumDeclaredSizes(
+        directory,
+        entryCount: entryCount,
+        firstEntry: directoryOffset,
+        baseOffset: directoryOffset,
+      );
+    } finally {
+      await handle.close();
+    }
+  }
+
+  /// Index of the end-of-central-directory record, searching the last 64 KiB
+  /// of [bytes] like a zip reader must (the record may carry a comment).
+  ///
+  /// The signature can also occur inside the archive comment, so - exactly
+  /// like the decoder this guard protects (archive's ZipDirectory) - the
+  /// candidate whose comment reaches the end of the file is preferred, and
+  /// the latest candidate is only a fallback for trailing junk. Taking the
+  /// last signature alone let a decoy record in the comment aim the guard at
+  /// small declared sizes while the decoder still read the real directory
+  /// (round 35 panel).
+  static int endOfCentralDirectory(Uint8List bytes) {
+    final min = bytes.length - 22 - 0xFFFF < 0 ? 0 : bytes.length - 22 - 0xFFFF;
+    final data = ByteData.sublistView(bytes);
+    var fallback = -1;
+    for (var i = bytes.length - 22; i >= min; i--) {
+      if (bytes[i] == 0x50 &&
+          bytes[i + 1] == 0x4B &&
+          bytes[i + 2] == 0x05 &&
+          bytes[i + 3] == 0x06) {
+        if (fallback < 0) fallback = i;
+        final commentLength = data.getUint16(i + 20, Endian.little);
+        if (i + 22 + commentLength == bytes.length) return i;
+      }
+    }
+    if (fallback >= 0) return fallback;
+    throw const FormatException('backup is not a zip archive');
+  }
+
+  /// Walks the central directory and sums each entry's declared uncompressed
+  /// size, enforcing [BackupLimits.maxEntryBytes] and
+  /// [BackupLimits.maxUncompressedBytes].
+  ///
+  /// [firstEntry] is the directory offset from the EOCD record, absolute in
+  /// the archive; [bytes] starts at [baseOffset] in that archive.
+  static int sumDeclaredSizes(
+    Uint8List bytes, {
+    required int entryCount,
+    required int firstEntry,
+    required int baseOffset,
+  }) {
+    final data = ByteData.sublistView(bytes);
+    var offset = firstEntry - baseOffset;
+    var total = 0;
+    for (var entry = 0; entry < entryCount; entry++) {
+      if (offset < 0 ||
+          offset + 46 > bytes.length ||
+          data.getUint32(offset, Endian.little) != 0x02014B50) {
+        throw const FormatException('backup has a corrupt zip directory');
+      }
+      final uncompressed = data.getUint32(offset + 24, Endian.little);
+      if (uncompressed > BackupLimits.maxEntryBytes) {
+        throw FormatException(
+          'backup entry expands to $uncompressed bytes '
+          '(limit ${BackupLimits.maxEntryBytes})',
+        );
+      }
+      total += uncompressed;
+      if (total > BackupLimits.maxUncompressedBytes) {
+        throw FormatException(
+          'backup expands to more than '
+          '${BackupLimits.maxUncompressedBytes} bytes',
+        );
+      }
+      final nameLen = data.getUint16(offset + 28, Endian.little);
+      final extraLen = data.getUint16(offset + 30, Endian.little);
+      final commentLen = data.getUint16(offset + 32, Endian.little);
+      offset += 46 + nameLen + extraLen + commentLen;
+    }
+    return total;
+  }
+}

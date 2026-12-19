@@ -26,6 +26,7 @@ import '../../data/repositories/question_repository.dart';
 import '../../data/repositories/study_repository.dart';
 import '../common/answer_label.dart';
 import '../common/feature_colors.dart';
+import '../common/passage_panel.dart';
 import '../common/question_diagram.dart';
 import '../common/feature_metrics.dart';
 import '../common/motion.dart';
@@ -610,7 +611,10 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
   int _partialMarks(Question question, SubmittedAnswer submitted) {
     final answer = question.answer;
     final selected = submitted.optionKeys;
-    if (widget.examFilter != 'JEE_ADV' ||
+    // The question's own exam decides, not the setup filter: a JEE Advanced
+    // item in an "Any" test earns the same subset award as in a JEE-filtered
+    // one (r95 panel).
+    if (question.exam != 'JEE_ADV' ||
         answer is! OptionAnswer ||
         selected == null ||
         question.options.length != 4) {
@@ -944,20 +948,9 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
                     builder: (context, snapshot) {
                       final passage = snapshot.data;
                       if (passage == null) return const SizedBox.shrink();
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Container(
-                          key: const ValueKey('quick-test-passage'),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surfaceContainerHighest,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            passage,
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        ),
+                      return PassagePanel(
+                        passage: passage,
+                        panelKey: const ValueKey('quick-test-passage'),
                       );
                     },
                   ),

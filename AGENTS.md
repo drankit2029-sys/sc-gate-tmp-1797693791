@@ -343,7 +343,9 @@ regenerated goldens with stale local copies (this burned a gate in r34).
   keys, numeric `NUM_*` answers and referenced diagrams. It also enforces the
   generated-id prefix guard: `tool/generated_ids_prefix.json` pins the ordered
   id list of every shipped generation template (count + sha256), so a template
-  trim or rename fails instead of orphaning stored attempts. Wired into the
+  trim or rename fails instead of orphaning stored attempts. A pinned pack is
+  frozen: editing a template changes only future generations, and the shipped
+  pack is not regenerated (its ids belong to stored attempts). Wired into the
   `analyze-test` CI job.
 - **Generator:** `python3 tool/generate_questions.py --all --out <file>` (or
   `--worker N --workers M` for disjoint shards) emits deterministic

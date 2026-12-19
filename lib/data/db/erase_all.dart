@@ -37,15 +37,27 @@ Future<String?> eraseAllUserData(
     await db.delete(db.topicStats).go();
     await db.delete(db.settings).go();
   });
-  await clearFiles();
-  // Quarantined copies of the database are user data too (the opener keeps
-  // them for manual recovery, but an explicit erase removes them).
-  await clearQuarantine?.call();
   // secure_delete covers freed pages, but a WAL still holds the pre-delete
   // ones and the file keeps its old size: truncate the log and compact.
   // Best effort: the rows and files are already gone, so a full disk must
   // not report the wipe itself as failed (round 37 panel).
   String? warning;
+  // File clears get their own guard: a failure there used to skip the
+  // compaction below and the caller's post-erase refresh, even though the
+  // rows were already deleted (r95 panel). A failure is folded into the
+  // warning instead.
+  try {
+    await clearFiles();
+  } catch (_) {
+    warning = 'some captured files could not be deleted';
+  }
+  // Quarantined copies of the database are user data too (the opener keeps
+  // them for manual recovery, but an explicit erase removes them).
+  try {
+    await clearQuarantine?.call();
+  } catch (_) {
+    warning ??= 'a quarantined database copy could not be deleted';
+  }
   try {
     // The pragma RETURNS a row (busy, log, checkpointed) instead of throwing
     // when it cannot truncate, so the outcome must be read, not assumed.

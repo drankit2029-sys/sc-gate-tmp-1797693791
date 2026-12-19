@@ -68,6 +68,12 @@ class ReviewSession {
   /// "Again" can be reviewed again once it is due again later.
   final Set<int> _gradedCardIds = <int>{};
 
+  /// The due date each graded card had when it was graded. A later emission
+  /// with a DIFFERENT due date is a real reschedule ("Again" puts the card
+  /// back in learning); the same due date is a stale snapshot taken before
+  /// the grade was persisted (r95 panel).
+  final Map<int, DateTime?> _gradedDueAt = <int, DateTime?>{};
+
   /// Cards graded at least once in this sitting and not undone. Never pruned
   /// by [sync] (cleared only on a genuine restart) so a plan-pinned card that
   /// fell out of the due snapshot cannot be re-forced back into the sitting.
@@ -125,6 +131,7 @@ class ReviewSession {
     final graded = item ?? current;
     if (graded == null) return null;
     _gradedCardIds.add(graded.cardId);
+    _gradedDueAt[graded.cardId] = graded.dueAt;
     _gradedEverIds.add(graded.cardId);
     _gradedCount++;
     if (current?.cardId == graded.cardId) _index++;
@@ -136,11 +143,25 @@ class ReviewSession {
   /// even after they drop out of the due-queue snapshot.
   bool isGraded(int cardId) => _gradedEverIds.contains(cardId);
 
+  /// Whether [item] is the database's fresh scheduling of a card graded
+  /// earlier in this sitting, not a stale repeat of the snapshot it was
+  /// graded from.
+  ///
+  /// A card graded "Again" is due again shortly with a new due date and must
+  /// rejoin the sitting; a queue emission that arrives before the grade is
+  /// persisted still carries the OLD due date, and re-serving it would apply
+  /// a duplicate same-day FSRS update (r95 panel).
+  bool isRescheduled(ReviewItem item) {
+    if (!_gradedCardIds.contains(item.cardId)) return false;
+    return _gradedDueAt[item.cardId] != item.dueAt;
+  }
+
   /// Rolls a [grade] back after an Undo: the card is unmarked, the completed
   /// count drops, and when its entry is still queued the cursor returns to
   /// it so it can be reviewed again in this sitting.
   void unmark(ReviewItem item) {
     final wasSuppressed = _gradedCardIds.remove(item.cardId);
+    _gradedDueAt.remove(item.cardId);
     final wasEver = _gradedEverIds.remove(item.cardId);
     if (!wasSuppressed && !wasEver) return;
     if (_gradedCount > 0) _gradedCount--;
@@ -171,10 +192,12 @@ class ReviewSession {
     // Forget graded cards once they leave the queue: if one comes due again
     // (for example after "Again") it should be reviewable in a later sitting.
     _gradedCardIds.removeWhere((id) => !presentIds.contains(id));
+    _gradedDueAt.removeWhere((id, _) => !presentIds.contains(id));
 
     final visible = <ReviewItem>[
       for (final item in rows)
-        if (!_gradedCardIds.contains(item.cardId)) item,
+        if (!_gradedCardIds.contains(item.cardId) || isRescheduled(item))
+          item,
     ];
 
     if (!isFinished) {
@@ -214,11 +237,12 @@ class ReviewSession {
       ..addAll(visible);
     _index = 0;
     _gradedCount = 0;
-    // Forget only the suppression set: the ever-set stays so a re-planned
-    // card the student already graded cannot be forced back after the
-    // sitting completes (r91 panel: clearing it restarted the sitting
-    // forever and re-applied same-day FSRS updates).
-    _gradedCardIds.clear();
+    // Neither graded set is cleared here: the ever-set keeps a re-planned
+    // card the student already graded from being forced back (r91 panel),
+    // and the suppression set keeps a STALE snapshot of the just-graded card
+    // from restarting the sitting - only an emission with a new due date
+    // ("Again") re-admits it (r95 panel). Both are pruned as cards leave the
+    // snapshot.
   }
 
   /// Earliest due time strictly after [now] among [items], for the empty

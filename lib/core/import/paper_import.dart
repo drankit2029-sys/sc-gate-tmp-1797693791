@@ -300,6 +300,11 @@ abstract final class PaperImportLimits {
   /// Per-field cap for a stem or an option text.
   static const int maxTextLength = 5000;
 
+  /// Cap for identifiers and labels (paper id, source/sitting labels, syllabus
+  /// item ids). They become settings keys and history titles, so a hostile
+  /// file must not be able to store megabytes in them (r95 panel).
+  static const int maxIdentifierLength = 200;
+
   /// Longest accepted attempt duration (10 hours).
   static const int maxDurationMin = 600;
 
@@ -326,6 +331,7 @@ abstract final class PaperImportCode {
   static const String emptyOptionText = 'empty_option_text';
   static const String missingSyllabusItemId = 'missing_syllabus_item_id';
   static const String invalidQuestionEntry = 'invalid_question_entry';
+  static const String identifierTooLong = 'identifier_too_long';
   static const String tooManyQuestions = 'too_many_questions';
   static const String invalidWindowMin = 'invalid_window_min';
   static const String malformedJson = 'malformed_json';
@@ -373,6 +379,13 @@ abstract final class PaperImportValidator {
     if (paper.marks != Marks.standard) {
       errors.add(PaperImportCode.unsupportedMarkingScheme);
     }
+    bool tooLong(String value) =>
+        value.length > PaperImportLimits.maxIdentifierLength;
+    if (tooLong(paper.paperId) ||
+        tooLong(paper.sourceLabel) ||
+        tooLong(paper.sittingLabel)) {
+      errors.add(PaperImportCode.identifierTooLong);
+    }
 
     final seenStems = <String>{};
     final duplicateStems = <String>{};
@@ -380,6 +393,8 @@ abstract final class PaperImportValidator {
     for (final question in paper.questions) {
       if (question.syllabusItemId.trim().isEmpty) {
         errors.add(PaperImportCode.missingSyllabusItemId);
+      } else if (tooLong(question.syllabusItemId)) {
+        errors.add(PaperImportCode.identifierTooLong);
       } else if (!knownSyllabusIds.contains(question.syllabusItemId)) {
         warnings.add(PaperImportCode.unknownSyllabusItemId);
       }
@@ -563,12 +578,8 @@ abstract final class PaperImportParser {
                   (entry['image_asset'] as String).startsWith('assets/')
               ? entry['image_asset'] as String
               : null,
-          imageCaption: entry['image_caption'] is String
-              ? entry['image_caption'] as String
-              : null,
-          imageAlt: entry['image_alt'] is String
-              ? entry['image_alt'] as String
-              : null,
+          imageCaption: _cappedText(entry['image_caption']),
+          imageAlt: _cappedText(entry['image_alt']),
         ),
       );
     }

@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/import/paper_import.dart';
 import '../common/feature_colors.dart';
 import '../common/feature_metrics.dart';
+import '../common/semantics_text.dart';
 import '../common/omr_timer.dart';
 import '../common/scroll_end_hint.dart';
 import 'omr_engine.dart';
@@ -195,7 +196,7 @@ class OmrResultView extends StatelessWidget {
             ),
             const SizedBox(height: 20),
           ],
-          Text('Chapter breakdown', style: theme.textTheme.titleMedium),
+          Heading('Chapter breakdown', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           Card(
             key: const ValueKey('omr-chapter-breakdown'),
@@ -280,7 +281,7 @@ class OmrResultView extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           if (saveError != null)
-            Text(
+            LiveStatus(
               draftSaved
                   ? 'Attempt not saved (your answers are kept as a draft to '
                         'resume): $saveError'

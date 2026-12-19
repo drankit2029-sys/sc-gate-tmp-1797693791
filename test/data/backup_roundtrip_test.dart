@@ -314,6 +314,16 @@ void main() {
     final payload = jsonDecode(
       utf8.decode(archive.findFile('data.json')!.content as List<int>),
     ) as Map<String, dynamic>;
+    // Every user-content table is exported: a table added later must be
+    // classified here, not silently left out of backups (r95 panel). The
+    // seeded bank and the install anchor are deliberately not user content.
+    expect(
+      (payload['tables'] as Map<String, dynamic>).keys.toSet(),
+      {for (final table in db.allTables) table.entityName}.difference({
+        'questions',
+        'entitlement',
+      }),
+    );
     (payload['tables'] as Map<String, dynamic>)['entitlement'] = [
       EntitlementRow(
         id: 1,

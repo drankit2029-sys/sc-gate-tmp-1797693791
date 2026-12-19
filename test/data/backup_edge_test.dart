@@ -13,6 +13,7 @@ import 'package:archive/archive.dart';
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:study_companion/data/backup/backup_archive.dart';
 import 'package:study_companion/data/backup/backup_service.dart';
 import 'package:study_companion/data/db/app_database.dart';
 import 'package:study_companion/feature/vault/ui/draft_store.dart';
@@ -840,28 +841,28 @@ void _panelUncompressedGuardTests() {
   test('a directory declaring an oversized expansion is rejected', () {
     // 600 MiB declared: over the 512 MiB total cap.
     expect(
-      () => BackupService.declaredUncompressedBytes(
+      () => BackupArchive.declaredUncompressedBytes(
         _directoryOnlyZip(uncompressedSize: 600 * 1024 * 1024),
       ),
       throwsFormatException,
     );
     // One entry over the per-entry cap is rejected even if the total fits.
     expect(
-      () => BackupService.declaredUncompressedBytes(
+      () => BackupArchive.declaredUncompressedBytes(
         _directoryOnlyZip(uncompressedSize: 200 * 1024 * 1024),
       ),
       throwsFormatException,
     );
     // Small declarations are summed and pass.
     expect(
-      BackupService.declaredUncompressedBytes(
+      BackupArchive.declaredUncompressedBytes(
         _directoryOnlyZip(uncompressedSize: 1024, entries: 3),
       ),
       3 * 1024,
     );
     // A truncated/corrupt directory is a format error, not a crash.
     expect(
-      () => BackupService.declaredUncompressedBytes(<int>[1, 2, 3]),
+      () => BackupArchive.declaredUncompressedBytes(<int>[1, 2, 3]),
       throwsFormatException,
     );
   });
@@ -882,7 +883,7 @@ void _panelUncompressedGuardTests() {
     final bytes = Uint8List.fromList(<int>[...real, ...decoy]);
 
     expect(
-      () => BackupService.declaredUncompressedBytes(bytes),
+      () => BackupArchive.declaredUncompressedBytes(bytes),
       throwsFormatException,
     );
   });

@@ -34,6 +34,7 @@ import '../../core/drafts/draft_keys.dart';
 import '../../core/fsrs/fsrs.dart';
 import '../../core/import/json_depth.dart';
 import '../db/app_database.dart';
+import 'backup_archive.dart';
 
 /// Counts of rows/files restored by [BackupService.importAll].
 typedef BackupImportCounts = ({
@@ -97,7 +98,7 @@ class BackupService {
   ///
   /// A local backup of study cards and images is far smaller; the cap exists
   /// so a hostile or corrupt zip cannot exhaust memory before it is parsed.
-  static const int maxBackupBytes = 512 * 1024 * 1024;
+  static const int maxBackupBytes = BackupLimits.maxBackupBytes;
 
   /// Cap for the in-memory save path (the SAF dialog needs the whole zip as
   /// bytes). A photo-heavy vault can reach hundreds of MiB, and allocating
@@ -106,7 +107,7 @@ class BackupService {
   static const int maxInMemorySaveBytes = 128 * 1024 * 1024;
 
   /// Hard cap on one decompressed archive entry (128 MiB).
-  static const int maxEntryBytes = 128 * 1024 * 1024;
+  static const int maxEntryBytes = BackupLimits.maxEntryBytes;
 
   /// Hard cap on data.json specifically (32 MiB).
   ///
@@ -169,7 +170,7 @@ class BackupService {
   ///
   /// [maxEntries] entries with maximal names and extras stay well under it,
   /// while a hostile directory cannot force a single huge allocation.
-  static const int maxDirectoryBytes = 16 * 1024 * 1024;
+  static const int maxDirectoryBytes = BackupLimits.maxDirectoryBytes;
 
   /// Hard cap on the TOTAL declared uncompressed size (sum over entries).
   ///
@@ -178,143 +179,8 @@ class BackupService {
   /// exhaust a low-end device before any per-entry check runs (round 21
   /// panel). The central directory declares the sizes, so they are summed
   /// BEFORE decoding.
-  static const int maxUncompressedBytes = maxBackupBytes;
+  static const int maxUncompressedBytes = BackupLimits.maxUncompressedBytes;
 
-  /// Sums the central directory's declared uncompressed sizes and throws if
-  /// the archive can exceed [maxUncompressedBytes] (or one entry exceeds
-  /// [maxEntryBytes]).
-  ///
-  /// This is a pre-decode guard, not a substitute for the per-entry checks:
-  /// a zip that lies in its directory is still bounded by the compressed-size
-  /// cap during decode. Zip64 size markers (0xFFFFFFFF) are rejected as
-  /// oversized - every real value they could stand for exceeds the caps.
-  /// Public so tests can exercise it without building a multi-hundred-MB
-  /// archive.
-  static int declaredUncompressedBytes(List<int> zipBytes) {
-    final bytes = zipBytes is Uint8List
-        ? zipBytes
-        : Uint8List.fromList(zipBytes);
-    final eocd = _endOfCentralDirectory(bytes);
-    final data = ByteData.sublistView(bytes);
-    return _sumDeclaredSizes(
-      bytes,
-      entryCount: data.getUint16(eocd + 10, Endian.little),
-      firstEntry: data.getUint32(eocd + 16, Endian.little),
-      baseOffset: 0,
-    );
-  }
-
-  /// [declaredUncompressedBytes] for a backup on disk, reading only the
-  /// end-of-central-directory record and the central directory.
-  ///
-  /// The import used to read the whole zip into memory before this guard ran;
-  /// with the archive streamed instead (round 27 panel), the declared sizes
-  /// are still checked first, but from the directory alone.
-  static Future<void> _guardDeclaredSizes(File zipFile) async {
-    final length = await zipFile.length();
-    final tailLength = length < 22 + 0xFFFF ? length : 22 + 0xFFFF;
-    final handle = await zipFile.open();
-    try {
-      await handle.setPosition(length - tailLength);
-      final tail = await handle.read(tailLength);
-      final eocd = _endOfCentralDirectory(tail);
-      final data = ByteData.sublistView(tail);
-      final entryCount = data.getUint16(eocd + 10, Endian.little);
-      final directorySize = data.getUint32(eocd + 12, Endian.little);
-      final directoryOffset = data.getUint32(eocd + 16, Endian.little);
-      if (directoryOffset + directorySize > length) {
-        throw const FormatException('backup has a corrupt zip directory');
-      }
-      if (directorySize > maxDirectoryBytes) {
-        // The entry count is 16-bit, but each entry may pad 64 KiB of
-        // name/extra/comment: without this the declared directory alone
-        // could allocate most of the file cap (round 35 panel).
-        throw FormatException(
-          'backup zip directory is $directorySize bytes '
-          '(limit $maxDirectoryBytes)',
-        );
-      }
-      await handle.setPosition(directoryOffset);
-      final directory = await handle.read(directorySize);
-      _sumDeclaredSizes(
-        directory,
-        entryCount: entryCount,
-        firstEntry: directoryOffset,
-        baseOffset: directoryOffset,
-      );
-    } finally {
-      await handle.close();
-    }
-  }
-
-  /// Index of the end-of-central-directory record, searching the last 64 KiB
-  /// of [bytes] like a zip reader must (the record may carry a comment).
-  ///
-  /// The signature can also occur inside the archive comment, so - exactly
-  /// like the decoder this guard protects (archive's ZipDirectory) - the
-  /// candidate whose comment reaches the end of the file is preferred, and
-  /// the latest candidate is only a fallback for trailing junk. Taking the
-  /// last signature alone let a decoy record in the comment aim the guard at
-  /// small declared sizes while the decoder still read the real directory
-  /// (round 35 panel).
-  static int _endOfCentralDirectory(Uint8List bytes) {
-    final min = bytes.length - 22 - 0xFFFF < 0 ? 0 : bytes.length - 22 - 0xFFFF;
-    final data = ByteData.sublistView(bytes);
-    var fallback = -1;
-    for (var i = bytes.length - 22; i >= min; i--) {
-      if (bytes[i] == 0x50 &&
-          bytes[i + 1] == 0x4B &&
-          bytes[i + 2] == 0x05 &&
-          bytes[i + 3] == 0x06) {
-        if (fallback < 0) fallback = i;
-        final commentLength = data.getUint16(i + 20, Endian.little);
-        if (i + 22 + commentLength == bytes.length) return i;
-      }
-    }
-    if (fallback >= 0) return fallback;
-    throw const FormatException('backup is not a zip archive');
-  }
-
-  /// Walks the central directory and sums each entry's declared uncompressed
-  /// size, enforcing [maxEntryBytes] and [maxUncompressedBytes].
-  ///
-  /// [firstEntry] is the directory offset from the EOCD record, absolute in
-  /// the archive; [bytes] starts at [baseOffset] in that archive.
-  static int _sumDeclaredSizes(
-    Uint8List bytes, {
-    required int entryCount,
-    required int firstEntry,
-    required int baseOffset,
-  }) {
-    final data = ByteData.sublistView(bytes);
-    var offset = firstEntry - baseOffset;
-    var total = 0;
-    for (var entry = 0; entry < entryCount; entry++) {
-      if (offset < 0 ||
-          offset + 46 > bytes.length ||
-          data.getUint32(offset, Endian.little) != 0x02014B50) {
-        throw const FormatException('backup has a corrupt zip directory');
-      }
-      final uncompressed = data.getUint32(offset + 24, Endian.little);
-      if (uncompressed > maxEntryBytes) {
-        throw FormatException(
-          'backup entry expands to $uncompressed bytes '
-          '(limit $maxEntryBytes)',
-        );
-      }
-      total += uncompressed;
-      if (total > maxUncompressedBytes) {
-        throw FormatException(
-          'backup expands to more than $maxUncompressedBytes bytes',
-        );
-      }
-      final nameLen = data.getUint16(offset + 28, Endian.little);
-      final extraLen = data.getUint16(offset + 30, Endian.little);
-      final commentLen = data.getUint16(offset + 32, Endian.little);
-      offset += 46 + nameLen + extraLen + commentLen;
-    }
-    return total;
-  }
 
   /// Card photos that were missing on disk during the LAST [exportAll].
   ///
@@ -440,6 +306,17 @@ class BackupService {
         'Delete some old attempts or papers and try again.',
       );
     }
+    // The importer caps the SUM of every entry's uncompressed size at
+    // [maxBackupBytes], so the photo budget above must also pay for the
+    // data itself - a photo-heavy export could otherwise be written and
+    // then refused on restore (r95 panel).
+    if (imageBytes + jsonBytes.length > maxBackupBytes) {
+      throw StateError(
+        'The saved photos plus the study data exceed '
+        '${maxBackupBytes ~/ (1024 * 1024)} MB; that is more than a backup '
+        'can restore. Remove some photos and try again.',
+      );
+    }
     final tables = payload['tables']! as Map<String, dynamic>;
     for (final entry in tables.entries) {
       final rows = entry.value as List<dynamic>;
@@ -464,7 +341,31 @@ class BackupService {
     // main path, so the write runs on a background isolate too (round 35
     // panel). The database reads stay here: drift is not sendable, and only
     // the finished payload and the image paths cross.
-    await _writeZipOffMain(zipPath, jsonBytes, fileMap);
+    try {
+      await _writeZipOffMain(zipPath, jsonBytes, fileMap);
+    } catch (_) {
+      // A half-written zip must not stay in the export directory looking
+      // like a backup (r95 panel).
+      try {
+        final partial = File(zipPath);
+        if (await partial.exists()) await partial.delete();
+      } catch (_) {
+        // Best effort: the original error is the one worth reporting.
+      }
+      rethrow;
+    }
+    // Last check on the real artifact: the compressed zip is capped by the
+    // importer too (headers, deflate overhead), so what was just written is
+    // measured instead of assumed.
+    final zipLength = await File(zipPath).length();
+    if (zipLength > maxBackupBytes) {
+      await File(zipPath).delete();
+      throw StateError(
+        'The backup file is ${(zipLength / 1024 / 1024).toStringAsFixed(1)} MB; '
+        'the limit is ${maxBackupBytes ~/ (1024 * 1024)} MB. '
+        'Remove some photos and try again.',
+      );
+    }
     return File(zipPath);
   }
 
@@ -517,7 +418,7 @@ class BackupService {
     }
     // Reject a declared oversized expansion from the central directory alone,
     // before any content is materialized.
-    await _guardDeclaredSizes(zipFile);
+    await BackupArchive.guardDeclaredSizes(zipFile);
     final input = InputFileStream(zipFile.path);
     try {
       // Entries decompress on demand from the file; the whole archive is
@@ -774,7 +675,7 @@ class BackupService {
       for (final json in <String?>[attempt.resultsJson, attempt.summaryJson]) {
         if (json == null) continue;
         try {
-          jsonDecode(json);
+          _decodeNestedJson(json);
         } on FormatException {
           throw FormatException(
             'backup attempt ${attempt.id} has unparseable result data',
@@ -811,7 +712,7 @@ class BackupService {
       // left alone - nothing reads it yet, and an old build's vocabulary
       // must not make a backup unrestorable (r94 panel).
       try {
-        final ids = jsonDecode(session.questionIdsJson);
+        final ids = _decodeNestedJson(session.questionIdsJson);
         if (ids is! List || ids.any((id) => id is! String)) {
           throw const FormatException('not a list of strings');
         }
@@ -1183,6 +1084,14 @@ class BackupService {
     if (card.step < 0) {
       throw FormatException('backup card ${card.id} has negative step');
     }
+    // The Vault decodes this later and only catches FormatException: a
+    // deep or non-list value must be refused here, not abort the list.
+    try {
+      final tags = _decodeNestedJson(card.tagsJson);
+      if (tags is! List) throw const FormatException('not a list');
+    } on FormatException {
+      throw FormatException('backup card ${card.id} has invalid tags');
+    }
     if (card.scheduledDays < 0 || card.reps < 0 || card.lapses < 0) {
       throw FormatException(
         'backup card ${card.id} has a negative scheduler counter',
@@ -1258,7 +1167,7 @@ class BackupService {
     if (_isDeviceLocalSetting(setting.key)) return null;
     Object? decoded;
     try {
-      decoded = jsonDecode(setting.valueJson);
+      decoded = _decodeNestedJson(setting.valueJson);
     } on FormatException {
       // The column is JSON by contract (every write is jsonEncode), so a
       // value that cannot parse would crash its consumer later. A corrupt
@@ -1398,6 +1307,19 @@ Future<Uint8List> _encodeDataJsonOffMain(Map<String, dynamic> payload) =>
 Future<({Map<String, dynamic>? json, String? error})> _decodeDataJsonOffMain(
   TransferableTypedData data,
 ) => Isolate.run(() => _decodeDataJson(data.materialize().asUint8List()));
+
+/// Decodes a JSON-bearing STRING column of an untrusted backup.
+///
+/// The outer data.json is depth-guarded before decoding, but a string inside
+/// it can carry arbitrarily nested JSON of its own, and jsonDecode recurses
+/// per level - catching FormatException does not stop a stack overflow
+/// (r95 panel). Every nested decode goes through here.
+Object? _decodeNestedJson(String text) {
+  if (jsonExceedsDepth(text)) {
+    throw const FormatException('nested JSON is too deep');
+  }
+  return jsonDecode(text);
+}
 
 /// Decodes `data.json` text: the decoded object, or the rejection message.
 ({Map<String, dynamic>? json, String? error}) _decodeDataJson(Uint8List raw) {

@@ -21,6 +21,7 @@ import '../../core/syllabus/syllabus_seed.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/study_repository.dart';
 import '../common/feature_metrics.dart';
+import '../common/semantics_text.dart';
 import '../syllabus/syllabus_seed_loader.dart';
 import 'review_screen.dart';
 
@@ -322,9 +323,12 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
   /// the drill is a short burst, so the list is also capped.
   Future<void> _drill(ChapterRevisionRisk risk) async {
     final now = _now();
+    // A chapterless card stores a null syllabus id but is shown under the
+    // empty "Other" chapter, so match null there (r95 panel).
+    final chapterId = risk.chapterId.isEmpty ? null : risk.chapterId;
     final ids = <int>[
       for (final card in _cards)
-        if (card.syllabusItemId == risk.chapterId &&
+        if (card.syllabusItemId == chapterId &&
             card.phase != CardPhase.newCard.name &&
             (card.dueAt == null || !card.dueAt!.isAfter(now)))
           card.id,
@@ -822,7 +826,7 @@ class _DecksCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Memory decks', style: theme.textTheme.titleMedium),
+            Heading('Memory decks', style: theme.textTheme.titleMedium),
             const SizedBox(height: 4),
             Text(
               'Front/back cards that must be memorised. They join the same '
@@ -908,7 +912,9 @@ String revisionCoachLine(ChapterRevisionRisk risk) {
       topCode = entry.key;
     }
   }
-  if (topCode != null && total >= 2 && topCount / total >= 0.5) {
+  // A strict majority: at exactly half the causes tie and "Mostly" would
+  // name one of them arbitrarily (r95 panel).
+  if (topCode != null && total >= 2 && topCount * 2 > total) {
     fragments.add('Mostly ${causeWords[topCode] ?? topCode} here.');
   }
   final driver = risk.topDriver;

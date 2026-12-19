@@ -169,7 +169,10 @@ Future<void> clearCapturedImages({bool? cacheIsAppPrivate}) async {
     // (as the mobile wipe did) destroyed other programs' files. Only our own
     // staged entries go there.
     final name = entity.path.split(Platform.pathSeparator).last;
-    if (!appOwnsCache && !name.startsWith('sc-')) continue;
+    // Only the prefix this app actually stages (backup zips, see
+    // backup_actions_native): a bare `sc-` match could hit another program's
+    // file in the shared temp dir (r95 panel).
+    if (!appOwnsCache && !name.startsWith('sc-backup-')) continue;
     try {
       await entity.delete(recursive: true);
     } catch (_) {

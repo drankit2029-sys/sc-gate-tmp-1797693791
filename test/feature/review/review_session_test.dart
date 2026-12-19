@@ -184,9 +184,30 @@ void main() {
       expect(session.remaining, 1);
 
       // Once its learning step expires it is due again and joins the end.
-      session.sync([_item(1), _item(2)]);
+      // The database re-emits it with a NEW due date: that is what marks it
+      // as a real reschedule rather than a stale snapshot.
+      session.sync([
+        _item(1, dueAt: DateTime.utc(2026, 1, 1, 0, 10)),
+        _item(2),
+      ]);
       expect(session.remaining, 2);
       expect(session.queue.map((item) => item.cardId), [1, 2, 1]);
+    });
+
+    test('a stale snapshot of a graded card never restarts the sitting', () {
+      final session = ReviewSession([_item(1)]);
+      session.grade(Rating.good);
+      expect(session.isFinished, isTrue);
+
+      // The queue emission raced the grade and still carries the OLD due
+      // date: re-serving it would apply a duplicate same-day FSRS update.
+      session.sync([_item(1)]);
+      expect(session.isFinished, isTrue);
+
+      // The real reschedule ("Again") has a new due date and does rejoin.
+      session.sync([_item(1, dueAt: DateTime.utc(2026, 1, 1, 0, 10))]);
+      expect(session.isFinished, isFalse);
+      expect(session.current?.cardId, 1);
     });
 
     test('sync drops a current card that vanished from the snapshot', () {

@@ -15,6 +15,7 @@ import '../../syllabus/syllabus_seed_loader.dart';
 import '../../../core/syllabus/syllabus_seed.dart';
 import '../../../core/lifecycle/draft_lifecycle_flush.dart';
 import '../../common/feature_colors.dart';
+import '../../common/semantics_text.dart';
 
 /// Front/back/cause/tags editor for a new or existing card.
 ///
@@ -361,7 +362,7 @@ class _CardEditorScreenState extends State<CardEditorScreen>
         padding: const EdgeInsets.all(16),
         children: [
           if (_saveError != null) ...[
-            Text(
+            LiveStatus(
               _saveError!,
               key: const ValueKey('editor-save-error'),
               style: TextStyle(color: errorTextOn(Theme.of(context))),

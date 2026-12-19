@@ -247,10 +247,13 @@ class _ReviewScreenState extends State<ReviewScreen>
       for (final row in [..._plannedRows, if (!_planRestricted) ..._queueRows])
         // A planned row refreshed asynchronously can outlive its grade: a
         // second emission would re-merge the just-graded row and apply a
-        // duplicate same-day FSRS update (r93 panel). The queue is the
-        // exception: a card graded Again is due again and must rejoin the
-        // sitting (r94 panel - filtering every graded id broke that).
-        if ((!_session.isGraded(row.id) || queued.contains(row.id)) &&
+        // duplicate same-day FSRS update (r93 panel). A queued row is only
+        // re-admitted when the database really rescheduled it - graded
+        // Again - not when the emission is a stale snapshot from before the
+        // grade was persisted (r94/r95 panels).
+        if ((!_session.isGraded(row.id) ||
+                (queued.contains(row.id) &&
+                    _session.isRescheduled(_toItem(row)))) &&
             seen.add(row.id))
           row,
     ];
@@ -321,7 +324,11 @@ class _ReviewScreenState extends State<ReviewScreen>
     _subscribe();
   }
 
-  /// When the answer was revealed: one timestamp for the preview and the
+  /// How long a revealed answer stays valid for grading. Past it the
+/// previewed intervals are recomputed at tap time.
+const Duration kRevealValidity = Duration(minutes: 5);
+
+/// When the answer was revealed: one timestamp for the preview and the
   /// grade, so a tap that crosses a day boundary cannot commit an interval
   /// the student never saw (r93 panel).
   DateTime? _revealAt;
@@ -355,15 +362,38 @@ class _ReviewScreenState extends State<ReviewScreen>
     });
   }
 
+  /// The card whose answer is on screen, found by id: a queue sync can move
+  /// the cursor between the frame and the tap, and the grade must apply to
+  /// the card the student actually saw (r95 panel).
+  ReviewItem? get _revealedItem {
+    final id = _answerCardId;
+    if (id == null) return _session.current;
+    for (final item in _session.queue) {
+      if (item.cardId == id) return item;
+    }
+    return null;
+  }
+
   Future<void> _grade(Rating rating) async {
-    final item = _session.current;
+    final item = _revealedItem;
     if (item == null || _saving) return;
     setState(() => _saving = true);
     try {
+      // A reveal that survived a suspension is stale: the previewed
+      // intervals were computed long ago, and grading from that instant can
+      // schedule the card in the past (r95 panel). A recent reveal is kept -
+      // one timestamp for preview and grade, so a tap across a day boundary
+      // cannot commit an interval the student never saw (r93 panel).
+      final revealed = _revealAt;
+      final at =
+          revealed == null ||
+              DateTime.now().difference(revealed) > kRevealValidity
+          ? DateTime.now()
+          : revealed;
       final recorded = await widget.reviews.recordReviewUndoable(
         item.cardId,
         rating,
-        _revealAt ?? DateTime.now(),
+        at,
       );
       if (!mounted) return;
       setState(() {
