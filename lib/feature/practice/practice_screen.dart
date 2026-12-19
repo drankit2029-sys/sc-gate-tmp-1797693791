@@ -30,6 +30,7 @@ import '../syllabus/syllabus_seed_loader.dart';
 import '../common/feature_chip.dart';
 import '../common/answer_label.dart';
 import '../common/feature_metrics.dart';
+import '../common/question_diagram.dart';
 import '../common/statement_grid_input.dart';
 import '../common/option_row.dart';
 import '../common/motion.dart';
@@ -961,10 +962,11 @@ class _PracticeScreenState extends State<PracticeScreen> {
                 ),
                 if (question.imageAsset != null) ...[
                   const SizedBox(height: 12),
-                  _Diagram(
+                  QuestionDiagram(
                     asset: question.imageAsset!,
                     caption: question.imageCaption,
                     alt: question.imageAlt,
+                    imageKey: const ValueKey('practice-diagram'),
                   ),
                 ],
                 const SizedBox(height: 16),
@@ -1175,71 +1177,6 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
 /// A bundled diagram with its caption; a missing asset degrades to the
 /// caption instead of a broken-image box.
-class _Diagram extends StatelessWidget {
-  const _Diagram({required this.asset, this.caption, this.alt});
-
-  final String asset;
-  final String? caption;
-  final String? alt;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          label: alt ?? caption ?? 'Diagram',
-          image: true,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: ColoredBox(
-              color: scheme.surfaceContainerHighest,
-              child: Image.asset(
-                asset,
-                key: const ValueKey('practice-diagram'),
-                fit: BoxFit.contain,
-                semanticLabel: alt,
-                errorBuilder: (context, error, stack) => Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.image_not_supported_outlined,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'The diagram could not be shown.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        if (caption != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              caption!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 /// Subject, chapter and difficulty of the current question.
 class _MetaRow extends StatelessWidget {
   const _MetaRow({required this.question, this.chapterTitle});

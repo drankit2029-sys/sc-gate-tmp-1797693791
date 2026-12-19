@@ -26,6 +26,7 @@ import '../../data/repositories/question_repository.dart';
 import '../../data/repositories/study_repository.dart';
 import '../common/answer_label.dart';
 import '../common/feature_colors.dart';
+import '../common/question_diagram.dart';
 import '../common/feature_metrics.dart';
 import '../common/motion.dart';
 import '../common/omr_timer.dart';
@@ -967,31 +968,12 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
                 ),
                 const SizedBox(height: 16),
                 if (question.imageAsset != null) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    // Alt text and caption, like Practice: a diagram that is
-                    // only pixels is invisible to a screen reader (r93 panel).
-                    child: Semantics(
-                      image: true,
-                      label: question.imageAlt ?? 'Diagram',
-                      child: Image.asset(
-                        question.imageAsset!,
-                        key: const ValueKey('quick-test-diagram'),
-                        fit: BoxFit.contain,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
-                    ),
+                  QuestionDiagram(
+                    asset: question.imageAsset!,
+                    caption: question.imageCaption,
+                    alt: question.imageAlt,
+                    imageKey: const ValueKey('quick-test-diagram'),
                   ),
-                  if (question.imageCaption != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        question.imageCaption!,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
                   const SizedBox(height: 12),
                 ],
                 if (question.answer is OptionAnswer)

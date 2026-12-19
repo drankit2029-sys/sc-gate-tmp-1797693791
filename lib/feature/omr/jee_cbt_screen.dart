@@ -30,6 +30,7 @@ import '../../data/repositories/study_repository.dart';
 import '../common/attempt_nav_bar.dart';
 import '../common/attempt_option_tile.dart';
 import '../common/feature_metrics.dart';
+import '../common/question_diagram.dart';
 import '../common/motion.dart';
 import '../common/omr_timer.dart';
 import '../syllabus/chapter_titles.dart';
@@ -670,30 +671,13 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
             ),
             if (question.imageAsset != null) ...[
               const SizedBox(height: FeatureMetrics.controlGap),
-              Semantics(
-                label: question.imageAlt ?? question.imageCaption ?? 'Diagram',
-                image: true,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(FeatureMetrics.omrRadius),
-                  child: Image.asset(
-                    question.imageAsset!,
-                    key: const ValueKey('jee-diagram'),
-                    fit: BoxFit.contain,
-                    semanticLabel: question.imageAlt,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  ),
-                ),
+              QuestionDiagram(
+                asset: question.imageAsset!,
+                caption: question.imageCaption,
+                alt: question.imageAlt,
+                imageKey: const ValueKey('jee-diagram'),
+                radius: FeatureMetrics.omrRadius,
               ),
-              if (question.imageCaption != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    question.imageCaption!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
             ],
             const SizedBox(height: FeatureMetrics.pageGap),
             if (numeric)

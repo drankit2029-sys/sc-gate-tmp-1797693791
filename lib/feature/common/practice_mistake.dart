@@ -8,6 +8,7 @@ library;
 
 import '../../core/question/question.dart';
 import '../../data/repositories/study_repository.dart';
+import 'answer_label.dart';
 
 Future<void> filePracticeMistake(
   CardRepository cards,
@@ -18,14 +19,11 @@ Future<void> filePracticeMistake(
   final options = question.options.isEmpty
       ? ''
       : '\n\n${[for (final option in question.options) '${option.key}. ${option.text}'].join('\n')}';
-  final answer = question.answer;
-  final key = switch (answer) {
-    OptionAnswer() => answer.keys.join(', '),
-    NumericAnswer() => '${answer.value}',
-    _ => null,
-  };
+  // The shared formatter: a partial switch here dropped the key of every
+  // matrix, ordering, statement-grid and text answer (r95 panel).
+  final key = answerLabel(question, question.answer);
   final back = [
-    if (key != null) 'Answer: $key',
+    'Answer: $key',
     if (question.explanation != null && question.explanation!.isNotEmpty)
       question.explanation!,
     ...question.solutionSteps,

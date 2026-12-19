@@ -1324000,10 +1324000,10 @@
         "steps": [
           "N = 12.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 12.",
+      "explanation": "Only A, D hold for N = 12.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1324112,10 +1324112,10 @@
         "steps": [
           "N = 18.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 18.",
+      "explanation": "Only B, C hold for N = 18.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1324224,10 +1324224,10 @@
         "steps": [
           "N = 30.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 30.",
+      "explanation": "Only A, D hold for N = 30.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1324281,10 +1324281,10 @@
         "steps": [
           "N = 36.",
           "Check each: even? yes; divisible by 3? yes; perfect square? yes; > 500? no.",
-          "Correct statements: A, B, C."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, C hold for N = 36.",
+      "explanation": "Only A, C, D hold for N = 36.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1324337,10 +1324337,10 @@
         "steps": [
           "N = 42.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 42.",
+      "explanation": "Only B, C hold for N = 42.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1324449,10 +1324449,10 @@
         "steps": [
           "N = 54.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 54.",
+      "explanation": "Only A, D hold for N = 54.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1324505,10 +1324505,10 @@
         "steps": [
           "N = 60.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 60.",
+      "explanation": "Only A, D hold for N = 60.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1324617,10 +1324617,10 @@
         "steps": [
           "N = 66.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 66.",
+      "explanation": "Only B, C hold for N = 66.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1324729,10 +1324729,10 @@
         "steps": [
           "N = 78.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 78.",
+      "explanation": "Only A, D hold for N = 78.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1324785,10 +1324785,10 @@
         "steps": [
           "N = 81.",
           "Check each: even? no; divisible by 3? yes; perfect square? yes; > 500? no.",
-          "Correct statements: B, C."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only B, C hold for N = 81.",
+      "explanation": "Only A, D hold for N = 81.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1324841,10 +1324841,10 @@
         "steps": [
           "N = 84.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 84.",
+      "explanation": "Only B, C hold for N = 84.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1324953,10 +1324953,10 @@
         "steps": [
           "N = 96.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 96.",
+      "explanation": "Only A, D hold for N = 96.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1325065,10 +1325065,10 @@
         "steps": [
           "N = 102.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 102.",
+      "explanation": "Only C, D hold for N = 102.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1325121,10 +1325121,10 @@
         "steps": [
           "N = 108.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 108.",
+      "explanation": "Only B, C hold for N = 108.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1325233,10 +1325233,10 @@
         "steps": [
           "N = 120.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 120.",
+      "explanation": "Only A, D hold for N = 120.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1325289,10 +1325289,10 @@
         "steps": [
           "N = 126.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 126.",
+      "explanation": "Only C, D hold for N = 126.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1325345,10 +1325345,10 @@
         "steps": [
           "N = 132.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 132.",
+      "explanation": "Only B, C hold for N = 132.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1325458,10 +1325458,10 @@
         "steps": [
           "N = 144.",
           "Check each: even? yes; divisible by 3? yes; perfect square? yes; > 500? no.",
-          "Correct statements: A, B, C."
+          "Correct statements: A, B, D."
         ]
       },
-      "explanation": "Only A, B, C hold for N = 144.",
+      "explanation": "Only A, B, D hold for N = 144.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1325514,10 +1325514,10 @@
         "steps": [
           "N = 150.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 150.",
+      "explanation": "Only C, D hold for N = 150.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1325570,10 +1325570,10 @@
         "steps": [
           "N = 156.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 156.",
+      "explanation": "Only B, C hold for N = 156.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1325626,10 +1325626,10 @@
         "steps": [
           "N = 162.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 162.",
+      "explanation": "Only B, C hold for N = 162.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1325738,10 +1325738,10 @@
         "steps": [
           "N = 174.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 174.",
+      "explanation": "Only A, D hold for N = 174.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1325794,10 +1325794,10 @@
         "steps": [
           "N = 180.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 180.",
+      "explanation": "Only C, D hold for N = 180.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1325850,10 +1325850,10 @@
         "steps": [
           "N = 186.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 186.",
+      "explanation": "Only B, C hold for N = 186.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1325962,10 +1325962,10 @@
         "steps": [
           "N = 196.",
           "Check each: even? yes; divisible by 3? no; perfect square? yes; > 500? no.",
-          "Correct statements: A, C."
+          "Correct statements: B, D."
         ]
       },
-      "explanation": "Only A, C hold for N = 196.",
+      "explanation": "Only B, D hold for N = 196.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1326018,10 +1326018,10 @@
         "steps": [
           "N = 198.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 198.",
+      "explanation": "Only C, D hold for N = 198.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1326074,10 +1326074,10 @@
         "steps": [
           "N = 204.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 204.",
+      "explanation": "Only B, C hold for N = 204.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1326242,10 +1326242,10 @@
         "steps": [
           "N = 222.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 222.",
+      "explanation": "Only A, D hold for N = 222.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1326298,10 +1326298,10 @@
         "steps": [
           "N = 225.",
           "Check each: even? no; divisible by 3? yes; perfect square? yes; > 500? no.",
-          "Correct statements: B, C."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only B, C hold for N = 225.",
+      "explanation": "Only A, D hold for N = 225.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1326354,10 +1326354,10 @@
         "steps": [
           "N = 228.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 228.",
+      "explanation": "Only B, C hold for N = 228.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1326466,10 +1326466,10 @@
         "steps": [
           "N = 240.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 240.",
+      "explanation": "Only A, D hold for N = 240.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1326522,10 +1326522,10 @@
         "steps": [
           "N = 246.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 246.",
+      "explanation": "Only C, D hold for N = 246.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1326578,10 +1326578,10 @@
         "steps": [
           "N = 252.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 252.",
+      "explanation": "Only B, C hold for N = 252.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1326690,10 +1326690,10 @@
         "steps": [
           "N = 258.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 258.",
+      "explanation": "Only A, D hold for N = 258.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1326746,10 +1326746,10 @@
         "steps": [
           "N = 264.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 264.",
+      "explanation": "Only A, D hold for N = 264.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1326802,10 +1326802,10 @@
         "steps": [
           "N = 270.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 270.",
+      "explanation": "Only C, D hold for N = 270.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1326858,10 +1326858,10 @@
         "steps": [
           "N = 276.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 276.",
+      "explanation": "Only B, C hold for N = 276.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1326970,10 +1326970,10 @@
         "steps": [
           "N = 288.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 288.",
+      "explanation": "Only A, D hold for N = 288.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1327026,10 +1327026,10 @@
         "steps": [
           "N = 294.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 294.",
+      "explanation": "Only C, D hold for N = 294.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1327082,10 +1327082,10 @@
         "steps": [
           "N = 300.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 300.",
+      "explanation": "Only B, C hold for N = 300.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1327194,10 +1327194,10 @@
         "steps": [
           "N = 312.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 312.",
+      "explanation": "Only A, D hold for N = 312.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1327250,10 +1327250,10 @@
         "steps": [
           "N = 318.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 318.",
+      "explanation": "Only C, D hold for N = 318.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1327307,10 +1327307,10 @@
         "steps": [
           "N = 324.",
           "Check each: even? yes; divisible by 3? yes; perfect square? yes; > 500? no.",
-          "Correct statements: A, B, C."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, C hold for N = 324.",
+      "explanation": "Only A, C, D hold for N = 324.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1327363,10 +1327363,10 @@
         "steps": [
           "N = 330.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 330.",
+      "explanation": "Only B, C hold for N = 330.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1327475,10 +1327475,10 @@
         "steps": [
           "N = 342.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 342.",
+      "explanation": "Only A, D hold for N = 342.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1327531,10 +1327531,10 @@
         "steps": [
           "N = 348.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 348.",
+      "explanation": "Only C, D hold for N = 348.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1327587,10 +1327587,10 @@
         "steps": [
           "N = 354.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 354.",
+      "explanation": "Only B, C hold for N = 354.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1327699,10 +1327699,10 @@
         "steps": [
           "N = 366.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 366.",
+      "explanation": "Only A, D hold for N = 366.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1327755,10 +1327755,10 @@
         "steps": [
           "N = 372.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 372.",
+      "explanation": "Only C, D hold for N = 372.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1327811,10 +1327811,10 @@
         "steps": [
           "N = 378.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 378.",
+      "explanation": "Only B, C hold for N = 378.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1327867,10 +1327867,10 @@
         "steps": [
           "N = 384.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 384.",
+      "explanation": "Only B, C hold for N = 384.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1327979,10 +1327979,10 @@
         "steps": [
           "N = 396.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 396.",
+      "explanation": "Only A, D hold for N = 396.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1328091,10 +1328091,10 @@
         "steps": [
           "N = 402.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 402.",
+      "explanation": "Only B, C hold for N = 402.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1328203,10 +1328203,10 @@
         "steps": [
           "N = 414.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 414.",
+      "explanation": "Only A, D hold for N = 414.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1328259,10 +1328259,10 @@
         "steps": [
           "N = 420.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 420.",
+      "explanation": "Only C, D hold for N = 420.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1328315,10 +1328315,10 @@
         "steps": [
           "N = 426.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 426.",
+      "explanation": "Only B, C hold for N = 426.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1328483,10 +1328483,10 @@
         "steps": [
           "N = 441.",
           "Check each: even? no; divisible by 3? yes; perfect square? yes; > 500? no.",
-          "Correct statements: B, C."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only B, C hold for N = 441.",
+      "explanation": "Only A, B hold for N = 441.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1328539,10 +1328539,10 @@
         "steps": [
           "N = 444.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 444.",
+      "explanation": "Only C, D hold for N = 444.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1328595,10 +1328595,10 @@
         "steps": [
           "N = 450.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 450.",
+      "explanation": "Only B, C hold for N = 450.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1328707,10 +1328707,10 @@
         "steps": [
           "N = 462.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 462.",
+      "explanation": "Only A, D hold for N = 462.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1328763,10 +1328763,10 @@
         "steps": [
           "N = 468.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 468.",
+      "explanation": "Only C, D hold for N = 468.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1328819,10 +1328819,10 @@
         "steps": [
           "N = 474.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 474.",
+      "explanation": "Only B, C hold for N = 474.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1328931,10 +1328931,10 @@
         "steps": [
           "N = 484.",
           "Check each: even? yes; divisible by 3? no; perfect square? yes; > 500? no.",
-          "Correct statements: A, C."
+          "Correct statements: B, D."
         ]
       },
-      "explanation": "Only A, C hold for N = 484.",
+      "explanation": "Only B, D hold for N = 484.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1328987,10 +1328987,10 @@
         "steps": [
           "N = 486.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: A, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 486.",
+      "explanation": "Only A, D hold for N = 486.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1329043,10 +1329043,10 @@
         "steps": [
           "N = 492.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, B hold for N = 492.",
+      "explanation": "Only C, D hold for N = 492.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1329099,10 +1329099,10 @@
         "steps": [
           "N = 498.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, B hold for N = 498.",
+      "explanation": "Only B, C hold for N = 498.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1329211,10 +1329211,10 @@
         "steps": [
           "N = 502.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 502.",
+      "explanation": "Only C, D hold for N = 502.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1329268,10 +1329268,10 @@
         "steps": [
           "N = 504.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 504.",
+      "explanation": "Only B, C, D hold for N = 504.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1329324,10 +1329324,10 @@
         "steps": [
           "N = 506.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 506.",
+      "explanation": "Only A, B hold for N = 506.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1329436,10 +1329436,10 @@
         "steps": [
           "N = 508.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 508.",
+      "explanation": "Only C, D hold for N = 508.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1329493,10 +1329493,10 @@
         "steps": [
           "N = 510.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 510.",
+      "explanation": "Only B, C, D hold for N = 510.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1329549,10 +1329549,10 @@
         "steps": [
           "N = 512.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 512.",
+      "explanation": "Only C, D hold for N = 512.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1329661,10 +1329661,10 @@
         "steps": [
           "N = 514.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 514.",
+      "explanation": "Only A, B hold for N = 514.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1329774,10 +1329774,10 @@
         "steps": [
           "N = 518.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 518.",
+      "explanation": "Only C, D hold for N = 518.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1329886,10 +1329886,10 @@
         "steps": [
           "N = 520.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 520.",
+      "explanation": "Only A, B hold for N = 520.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1329999,10 +1329999,10 @@
         "steps": [
           "N = 524.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 524.",
+      "explanation": "Only C, D hold for N = 524.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1330111,10 +1330111,10 @@
         "steps": [
           "N = 526.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 526.",
+      "explanation": "Only B, C hold for N = 526.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1330168,10 +1330168,10 @@
         "steps": [
           "N = 528.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 528.",
+      "explanation": "Only A, B, C hold for N = 528.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1330280,10 +1330280,10 @@
         "steps": [
           "N = 530.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 530.",
+      "explanation": "Only C, D hold for N = 530.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1330392,10 +1330392,10 @@
         "steps": [
           "N = 532.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 532.",
+      "explanation": "Only A, B hold for N = 532.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1330505,10 +1330505,10 @@
         "steps": [
           "N = 536.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 536.",
+      "explanation": "Only C, D hold for N = 536.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1330617,10 +1330617,10 @@
         "steps": [
           "N = 538.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 538.",
+      "explanation": "Only A, B hold for N = 538.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1330674,10 +1330674,10 @@
         "steps": [
           "N = 540.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 540.",
+      "explanation": "Only A, B, C hold for N = 540.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1330786,10 +1330786,10 @@
         "steps": [
           "N = 543.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 543.",
+      "explanation": "Only A, C hold for N = 543.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1330842,10 +1330842,10 @@
         "steps": [
           "N = 544.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 544.",
+      "explanation": "Only B, C hold for N = 544.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1330899,10 +1330899,10 @@
         "steps": [
           "N = 546.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 546.",
+      "explanation": "Only A, B, C hold for N = 546.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1331011,10 +1331011,10 @@
         "steps": [
           "N = 549.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 549.",
+      "explanation": "Only A, C hold for N = 549.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1331067,10 +1331067,10 @@
         "steps": [
           "N = 550.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 550.",
+      "explanation": "Only B, C hold for N = 550.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1331124,10 +1331124,10 @@
         "steps": [
           "N = 552.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 552.",
+      "explanation": "Only A, B, C hold for N = 552.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1331292,10 +1331292,10 @@
         "steps": [
           "N = 556.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 556.",
+      "explanation": "Only C, D hold for N = 556.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1331349,10 +1331349,10 @@
         "steps": [
           "N = 558.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 558.",
+      "explanation": "Only B, C, D hold for N = 558.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1331405,10 +1331405,10 @@
         "steps": [
           "N = 560.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 560.",
+      "explanation": "Only A, B hold for N = 560.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1331517,10 +1331517,10 @@
         "steps": [
           "N = 562.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 562.",
+      "explanation": "Only C, D hold for N = 562.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1331574,10 +1331574,10 @@
         "steps": [
           "N = 564.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 564.",
+      "explanation": "Only B, C, D hold for N = 564.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1331630,10 +1331630,10 @@
         "steps": [
           "N = 566.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 566.",
+      "explanation": "Only A, B hold for N = 566.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1331742,10 +1331742,10 @@
         "steps": [
           "N = 568.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 568.",
+      "explanation": "Only C, D hold for N = 568.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1331799,10 +1331799,10 @@
         "steps": [
           "N = 570.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 570.",
+      "explanation": "Only A, C, D hold for N = 570.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1331855,10 +1331855,10 @@
         "steps": [
           "N = 572.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 572.",
+      "explanation": "Only B, C hold for N = 572.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1331911,10 +1331911,10 @@
         "steps": [
           "N = 573.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 573.",
+      "explanation": "Only A, C hold for N = 573.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1332023,10 +1332023,10 @@
         "steps": [
           "N = 578.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 578.",
+      "explanation": "Only C, D hold for N = 578.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1332135,10 +1332135,10 @@
         "steps": [
           "N = 580.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 580.",
+      "explanation": "Only A, B hold for N = 580.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1332248,10 +1332248,10 @@
         "steps": [
           "N = 584.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 584.",
+      "explanation": "Only C, D hold for N = 584.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1332360,10 +1332360,10 @@
         "steps": [
           "N = 586.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 586.",
+      "explanation": "Only B, C hold for N = 586.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1332417,10 +1332417,10 @@
         "steps": [
           "N = 588.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 588.",
+      "explanation": "Only A, B, C hold for N = 588.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1332529,10 +1332529,10 @@
         "steps": [
           "N = 591.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 591.",
+      "explanation": "Only A, C hold for N = 591.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1332585,10 +1332585,10 @@
         "steps": [
           "N = 592.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 592.",
+      "explanation": "Only B, C hold for N = 592.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1332642,10 +1332642,10 @@
         "steps": [
           "N = 594.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 594.",
+      "explanation": "Only A, B, C hold for N = 594.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1332754,10 +1332754,10 @@
         "steps": [
           "N = 597.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 597.",
+      "explanation": "Only A, C hold for N = 597.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1332810,10 +1332810,10 @@
         "steps": [
           "N = 598.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 598.",
+      "explanation": "Only B, C hold for N = 598.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1332867,10 +1332867,10 @@
         "steps": [
           "N = 600.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 600.",
+      "explanation": "Only A, B, C hold for N = 600.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1332923,10 +1332923,10 @@
         "steps": [
           "N = 602.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 602.",
+      "explanation": "Only A, B hold for N = 602.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1333035,10 +1333035,10 @@
         "steps": [
           "N = 604.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 604.",
+      "explanation": "Only C, D hold for N = 604.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1333092,10 +1333092,10 @@
         "steps": [
           "N = 606.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 606.",
+      "explanation": "Only B, C, D hold for N = 606.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1333148,10 +1333148,10 @@
         "steps": [
           "N = 608.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 608.",
+      "explanation": "Only A, B hold for N = 608.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1333260,10 +1333260,10 @@
         "steps": [
           "N = 610.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 610.",
+      "explanation": "Only C, D hold for N = 610.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1333317,10 +1333317,10 @@
         "steps": [
           "N = 612.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 612.",
+      "explanation": "Only B, C, D hold for N = 612.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1333373,10 +1333373,10 @@
         "steps": [
           "N = 614.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 614.",
+      "explanation": "Only A, B hold for N = 614.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1333542,10 +1333542,10 @@
         "steps": [
           "N = 618.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 618.",
+      "explanation": "Only A, C, D hold for N = 618.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1333598,10 +1333598,10 @@
         "steps": [
           "N = 620.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 620.",
+      "explanation": "Only B, C hold for N = 620.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1333654,10 +1333654,10 @@
         "steps": [
           "N = 621.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 621.",
+      "explanation": "Only A, C hold for N = 621.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1333767,10 +1333767,10 @@
         "steps": [
           "N = 624.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 624.",
+      "explanation": "Only A, C, D hold for N = 624.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1333823,10 +1333823,10 @@
         "steps": [
           "N = 625.",
           "Check each: even? no; divisible by 3? no; perfect square? yes; > 500? yes.",
-          "Correct statements: C, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only C, D hold for N = 625.",
+      "explanation": "Only A, B hold for N = 625.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1333879,10 +1333879,10 @@
         "steps": [
           "N = 626.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 626.",
+      "explanation": "Only A, B hold for N = 626.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1333991,10 +1333991,10 @@
         "steps": [
           "N = 628.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 628.",
+      "explanation": "Only C, D hold for N = 628.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1334048,10 +1334048,10 @@
         "steps": [
           "N = 630.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 630.",
+      "explanation": "Only A, C, D hold for N = 630.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1334104,10 +1334104,10 @@
         "steps": [
           "N = 632.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 632.",
+      "explanation": "Only B, C hold for N = 632.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1334160,10 +1334160,10 @@
         "steps": [
           "N = 633.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 633.",
+      "explanation": "Only A, C hold for N = 633.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1334273,10 +1334273,10 @@
         "steps": [
           "N = 636.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 636.",
+      "explanation": "Only A, C, D hold for N = 636.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1334329,10 +1334329,10 @@
         "steps": [
           "N = 638.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 638.",
+      "explanation": "Only B, C hold for N = 638.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1334385,10 +1334385,10 @@
         "steps": [
           "N = 639.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 639.",
+      "explanation": "Only A, C hold for N = 639.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1334498,10 +1334498,10 @@
         "steps": [
           "N = 642.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 642.",
+      "explanation": "Only A, C, D hold for N = 642.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1334554,10 +1334554,10 @@
         "steps": [
           "N = 644.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 644.",
+      "explanation": "Only B, C hold for N = 644.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1334666,10 +1334666,10 @@
         "steps": [
           "N = 646.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 646.",
+      "explanation": "Only A, B hold for N = 646.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1334779,10 +1334779,10 @@
         "steps": [
           "N = 650.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 650.",
+      "explanation": "Only C, D hold for N = 650.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1334891,10 +1334891,10 @@
         "steps": [
           "N = 652.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 652.",
+      "explanation": "Only A, B hold for N = 652.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1335004,10 +1335004,10 @@
         "steps": [
           "N = 656.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 656.",
+      "explanation": "Only C, D hold for N = 656.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1335116,10 +1335116,10 @@
         "steps": [
           "N = 658.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 658.",
+      "explanation": "Only A, B hold for N = 658.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1335173,10 +1335173,10 @@
         "steps": [
           "N = 660.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 660.",
+      "explanation": "Only B, C, D hold for N = 660.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1335229,10 +1335229,10 @@
         "steps": [
           "N = 662.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 662.",
+      "explanation": "Only A, B hold for N = 662.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1335341,10 +1335341,10 @@
         "steps": [
           "N = 664.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 664.",
+      "explanation": "Only C, D hold for N = 664.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1335398,10 +1335398,10 @@
         "steps": [
           "N = 666.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 666.",
+      "explanation": "Only B, C, D hold for N = 666.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1335454,10 +1335454,10 @@
         "steps": [
           "N = 668.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 668.",
+      "explanation": "Only A, B hold for N = 668.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1335566,10 +1335566,10 @@
         "steps": [
           "N = 670.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 670.",
+      "explanation": "Only C, D hold for N = 670.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1335623,10 +1335623,10 @@
         "steps": [
           "N = 672.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 672.",
+      "explanation": "Only B, C, D hold for N = 672.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1335679,10 +1335679,10 @@
         "steps": [
           "N = 674.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 674.",
+      "explanation": "Only A, B hold for N = 674.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1335735,10 +1335735,10 @@
         "steps": [
           "N = 675.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 675.",
+      "explanation": "Only A, C hold for N = 675.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1335849,10 +1335849,10 @@
         "steps": [
           "N = 678.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 678.",
+      "explanation": "Only A, C, D hold for N = 678.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1335905,10 +1335905,10 @@
         "steps": [
           "N = 680.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 680.",
+      "explanation": "Only B, C hold for N = 680.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1335961,10 +1335961,10 @@
         "steps": [
           "N = 681.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 681.",
+      "explanation": "Only A, C hold for N = 681.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1336074,10 +1336074,10 @@
         "steps": [
           "N = 684.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 684.",
+      "explanation": "Only A, C, D hold for N = 684.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1336130,10 +1336130,10 @@
         "steps": [
           "N = 686.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 686.",
+      "explanation": "Only B, C hold for N = 686.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1336186,10 +1336186,10 @@
         "steps": [
           "N = 687.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 687.",
+      "explanation": "Only A, C hold for N = 687.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1336355,10 +1336355,10 @@
         "steps": [
           "N = 692.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 692.",
+      "explanation": "Only C, D hold for N = 692.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1336467,10 +1336467,10 @@
         "steps": [
           "N = 694.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 694.",
+      "explanation": "Only A, B hold for N = 694.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1336580,10 +1336580,10 @@
         "steps": [
           "N = 698.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 698.",
+      "explanation": "Only C, D hold for N = 698.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1336692,10 +1336692,10 @@
         "steps": [
           "N = 700.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 700.",
+      "explanation": "Only A, B hold for N = 700.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1336805,10 +1336805,10 @@
         "steps": [
           "N = 704.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 704.",
+      "explanation": "Only C, D hold for N = 704.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1336861,10 +1336861,10 @@
         "steps": [
           "N = 705.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 705.",
+      "explanation": "Only A, C hold for N = 705.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1336917,10 +1336917,10 @@
         "steps": [
           "N = 706.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 706.",
+      "explanation": "Only B, C hold for N = 706.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1336974,10 +1336974,10 @@
         "steps": [
           "N = 708.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 708.",
+      "explanation": "Only A, B, C hold for N = 708.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1337086,10 +1337086,10 @@
         "steps": [
           "N = 711.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 711.",
+      "explanation": "Only A, C hold for N = 711.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1337142,10 +1337142,10 @@
         "steps": [
           "N = 712.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 712.",
+      "explanation": "Only B, C hold for N = 712.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1337199,10 +1337199,10 @@
         "steps": [
           "N = 714.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 714.",
+      "explanation": "Only A, B, C hold for N = 714.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1337311,10 +1337311,10 @@
         "steps": [
           "N = 717.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 717.",
+      "explanation": "Only A, C hold for N = 717.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1337367,10 +1337367,10 @@
         "steps": [
           "N = 718.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 718.",
+      "explanation": "Only B, C hold for N = 718.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1337424,10 +1337424,10 @@
         "steps": [
           "N = 720.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 720.",
+      "explanation": "Only B, C, D hold for N = 720.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1337480,10 +1337480,10 @@
         "steps": [
           "N = 722.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 722.",
+      "explanation": "Only A, B hold for N = 722.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1337592,10 +1337592,10 @@
         "steps": [
           "N = 724.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 724.",
+      "explanation": "Only C, D hold for N = 724.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1337649,10 +1337649,10 @@
         "steps": [
           "N = 726.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 726.",
+      "explanation": "Only B, C, D hold for N = 726.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1337705,10 +1337705,10 @@
         "steps": [
           "N = 728.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 728.",
+      "explanation": "Only A, B hold for N = 728.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1337818,10 +1337818,10 @@
         "steps": [
           "N = 730.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 730.",
+      "explanation": "Only C, D hold for N = 730.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1337875,10 +1337875,10 @@
         "steps": [
           "N = 732.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 732.",
+      "explanation": "Only B, C, D hold for N = 732.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1337931,10 +1337931,10 @@
         "steps": [
           "N = 734.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 734.",
+      "explanation": "Only A, B hold for N = 734.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1337987,10 +1337987,10 @@
         "steps": [
           "N = 735.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 735.",
+      "explanation": "Only A, C hold for N = 735.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1338100,10 +1338100,10 @@
         "steps": [
           "N = 738.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 738.",
+      "explanation": "Only A, C, D hold for N = 738.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1338156,10 +1338156,10 @@
         "steps": [
           "N = 740.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 740.",
+      "explanation": "Only B, C hold for N = 740.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1338212,10 +1338212,10 @@
         "steps": [
           "N = 741.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 741.",
+      "explanation": "Only A, C hold for N = 741.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1338325,10 +1338325,10 @@
         "steps": [
           "N = 744.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 744.",
+      "explanation": "Only A, C, D hold for N = 744.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1338381,10 +1338381,10 @@
         "steps": [
           "N = 746.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 746.",
+      "explanation": "Only B, C hold for N = 746.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1338437,10 +1338437,10 @@
         "steps": [
           "N = 747.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 747.",
+      "explanation": "Only A, C hold for N = 747.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1338606,10 +1338606,10 @@
         "steps": [
           "N = 752.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 752.",
+      "explanation": "Only C, D hold for N = 752.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1338718,10 +1338718,10 @@
         "steps": [
           "N = 754.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 754.",
+      "explanation": "Only A, B hold for N = 754.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1338831,10 +1338831,10 @@
         "steps": [
           "N = 758.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 758.",
+      "explanation": "Only C, D hold for N = 758.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1338943,10 +1338943,10 @@
         "steps": [
           "N = 760.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 760.",
+      "explanation": "Only A, B hold for N = 760.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1339056,10 +1339056,10 @@
         "steps": [
           "N = 764.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 764.",
+      "explanation": "Only C, D hold for N = 764.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1339112,10 +1339112,10 @@
         "steps": [
           "N = 765.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 765.",
+      "explanation": "Only A, C hold for N = 765.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1339168,10 +1339168,10 @@
         "steps": [
           "N = 766.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 766.",
+      "explanation": "Only B, C hold for N = 766.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1339225,10 +1339225,10 @@
         "steps": [
           "N = 768.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 768.",
+      "explanation": "Only A, B, C hold for N = 768.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1339337,10 +1339337,10 @@
         "steps": [
           "N = 771.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 771.",
+      "explanation": "Only A, C hold for N = 771.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1339393,10 +1339393,10 @@
         "steps": [
           "N = 772.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 772.",
+      "explanation": "Only B, C hold for N = 772.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1339450,10 +1339450,10 @@
         "steps": [
           "N = 774.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 774.",
+      "explanation": "Only A, B, C hold for N = 774.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1339562,10 +1339562,10 @@
         "steps": [
           "N = 777.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 777.",
+      "explanation": "Only A, C hold for N = 777.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1339618,10 +1339618,10 @@
         "steps": [
           "N = 778.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 778.",
+      "explanation": "Only B, C hold for N = 778.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1339675,10 +1339675,10 @@
         "steps": [
           "N = 780.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 780.",
+      "explanation": "Only B, C, D hold for N = 780.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1339731,10 +1339731,10 @@
         "steps": [
           "N = 782.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 782.",
+      "explanation": "Only A, B hold for N = 782.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1339844,10 +1339844,10 @@
         "steps": [
           "N = 784.",
           "Check each: even? yes; divisible by 3? no; perfect square? yes; > 500? yes.",
-          "Correct statements: A, C, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, C, D hold for N = 784.",
+      "explanation": "Only B, C, D hold for N = 784.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1339901,10 +1339901,10 @@
         "steps": [
           "N = 786.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 786.",
+      "explanation": "Only B, C, D hold for N = 786.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1339957,10 +1339957,10 @@
         "steps": [
           "N = 788.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 788.",
+      "explanation": "Only A, B hold for N = 788.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1340069,10 +1340069,10 @@
         "steps": [
           "N = 790.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 790.",
+      "explanation": "Only C, D hold for N = 790.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1340126,10 +1340126,10 @@
         "steps": [
           "N = 792.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 792.",
+      "explanation": "Only B, C, D hold for N = 792.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1340182,10 +1340182,10 @@
         "steps": [
           "N = 794.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 794.",
+      "explanation": "Only A, B hold for N = 794.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1340238,10 +1340238,10 @@
         "steps": [
           "N = 795.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 795.",
+      "explanation": "Only A, C hold for N = 795.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1340351,10 +1340351,10 @@
         "steps": [
           "N = 798.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 798.",
+      "explanation": "Only A, C, D hold for N = 798.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1340407,10 +1340407,10 @@
         "steps": [
           "N = 800.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 800.",
+      "explanation": "Only B, C hold for N = 800.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1340463,10 +1340463,10 @@
         "steps": [
           "N = 801.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 801.",
+      "explanation": "Only A, C hold for N = 801.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1340576,10 +1340576,10 @@
         "steps": [
           "N = 804.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 804.",
+      "explanation": "Only A, C, D hold for N = 804.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1340632,10 +1340632,10 @@
         "steps": [
           "N = 806.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 806.",
+      "explanation": "Only B, C hold for N = 806.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1340688,10 +1340688,10 @@
         "steps": [
           "N = 807.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 807.",
+      "explanation": "Only A, C hold for N = 807.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1340801,10 +1340801,10 @@
         "steps": [
           "N = 810.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 810.",
+      "explanation": "Only A, B, C hold for N = 810.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1340913,10 +1340913,10 @@
         "steps": [
           "N = 813.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 813.",
+      "explanation": "Only A, C hold for N = 813.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1340969,10 +1340969,10 @@
         "steps": [
           "N = 814.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 814.",
+      "explanation": "Only B, C hold for N = 814.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1341026,10 +1341026,10 @@
         "steps": [
           "N = 816.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 816.",
+      "explanation": "Only A, B, C hold for N = 816.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1341138,10 +1341138,10 @@
         "steps": [
           "N = 819.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 819.",
+      "explanation": "Only A, C hold for N = 819.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1341194,10 +1341194,10 @@
         "steps": [
           "N = 820.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 820.",
+      "explanation": "Only B, C hold for N = 820.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1341251,10 +1341251,10 @@
         "steps": [
           "N = 822.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 822.",
+      "explanation": "Only A, B, C hold for N = 822.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1341419,10 +1341419,10 @@
         "steps": [
           "N = 826.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 826.",
+      "explanation": "Only C, D hold for N = 826.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1341476,10 +1341476,10 @@
         "steps": [
           "N = 828.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 828.",
+      "explanation": "Only B, C, D hold for N = 828.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1341532,10 +1341532,10 @@
         "steps": [
           "N = 830.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 830.",
+      "explanation": "Only A, B hold for N = 830.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1341644,10 +1341644,10 @@
         "steps": [
           "N = 832.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 832.",
+      "explanation": "Only C, D hold for N = 832.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1341701,10 +1341701,10 @@
         "steps": [
           "N = 834.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 834.",
+      "explanation": "Only B, C, D hold for N = 834.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1341757,10 +1341757,10 @@
         "steps": [
           "N = 836.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 836.",
+      "explanation": "Only A, B hold for N = 836.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1341869,10 +1341869,10 @@
         "steps": [
           "N = 838.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 838.",
+      "explanation": "Only C, D hold for N = 838.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1341926,10 +1341926,10 @@
         "steps": [
           "N = 840.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 840.",
+      "explanation": "Only A, C, D hold for N = 840.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1341982,10 +1341982,10 @@
         "steps": [
           "N = 841.",
           "Check each: even? no; divisible by 3? no; perfect square? yes; > 500? yes.",
-          "Correct statements: C, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only C, D hold for N = 841.",
+      "explanation": "Only A, B hold for N = 841.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1342038,10 +1342038,10 @@
         "steps": [
           "N = 842.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 842.",
+      "explanation": "Only A, B hold for N = 842.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1342150,10 +1342150,10 @@
         "steps": [
           "N = 844.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 844.",
+      "explanation": "Only C, D hold for N = 844.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1342207,10 +1342207,10 @@
         "steps": [
           "N = 846.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 846.",
+      "explanation": "Only B, C, D hold for N = 846.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1342263,10 +1342263,10 @@
         "steps": [
           "N = 848.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 848.",
+      "explanation": "Only A, B hold for N = 848.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1342375,10 +1342375,10 @@
         "steps": [
           "N = 850.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 850.",
+      "explanation": "Only C, D hold for N = 850.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1342432,10 +1342432,10 @@
         "steps": [
           "N = 852.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 852.",
+      "explanation": "Only B, C, D hold for N = 852.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1342488,10 +1342488,10 @@
         "steps": [
           "N = 854.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 854.",
+      "explanation": "Only B, C hold for N = 854.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1342544,10 +1342544,10 @@
         "steps": [
           "N = 855.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 855.",
+      "explanation": "Only A, C hold for N = 855.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1342657,10 +1342657,10 @@
         "steps": [
           "N = 858.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 858.",
+      "explanation": "Only A, C, D hold for N = 858.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1342713,10 +1342713,10 @@
         "steps": [
           "N = 860.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 860.",
+      "explanation": "Only B, C hold for N = 860.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1342769,10 +1342769,10 @@
         "steps": [
           "N = 861.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 861.",
+      "explanation": "Only A, C hold for N = 861.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1342882,10 +1342882,10 @@
         "steps": [
           "N = 864.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 864.",
+      "explanation": "Only A, C, D hold for N = 864.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1342938,10 +1342938,10 @@
         "steps": [
           "N = 866.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 866.",
+      "explanation": "Only B, C hold for N = 866.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1342994,10 +1342994,10 @@
         "steps": [
           "N = 867.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 867.",
+      "explanation": "Only A, C hold for N = 867.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1343050,10 +1343050,10 @@
         "steps": [
           "N = 868.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 868.",
+      "explanation": "Only A, B hold for N = 868.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1343163,10 +1343163,10 @@
         "steps": [
           "N = 872.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 872.",
+      "explanation": "Only C, D hold for N = 872.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1343275,10 +1343275,10 @@
         "steps": [
           "N = 874.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 874.",
+      "explanation": "Only A, B hold for N = 874.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1343388,10 +1343388,10 @@
         "steps": [
           "N = 878.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 878.",
+      "explanation": "Only C, D hold for N = 878.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1343500,10 +1343500,10 @@
         "steps": [
           "N = 880.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 880.",
+      "explanation": "Only A, B hold for N = 880.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1343669,10 +1343669,10 @@
         "steps": [
           "N = 885.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 885.",
+      "explanation": "Only A, C hold for N = 885.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1343725,10 +1343725,10 @@
         "steps": [
           "N = 886.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 886.",
+      "explanation": "Only B, C hold for N = 886.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1343782,10 +1343782,10 @@
         "steps": [
           "N = 888.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 888.",
+      "explanation": "Only A, B, C hold for N = 888.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1343894,10 +1343894,10 @@
         "steps": [
           "N = 891.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 891.",
+      "explanation": "Only A, C hold for N = 891.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1343950,10 +1343950,10 @@
         "steps": [
           "N = 892.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 892.",
+      "explanation": "Only B, C hold for N = 892.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1344007,10 +1344007,10 @@
         "steps": [
           "N = 894.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 894.",
+      "explanation": "Only A, B, C hold for N = 894.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1344119,10 +1344119,10 @@
         "steps": [
           "N = 897.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 897.",
+      "explanation": "Only A, C hold for N = 897.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1344175,10 +1344175,10 @@
         "steps": [
           "N = 898.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 898.",
+      "explanation": "Only C, D hold for N = 898.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1344231,10 +1344231,10 @@
         "steps": [
           "N = 902.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 902.",
+      "explanation": "Only B, C hold for N = 902.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1344287,10 +1344287,10 @@
         "steps": [
           "N = 903.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 903.",
+      "explanation": "Only A, C hold for N = 903.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1344400,10 +1344400,10 @@
         "steps": [
           "N = 906.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 906.",
+      "explanation": "Only A, C, D hold for N = 906.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1344456,10 +1344456,10 @@
         "steps": [
           "N = 908.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 908.",
+      "explanation": "Only B, C hold for N = 908.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1344512,10 +1344512,10 @@
         "steps": [
           "N = 909.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 909.",
+      "explanation": "Only A, C hold for N = 909.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1344625,10 +1344625,10 @@
         "steps": [
           "N = 912.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 912.",
+      "explanation": "Only A, C, D hold for N = 912.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1344681,10 +1344681,10 @@
         "steps": [
           "N = 914.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 914.",
+      "explanation": "Only B, C hold for N = 914.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1344793,10 +1344793,10 @@
         "steps": [
           "N = 916.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 916.",
+      "explanation": "Only A, B hold for N = 916.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1344906,10 +1344906,10 @@
         "steps": [
           "N = 920.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 920.",
+      "explanation": "Only C, D hold for N = 920.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1345018,10 +1345018,10 @@
         "steps": [
           "N = 922.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 922.",
+      "explanation": "Only A, B hold for N = 922.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1345131,10 +1345131,10 @@
         "steps": [
           "N = 926.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 926.",
+      "explanation": "Only C, D hold for N = 926.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1345243,10 +1345243,10 @@
         "steps": [
           "N = 928.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 928.",
+      "explanation": "Only A, B hold for N = 928.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1345300,10 +1345300,10 @@
         "steps": [
           "N = 930.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 930.",
+      "explanation": "Only A, B, C hold for N = 930.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1345412,10 +1345412,10 @@
         "steps": [
           "N = 933.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 933.",
+      "explanation": "Only A, C hold for N = 933.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1345468,10 +1345468,10 @@
         "steps": [
           "N = 934.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 934.",
+      "explanation": "Only B, C hold for N = 934.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1345525,10 +1345525,10 @@
         "steps": [
           "N = 936.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 936.",
+      "explanation": "Only A, B, C hold for N = 936.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1345637,10 +1345637,10 @@
         "steps": [
           "N = 939.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 939.",
+      "explanation": "Only A, C hold for N = 939.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1345693,10 +1345693,10 @@
         "steps": [
           "N = 940.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 940.",
+      "explanation": "Only B, C hold for N = 940.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1345750,10 +1345750,10 @@
         "steps": [
           "N = 942.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 942.",
+      "explanation": "Only A, B, C hold for N = 942.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1345918,10 +1345918,10 @@
         "steps": [
           "N = 946.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 946.",
+      "explanation": "Only C, D hold for N = 946.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1345975,10 +1345975,10 @@
         "steps": [
           "N = 948.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 948.",
+      "explanation": "Only B, C, D hold for N = 948.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1346031,10 +1346031,10 @@
         "steps": [
           "N = 950.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 950.",
+      "explanation": "Only A, B hold for N = 950.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1346143,10 +1346143,10 @@
         "steps": [
           "N = 952.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 952.",
+      "explanation": "Only C, D hold for N = 952.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1346200,10 +1346200,10 @@
         "steps": [
           "N = 954.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: B, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 954.",
+      "explanation": "Only B, C, D hold for N = 954.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1346256,10 +1346256,10 @@
         "steps": [
           "N = 956.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 956.",
+      "explanation": "Only A, B hold for N = 956.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1346368,10 +1346368,10 @@
         "steps": [
           "N = 958.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 958.",
+      "explanation": "Only C, D hold for N = 958.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1346481,10 +1346481,10 @@
         "steps": [
           "N = 961.",
           "Check each: even? no; divisible by 3? no; perfect square? yes; > 500? yes.",
-          "Correct statements: C, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only C, D hold for N = 961.",
+      "explanation": "Only B, C hold for N = 961.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1346537,10 +1346537,10 @@
         "steps": [
           "N = 962.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 962.",
+      "explanation": "Only B, C hold for N = 962.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1346593,10 +1346593,10 @@
         "steps": [
           "N = 963.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 963.",
+      "explanation": "Only A, C hold for N = 963.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1346706,10 +1346706,10 @@
         "steps": [
           "N = 966.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 966.",
+      "explanation": "Only A, C, D hold for N = 966.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1346762,10 +1346762,10 @@
         "steps": [
           "N = 968.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 968.",
+      "explanation": "Only B, C hold for N = 968.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1346818,10 +1346818,10 @@
         "steps": [
           "N = 969.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 969.",
+      "explanation": "Only A, C hold for N = 969.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1346931,10 +1346931,10 @@
         "steps": [
           "N = 972.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, C, D."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 972.",
+      "explanation": "Only A, C, D hold for N = 972.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1346987,10 +1346987,10 @@
         "steps": [
           "N = 974.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 974.",
+      "explanation": "Only C, D hold for N = 974.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1347099,10 +1347099,10 @@
         "steps": [
           "N = 976.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 976.",
+      "explanation": "Only A, B hold for N = 976.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1347212,10 +1347212,10 @@
         "steps": [
           "N = 980.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 980.",
+      "explanation": "Only C, D hold for N = 980.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1347324,10 +1347324,10 @@
         "steps": [
           "N = 982.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: A, B."
         ]
       },
-      "explanation": "Only A, D hold for N = 982.",
+      "explanation": "Only A, B hold for N = 982.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1347437,10 +1347437,10 @@
         "steps": [
           "N = 986.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: C, D."
         ]
       },
-      "explanation": "Only A, D hold for N = 986.",
+      "explanation": "Only C, D hold for N = 986.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1347549,10 +1347549,10 @@
         "steps": [
           "N = 988.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 988.",
+      "explanation": "Only B, C hold for N = 988.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1347606,10 +1347606,10 @@
         "steps": [
           "N = 990.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 990.",
+      "explanation": "Only A, B, C hold for N = 990.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1347718,10 +1347718,10 @@
         "steps": [
           "N = 993.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 993.",
+      "explanation": "Only A, C hold for N = 993.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1347774,10 +1347774,10 @@
         "steps": [
           "N = 994.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 994.",
+      "explanation": "Only B, C hold for N = 994.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1347831,10 +1347831,10 @@
         "steps": [
           "N = 996.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: A, B, D."
+          "Correct statements: A, B, C."
         ]
       },
-      "explanation": "Only A, B, D hold for N = 996.",
+      "explanation": "Only A, B, C hold for N = 996.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1347943,10 +1347943,10 @@
         "steps": [
           "N = 999.",
           "Check each: even? no; divisible by 3? yes; perfect square? no; > 500? yes.",
-          "Correct statements: B, D."
+          "Correct statements: A, C."
         ]
       },
-      "explanation": "Only B, D hold for N = 999.",
+      "explanation": "Only A, C hold for N = 999.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1347999,10 +1347999,10 @@
         "steps": [
           "N = 1000.",
           "Check each: even? yes; divisible by 3? no; perfect square? no; > 500? yes.",
-          "Correct statements: A, D."
+          "Correct statements: B, C."
         ]
       },
-      "explanation": "Only A, D hold for N = 1000.",
+      "explanation": "Only B, C hold for N = 1000.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1586536,11 +1586536,11 @@
         "steps": [
           "N = 12.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B.",
+          "Correct statements: A, D.",
           "Mark each statement with its truth value: A is true; B is false; C is false; D is true."
         ]
       },
-      "explanation": "Only A, B hold for N = 12.",
+      "explanation": "Only A, D hold for N = 12.",
       "tagsJson": [
         "generated",
         "multi-correct",
@@ -1586652,11 +1586652,11 @@
         "steps": [
           "N = 18.",
           "Check each: even? yes; divisible by 3? yes; perfect square? no; > 500? no.",
-          "Correct statements: A, B.",
+          "Correct statements: B, C.",
           "Mark each statement with its truth value: A is false; B is true; C is true; D is false."
         ]
       },
-      "explanation": "Only A, B hold for N = 18.",
+      "explanation": "Only B, C hold for N = 18.",
       "tagsJson": [
         "generated",
         "multi-correct",

@@ -91,6 +91,18 @@ def _q(
             correct_text = str(options[keys.index(str(answer))])
             ans = {"correct": keys[rotated.index(correct_text)]}
         opts = [{"key": k, "text": str(t)} for k, t in zip(keys, rotated)]
+    # The option order was rotated above: solution text that names letters
+    # must name the FINAL ones, or it contradicts the key (r95 panel). Use
+    # the {answer} placeholder in any template that prints keys.
+    correct = ans.get("correct")
+    final_keys = (
+        [str(k) for k in correct] if isinstance(correct, list)
+        else [str(correct)] if correct is not None
+        else []
+    )
+    answer_text = ", ".join(final_keys)
+    steps = [step.replace("{answer}", answer_text) for step in steps]
+    explanation = explanation.replace("{answer}", answer_text)
     return {
         "id": qid,
         "exam": exam,
@@ -1428,9 +1440,9 @@ def tpl_mcq_multi_divisibility() -> list[dict]:
                 + "; divisible by 3?" + (" yes" if truth[1] else " no")
                 + "; perfect square?" + (" yes" if truth[2] else " no")
                 + "; > 500?" + (" yes" if truth[3] else " no") + ".",
-                f"Correct statements: {', '.join(true_keys)}.",
+                "Correct statements: {answer}.",
             ],
-            explanation=f"Only {', '.join(true_keys)} hold for N = {N}.",
+            explanation=f"Only {{answer}} hold for N = {N}.",
             tags=["multi-correct", "number-properties"], template_id=tid,
         ))
     return out
