@@ -697,11 +697,20 @@ class _ProgressHeader extends StatelessWidget {
                 icon: Icons.auto_awesome_outlined,
                 label: '${session.newCount} new',
               ),
-              const Spacer(),
-              Text(
-                '${session.completed}/$total',
-                key: const ValueKey('review-progress'),
-                style: Theme.of(context).textTheme.labelLarge,
+              const SizedBox(width: 8),
+              // Expanded, not Spacer + intrinsic text: at 200% text the
+              // unconstrained label pushed the row 42 px past its width
+              // (r96 panel). Right-aligned in the remaining space, so the
+              // 1x position is unchanged.
+              Expanded(
+                child: Text(
+                  '${session.completed}/$total',
+                  key: const ValueKey('review-progress'),
+                  textAlign: TextAlign.end,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
               ),
             ],
           ),
@@ -857,17 +866,27 @@ class _CardPanel extends StatelessWidget {
             Row(
               children: [
                 _PhaseBadge(label: item.phaseLabel, isNew: item.isNew),
-                const Spacer(),
+                const SizedBox(width: 8),
                 // Front-only instruction: once the answer is revealed it is
                 // stale (r64 dark-A LOW - it stayed pixel-identical in the
                 // revealed state while everything else changed).
+                // Expanded with end alignment instead of Spacer + intrinsic
+                // text: at 200% text the pair overflowed the card by 41 px
+                // (r96 panel); the 1x position is identical.
                 if (!revealed)
-                  Text(
-                    'Attempt first',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+                  Expanded(
+                    child: Text(
+                      'Attempt first',
+                      textAlign: TextAlign.end,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
+                  )
+                else
+                  const Spacer(),
               ],
             ),
             const SizedBox(height: 12),

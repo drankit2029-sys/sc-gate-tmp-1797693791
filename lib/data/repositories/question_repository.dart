@@ -8,6 +8,26 @@ import '../../core/question/question.dart';
 import '../../core/report/history_rows.dart';
 import '../db/app_database.dart';
 
+/// One graded answer waiting to be recorded (see
+/// [QuestionRepository.recordSubmittedAttempts]).
+final class SubmittedAttempt {
+  const SubmittedAttempt({
+    required this.question,
+    required this.submitted,
+    required this.grade,
+    required this.mode,
+    this.timeSpentMs = 0,
+    this.sessionId,
+  });
+
+  final Question question;
+  final SubmittedAnswer submitted;
+  final QuestionGrade grade;
+  final String mode;
+  final int timeSpentMs;
+  final String? sessionId;
+}
+
 /// Read/write access to the question bank and question-attempt events.
 ///
 /// This is additive (v3): it does not replace the OMR paper-import flow.
@@ -590,6 +610,58 @@ class QuestionRepository {
         createdAt: at,
       ),
     );
+  }
+
+  /// Records many graded answers in ONE transaction.
+  ///
+  /// The quick test submit used to run a transaction per question (insert +
+  /// mastery read/upsert each); batching keeps a half-saved sitting from
+  /// existing, since a failure rolls the whole set back and the draft stays
+  /// the last copy (r96 panel). Order is preserved: mastery is folded in the
+  /// same sequence as the per-question calls.
+  Future<void> recordSubmittedAttempts(
+    List<SubmittedAttempt> attempts, {
+    DateTime? now,
+  }) async {
+    if (attempts.isEmpty) return;
+    final at = (now ?? DateTime.now()).toUtc();
+    await _db.transaction(() async {
+      for (final attempt in attempts) {
+        final grade = attempt.grade;
+        await _db
+            .into(_db.questionAttempts)
+            .insert(
+              QuestionAttemptsCompanion.insert(
+                sessionId: attempt.sessionId == null
+                    ? const Value.absent()
+                    : Value(attempt.sessionId!),
+                questionId: attempt.question.id,
+                subject: attempt.question.subject,
+                chapterId: attempt.question.chapterId,
+                topicId: Value(attempt.question.topicId),
+                type: attempt.question.type.code,
+                difficulty: attempt.question.difficulty,
+                userAnswerJson: Value(jsonEncode(attempt.submitted.toJson())),
+                correct: grade.correct,
+                score: Value(grade.score),
+                partialCredit: Value(grade.partiallyCorrect),
+                timeSpentMs: Value(attempt.timeSpentMs),
+                mode: Value(attempt.mode),
+                exam: Value(attempt.question.exam),
+                createdAt: at,
+              ),
+            );
+        await _upsertMastery(
+          topicKey: attempt.question.chapterId,
+          score: grade.score,
+          difficulty: attempt.question.difficulty,
+          correct: grade.correct
+              ? true
+              : (grade.partiallyCorrect ? null : false),
+          now: at,
+        );
+      }
+    });
   }
 
   Future<List<QuestionAttemptRow>> wrongAttempts({int limit = 100}) {

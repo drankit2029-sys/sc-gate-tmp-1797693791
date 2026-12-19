@@ -682,7 +682,9 @@ class PurchaseService implements PurchaseController {
             // gone: keep the local grant (r94 panel).
             _set(const PurchaseOwned());
           } else if (_current is! PurchaseOwned) {
-            _set(const PurchaseAvailable());
+            // Keep the localised price: dismissing the Play sheet used to
+            // drop it back to the placeholder (r96 panel).
+            _set(PurchaseAvailable(price: _product?.price));
           }
           break;
         case StorePurchaseStatus.error:

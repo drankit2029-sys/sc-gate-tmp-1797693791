@@ -993,13 +993,41 @@ class _FocusTimerCard extends StatefulWidget {
   State<_FocusTimerCard> createState() => _FocusTimerCardState();
 }
 
-class _FocusTimerCardState extends State<_FocusTimerCard> {
+class _FocusTimerCardState extends State<_FocusTimerCard>
+    with WidgetsBindingObserver {
   static const List<int> _lengths = <int>[15, 25, 45];
 
   int _minutes = 25;
   DateTime? _endsAt;
   Timer? _ticker;
   bool _finished = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_running) return;
+    if (state == AppLifecycleState.resumed) {
+      // The remaining time comes from _endsAt, so a missed tick costs
+      // nothing: restart and let the next tick finish or repaint.
+      _startTicker();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _ticker?.cancel();
+      _ticker = null;
+    }
+  }
 
   DateTime get _now => (widget.clock ?? DateTime.now)();
 
@@ -1017,6 +1045,10 @@ class _FocusTimerCardState extends State<_FocusTimerCard> {
       _endsAt = _now.add(Duration(minutes: _minutes));
       _finished = false;
     });
+    _startTicker();
+  }
+
+  void _startTicker() {
     _ticker?.cancel();
     if (widget.tickInterval <= Duration.zero) return;
     _ticker = Timer.periodic(widget.tickInterval, (_) {
@@ -1043,11 +1075,6 @@ class _FocusTimerCardState extends State<_FocusTimerCard> {
     });
   }
 
-  @override
-  void dispose() {
-    _ticker?.cancel();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {

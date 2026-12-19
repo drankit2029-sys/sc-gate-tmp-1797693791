@@ -142,7 +142,12 @@ class BlockerService : Service() {
         lastQueryEnd = System.currentTimeMillis() - INITIAL_LOOKBACK_MS
         handler.removeCallbacks(poll)
         handler.post(poll)
-        return START_NOT_STICKY
+        // STICKY: if the OS reclaims the process, the block must resume
+        // instead of silently ending while the student believes it runs.
+        // A restart arrives with a null intent and the session is rebuilt
+        // from BlockerStore above (packages, unlock window, permissions);
+        // an explicit stop goes through stopSelf and is not restarted.
+        return START_STICKY
     }
 
     override fun onDestroy() {

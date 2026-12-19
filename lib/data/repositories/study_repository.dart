@@ -11,6 +11,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../../core/drafts/draft_keys.dart';
 import '../../core/fsrs/fsrs.dart';
 import '../../core/vault/tags_codec.dart';
 import '../../core/report/history_rows.dart';

@@ -552,9 +552,11 @@ class _PlanCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               plan.isEmpty
-                  ? 'Nothing is scheduled yet - start a review to build your history.'
+                  // Cards can exist and still be scheduled ahead: this is
+                  // the backlog-cleared state, not an empty database.
+                  ? 'Nothing is due right now.'
                   : '${plan.entries.length} item${plan.entries.length == 1 ? '' : 's'} '
-                        '- about ${plan.totalMinutes} min',
+                        '\u2013 about ${plan.totalMinutes} min',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
@@ -675,7 +677,12 @@ class _PlanCard extends StatelessWidget {
               // An empty plan opens the whole queue - exactly right when new
               // cards are waiting (the line above tells the student to start),
               // wrong when there is nothing to serve at all (r91 panel).
-              onPressed: plan.isEmpty && newCardCount == 0 ? null : onStart,
+              // New cards held by the daily allowance cannot be served
+              // either: the tap used to open a queue that had nothing (r96).
+              onPressed: plan.isEmpty &&
+                      (newCardCount == 0 || newLeftToday == 0)
+                  ? null
+                  : onStart,
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(
                   FeatureMetrics.controlHeight,
@@ -1014,11 +1021,17 @@ class _WeakSpotsCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          // A model score, not a calibrated probability:
-                          // the model only re-ranks the FSRS order (r94 panel).
-                          'risk score ${(risk.riskScore * 100).round()}',
+                          // A model score out of 100, not a calibrated
+                          // probability: the model only re-ranks the FSRS
+                          // order (r94 panel). Banded, so a low value does
+                          // not read as an alarm (r96 panel).
+                          'risk ${(risk.riskScore * 100).round()}/100',
                           style: theme.textTheme.labelMedium?.copyWith(
-                            color: scheme.error,
+                            color: risk.riskScore >= 0.67
+                                ? scheme.error
+                                : risk.riskScore >= 0.34
+                                ? scheme.onSurface
+                                : scheme.onSurfaceVariant,
                           ),
                         ),
                         if (onDrill != null)
@@ -1036,6 +1049,19 @@ class _WeakSpotsCard extends StatelessWidget {
                       ],
                     ),
                   ],
+                ),
+              ),
+            // The list stops at five: say how many chapters are behind it
+            // instead of ending silently (r96 panel).
+            if (risks.length > 5)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  'and ${risks.length - 5} more '
+                  'chapter${risks.length - 5 == 1 ? '' : 's'}',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
           ],

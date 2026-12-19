@@ -340,19 +340,14 @@ class _StartupFailureAppState extends State<StartupFailureApp> {
 Future<void> _sweepAbandonedCaptures(AppDatabase db) async {
   try {
     await _rewriteMigratedCapturePaths(db);
-    final cards = await (db.select(
-      db.cards,
-    )..where((t) => t.imagePath.isNotNull())).get();
+    final images = await CardRepository(db).imagePaths();
     // The settings table is tiny; filtering here avoids a drift extension
     // import just for LIKE.
     final drafts = (await db.select(db.settings).get()).where(
       (row) => row.key.startsWith(draftSettingPrefix),
     );
     await sweepUnreferencedCaptures(
-      referencedCapturePaths(
-        cards.map((row) => row.imagePath),
-        drafts.map((row) => row.valueJson),
-      ),
+      referencedCapturePaths(images, drafts.map((row) => row.valueJson)),
     );
   } catch (_) {
     // Housekeeping must never affect startup.
@@ -368,26 +363,10 @@ Future<void> _sweepAbandonedCaptures(AppDatabase db) async {
 Future<void> _rewriteMigratedCapturePaths(AppDatabase db) async {
   final moved = await migrateLegacyCaptures();
   if (moved.isEmpty) return;
-  for (final entry in moved.entries) {
-    await db.customStatement(
-      'UPDATE cards SET image_path = ? WHERE image_path = ?',
-      <Object?>[entry.value, entry.key],
-    );
-  }
-  final drafts = (await db.select(db.settings).get()).where(
-    (row) => row.key.startsWith(draftSettingPrefix),
-  );
-  for (final row in drafts) {
-    var updated = row.valueJson;
-    for (final entry in moved.entries) {
-      updated = updated.replaceAll(entry.key, entry.value);
-    }
-    if (updated == row.valueJson) continue;
-    await db.customStatement(
-      'UPDATE settings SET value_json = ? WHERE key = ?',
-      <Object?>[updated, row.key],
-    );
-  }
+  // Behind the repositories: main.dart used to carry raw SQL for two tables
+  // (r96 panel).
+  await CardRepository(db).rewriteImagePaths(moved);
+  await SettingsRepository(db).rewriteDraftPaths(moved);
   // Only after every stored reference points at the new folder may the
   // legacy copies go (r92 panel: a kill in between must not lose a photo).
   await cleanupLegacyCaptures();

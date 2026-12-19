@@ -177,7 +177,8 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Several wrong in a row'), findsOneWidget);
-    expect(find.textContaining('risk score'), findsOneWidget);
+    // A score out of 100, not a calibrated probability (r96 panel).
+    expect(find.textContaining('/100'), findsOneWidget);
     // Not enough reviews yet: no claim of a trained model.
     expect(
       find.textContaining('Ranked by your own forgetting pattern'),

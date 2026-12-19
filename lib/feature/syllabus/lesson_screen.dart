@@ -102,7 +102,18 @@ class _SectionCard extends StatelessWidget {
                         child: Text(
                           formula,
                           style: theme.textTheme.bodyMedium?.copyWith(
+                            // 'monospace' resolves on Android and web only;
+                            // these fallbacks cover iOS/macOS, Windows and
+                            // Linux, where Flutter would otherwise silently
+                            // fall back to the proportional default (r96).
                             fontFamily: 'monospace',
+                            fontFamilyFallback: const <String>[
+                              'Menlo',
+                              'Consolas',
+                              'DejaVu Sans Mono',
+                              'Liberation Mono',
+                              'Courier New',
+                            ],
                           ),
                         ),
                       ),

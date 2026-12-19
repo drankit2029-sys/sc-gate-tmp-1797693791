@@ -118,6 +118,33 @@ class OmrScreen extends StatefulWidget {
 }
 
 class _OmrScreenState extends State<OmrScreen> {
+  /// Pending post-route grace (see [_waitDraftFlush]); cancelled in
+  /// [dispose] so a widget teardown never leaves a timer behind.
+  Timer? _draftFlushTimer;
+
+  /// Waits out the attempt route's dispose-time draft flush.
+  ///
+  /// The flush runs after the exit animation, so the sweep must wait too
+  /// (r92 panel). A plain Future.delayed could not be cancelled: a test that
+  /// unmounted the screen inside the grace failed with "A Timer is still
+  /// pending even after the widget tree was disposed" (r96 VM run).
+  Future<void> _waitDraftFlush() {
+    final done = Completer<void>();
+    _draftFlushTimer?.cancel();
+    _draftFlushTimer = Timer(kDraftFlushGrace, () {
+      _draftFlushTimer = null;
+      if (!done.isCompleted) done.complete();
+    });
+    return done.future;
+  }
+
+  @override
+  void dispose() {
+    _draftFlushTimer?.cancel();
+    _draftFlushTimer = null;
+    super.dispose();
+  }
+
   PaperImport? _paper;
 
   /// The raw JSON the current paper was imported from; stored beside the draft
@@ -293,7 +320,7 @@ class _OmrScreenState extends State<OmrScreen> {
         // runs after the exit animation: deciding too early that the paper
         // has no draft orphaned the flushed draft and lost the answers
         // (r92 panel).
-        await Future<void>.delayed(kDraftFlushGrace);
+        await _waitDraftFlush();
         if (mounted) await _forgetPaperIfNoDraft(paper);
         await _loadResumable();
       }
@@ -532,7 +559,7 @@ class _OmrScreenState extends State<OmrScreen> {
       // The attempt flushes its debounced draft in dispose, which runs
       // after the exit animation: sweeping too early orphaned the flushed
       // draft (same rule as the resume paths - r96 panel).
-      await Future<void>.delayed(kDraftFlushGrace);
+      await _waitDraftFlush();
       if (mounted) await _forgetPaperIfNoDraft(paper);
     }
   }
@@ -690,7 +717,7 @@ class _OmrScreenState extends State<OmrScreen> {
       ),
     );
     if (mounted) {
-      await Future<void>.delayed(kDraftFlushGrace);
+      await _waitDraftFlush();
       if (mounted) await _forgetPaperIfNoDraft(imported);
     }
   }
@@ -778,7 +805,7 @@ class _OmrScreenState extends State<OmrScreen> {
       ),
     );
     if (mounted) {
-      await Future<void>.delayed(kDraftFlushGrace);
+      await _waitDraftFlush();
       if (mounted) await _forgetPaperIfNoDraft(paper);
     }
   }

@@ -152,8 +152,13 @@ class ReviewSession {
   /// persisted still carries the OLD due date, and re-serving it would apply
   /// a duplicate same-day FSRS update (r95 panel).
   bool isRescheduled(ReviewItem item) {
-    if (!_gradedCardIds.contains(item.cardId)) return false;
-    return _gradedDueAt[item.cardId] != item.dueAt;
+    // The ever-set, not the pruned suppression set: sync drops a card from
+    // [_gradedCardIds] as soon as it leaves the snapshot, so keying this
+    // check off it made an "Again" card look permanently ungraded-and-
+    // suppressed and it never rejoined (r96 panel).
+    if (!_gradedEverIds.contains(item.cardId)) return false;
+    final gradedDue = _gradedDueAt[item.cardId];
+    return gradedDue != null && gradedDue != item.dueAt;
   }
 
   /// Rolls a [grade] back after an Undo: the card is unmarked, the completed

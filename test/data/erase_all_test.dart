@@ -10,6 +10,21 @@ import 'package:study_companion/data/db/erase_all.dart';
 import 'package:study_companion/data/repositories/study_repository.dart';
 
 void main() {
+  test('a failed file clear is not hidden by a clean checkpoint', () async {
+    // The clean checkpoint used to overwrite the file-clear warning, so the
+    // settings screen claimed a complete wipe while captures survived (r96
+    // panel).
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final warning = await eraseAllUserData(
+      db,
+      clearFiles: () async =>
+          throw const FileSystemException('captures are locked'),
+    );
+    expect(warning, isNotNull);
+    expect(warning, contains('files'));
+  });
+
   test('a busy checkpoint is reported, a clean one is not', () {
     // The pragma returns busy=1 instead of throwing when an open reader
     // keeps the WAL; the wipe must not then claim to be complete.

@@ -108,6 +108,10 @@ void main() {
     // present with honest copy (round 35 panel, shards 6/7/8/10).
     expect(info['NSCameraUsageDescription']?.innerText, isNotEmpty);
     expect(info['NSPhotoLibraryUsageDescription']?.innerText, isNotEmpty);
+    // The camera plugin's audio session references the microphone key even
+    // with audio disabled: a future plist edit must not remove it while
+    // green (r96 panel).
+    expect(info['NSMicrophoneUsageDescription']?.innerText, isNotEmpty);
     expect(info['ITSAppUsesNonExemptEncryption']?.name.local, 'false');
   });
 

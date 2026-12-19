@@ -468,7 +468,10 @@ class _OutcomeView extends StatelessWidget {
         key: ValueKey('reminder-outcome-exact'),
         leading: Icon(Icons.check_circle_outline),
         title: Text('Reminder scheduled'),
-        subtitle: Text('The daily reminder will fire at the chosen time.'),
+        subtitle: Text(
+          'The daily reminder fires at the chosen time. iOS schedules a '
+          '30-day window, renewed each time you open the app.',
+        ),
       ),
       ScheduledInexact() => Column(
         mainAxisSize: MainAxisSize.min,

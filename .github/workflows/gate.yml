@@ -28,7 +28,9 @@ jobs:
             test/
       - run: git diff --exit-code
       - run: flutter analyze
-      - run: flutter test
+      # A per-test cap: one hung widget test (a pumpAndSettle that never
+      # settles) otherwise eats the whole job's 30-minute budget.
+      - run: flutter test --timeout 120s
       - run: flutter clean
       - run: flutter pub get
       - run: flutter build apk --debug

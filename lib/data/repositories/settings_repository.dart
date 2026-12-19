@@ -51,6 +51,24 @@ class SettingsRepository {
     return <String>[for (final row in rows) row.key];
   }
 
+  /// Rewrites stale path references in the editor drafts after a folder
+  /// migration: a draft holding an old capture path would point the editor at
+  /// a file the sweep may delete (r91/r96 panels).
+  Future<void> rewriteDraftPaths(Map<String, String> moved) async {
+    if (moved.isEmpty) return;
+    final drafts = (await _db.select(_db.settings).get()).where(
+      (row) => row.key.startsWith(draftSettingPrefix),
+    );
+    for (final row in drafts) {
+      var updated = row.valueJson;
+      for (final entry in moved.entries) {
+        updated = updated.replaceAll(entry.key, entry.value);
+      }
+      if (updated == row.valueJson) continue;
+      await setJson(row.key, updated);
+    }
+  }
+
   /// Removes a stored JSON value (drafts, cleared choices).
   Future<void> removeJson(String key) async {
     await (_db.delete(_db.settings)..where((t) => t.key.equals(key))).go();

@@ -98,6 +98,27 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('the revealed card and grade row at 2x text scale do not '
+      'overflow', (tester) async {
+    // WCAG 1.4.4 asks for 200% text: the grade row is four fixed cells and
+    // the interval preview sits under each label (r96 panel).
+    tester.view.physicalSize = const Size(411, 891);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await insertReviewCard(
+      db,
+      front: 'A question long enough to wrap at twice the text size',
+      back: 'An answer',
+      createdAt: DateTime.now().subtract(const Duration(minutes: 5)),
+    );
+    await pumpReview(tester, db, textScale: 2);
+    await tester.tap(find.byKey(const ValueKey('review-show-answer')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await unmount(tester);
+  });
+
   testWidgets('front only, then show answer, then Good advances to next card', (
     tester,
   ) async {

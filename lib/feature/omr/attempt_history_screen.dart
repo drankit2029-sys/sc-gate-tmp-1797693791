@@ -198,6 +198,11 @@ class AttemptHistoryScreen extends StatefulWidget {
 
 class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
   late int _limit;
+
+  /// Bumped when a wrong answer is filed into the Vault from this screen:
+  /// the chapter-cause header aggregates those causes, and its attempt-id
+  /// trigger alone left the header stale until re-entry (r96 panel).
+  int _vaultRevision = 0;
   late Stream<List<AttemptSummary>> _summaries;
   Map<String, String> _titles = const <String, String>{};
 
@@ -303,6 +308,7 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
                   repository: widget.attempts,
                   cards: widget.cards,
                   loadSeed: widget.seedLoader,
+                  revision: _vaultRevision,
                 );
               }
               if (index == page.length + 1) {
@@ -325,6 +331,8 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
                 attempts: widget.attempts,
                 cards: widget.cards,
                 titles: _titles,
+                onVaultChanged: () =>
+                    setState(() => _vaultRevision++),
               );
             },
           );
@@ -344,6 +352,7 @@ class _ChapterCauseHeader extends StatefulWidget {
     required this.repository,
     required this.cards,
     required this.loadSeed,
+    required this.revision,
   });
 
   /// The loaded page: only its ids matter here, as the trigger to reload the
@@ -352,6 +361,9 @@ class _ChapterCauseHeader extends StatefulWidget {
   final AttemptRepository repository;
   final CardRepository cards;
   final SyllabusSeedLoader loadSeed;
+
+  /// Changes when a card is filed from this screen (see the screen state).
+  final int revision;
 
   @override
   State<_ChapterCauseHeader> createState() => _ChapterCauseHeaderState();
@@ -382,7 +394,7 @@ class _ChapterCauseHeaderState extends State<_ChapterCauseHeader> {
     super.didUpdateWidget(oldWidget);
     final oldIds = oldWidget.attempts.map((attempt) => attempt.id).join(',');
     final newIds = widget.attempts.map((attempt) => attempt.id).join(',');
-    if (oldIds != newIds) {
+    if (oldIds != newIds || oldWidget.revision != widget.revision) {
       // A new attempt was added or deleted: the stored insight is stale and
       // the bounded full rows must be read again.
       _stats = null;
@@ -509,12 +521,17 @@ class _AttemptCard extends StatefulWidget {
     required this.attempts,
     required this.cards,
     this.titles = const <String, String>{},
+    this.onVaultChanged,
   });
 
   final AttemptSummary summary;
   final AttemptRepository attempts;
   final CardRepository cards;
   final Map<String, String> titles;
+
+  /// Called after a wrong answer is filed into the Vault, so the screen's
+  /// chapter-cause header can reload its aggregation.
+  final VoidCallback? onVaultChanged;
 
   @override
   State<_AttemptCard> createState() => _AttemptCardState();
@@ -711,12 +728,15 @@ class _AttemptCardState extends State<_AttemptCard> {
               key: ValueKey('attempt-${attempt.id}-add-${question.index}'),
               tooltip: 'Add to Vault',
               icon: const Icon(Icons.playlist_add),
-              onPressed: () => addWrongAnswerToVault(
-                context,
-                widget.cards,
-                attempt,
-                question,
-              ),
+              onPressed: () async {
+                final added = await addWrongAnswerToVault(
+                  context,
+                  widget.cards,
+                  attempt,
+                  question,
+                );
+                if (added) widget.onVaultChanged?.call();
+              },
             ),
           ),
       if (result.perQuestion.isNotEmpty)

@@ -52,15 +52,23 @@ Future<void> pumpReview(
   ThemeData? theme,
   List<int> plannedCardIds = const <int>[],
   bool restrictToPlanned = false,
+  double textScale = 1,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: theme ?? ThemeData(useMaterial3: true),
-      home: ReviewScreen(
-        cards: CardRepository(db),
-        reviews: ReviewRepository(db, SettingsRepository(db)),
-        plannedCardIds: plannedCardIds,
-        restrictToPlanned: restrictToPlanned,
+      home: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          child: ReviewScreen(
+            cards: CardRepository(db),
+            reviews: ReviewRepository(db, SettingsRepository(db)),
+            plannedCardIds: plannedCardIds,
+            restrictToPlanned: restrictToPlanned,
+          ),
+        ),
       ),
     ),
   );

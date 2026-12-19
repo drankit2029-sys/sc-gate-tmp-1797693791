@@ -166,6 +166,34 @@ class CardRepository {
         return (await query.getSingle()).read(earliest);
       });
 
+  /// Every non-null capture path, on the image column only: the startup
+  /// sweep used to select and decode full card rows just to read this field
+  /// (r96 panel).
+  Future<List<String>> imagePaths() async {
+    final rows = await (_db.selectOnly(_db.cards)
+          ..addColumns([_db.cards.imagePath])
+          ..where(_db.cards.imagePath.isNotNull()))
+        .get();
+    return <String>[
+      for (final row in rows)
+        if (row.read(_db.cards.imagePath) case final String path) path,
+    ];
+  }
+
+  /// Points every card at its new image path after a captures-folder
+  /// migration, so the sweep cannot delete a photo the database still
+  /// references (r91/r96 panels).
+  Future<void> rewriteImagePaths(Map<String, String> moved) async {
+    if (moved.isEmpty) return;
+    for (final entry in moved.entries) {
+      await (_db.update(
+        _db.cards,
+      )..where((t) => t.imagePath.equals(entry.key))).write(
+        CardsCompanion(imagePath: Value(entry.value)),
+      );
+    }
+  }
+
   /// Cards with [ids], in no particular order; empty input reads nothing.
   ///
   /// Used to serve a revision plan's drills even when the cards are not due.

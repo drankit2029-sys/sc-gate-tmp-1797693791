@@ -26,6 +26,7 @@ final class QuickTestDraft with DraftClock {
     required this.startedAt,
     required this.savedAt,
     required this.remainingMs,
+    this.durationMs,
   });
 
   /// Settings key the draft lives under. One sitting at a time: a new test
@@ -63,6 +64,13 @@ final class QuickTestDraft with DraftClock {
   @override
   final int remainingMs;
 
+  /// The sitting's configured duration when it was saved. A draft restored
+  /// under a different setup must not run the old clock (a 45-minute draft
+  /// inside a 10-minute test ran 30+ minutes over the old question set) -
+  /// resume clamps to the new duration instead (r96 panel). Null for drafts
+  /// saved before this field shipped.
+  final int? durationMs;
+
   /// This draft always carries a clock, so the shared nullable result is
   /// narrowed back to a plain int for the callers.
   @override
@@ -92,6 +100,7 @@ final class QuickTestDraft with DraftClock {
     'startedAt': startedAt.toUtc().toIso8601String(),
     'savedAt': savedAt.toUtc().toIso8601String(),
     'remainingMs': remainingMs,
+    if (durationMs != null) 'durationMs': durationMs,
   };
 
   String encode() => jsonEncode(toJson());
@@ -156,6 +165,7 @@ final class QuickTestDraft with DraftClock {
       }
       final rawIndex = map['index'];
       final rawRemaining = map['remainingMs'];
+      final rawDuration = map['durationMs'];
       return QuickTestDraft(
         sessionId: map['sessionId'] is String ? map['sessionId'] as String : '',
         questionIds: ids,
@@ -173,6 +183,7 @@ final class QuickTestDraft with DraftClock {
             DateTime.tryParse(map['savedAt'] as String? ?? '')?.toUtc() ??
             DateTime.now().toUtc(),
         remainingMs: rawRemaining is int ? rawRemaining : 0,
+        durationMs: rawDuration is int && rawDuration > 0 ? rawDuration : null,
       );
     } catch (_) {
       return null;

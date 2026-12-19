@@ -53,13 +53,13 @@ Blind scorer panel, each scoring 1–10 in-domain with file:line evidence:
 | Android policy agent | Google Play policy | `specialUse` FGS declaration + demo video, `PACKAGE_USAGE_STATS`/`QUERY_ALL_PACKAGES` exposure, target-API treadmill, permissions declarations, data-safety form truthfulness vs actual SDKs in pubspec, 16 KB page alignment, ads/billing declarations if present |
 | iOS policy agent | Apple App Review | FamilyControls entitlement path (no code yet — checks claims/copy don't promise unapproved capabilities), privacy manifest/nutrition labels vs SDKs, permission purpose strings planned, ATT if tracking SDKs present |
 | Permissions agent | Device-feature permission UX (runtime) | For EVERY permission the app requests (camera, notifications, photos/files, usage access, overlay, exact alarm, battery): asked at point of need (not cold start), rationale before OS dialog, **denial accepted gracefully** (feature degrades, no re-ask loops, no dead-end screens, settings deep-link offered, partial-grant states handled e.g. camera denied but gallery ok, notifications denied → in-app badges), Android 13+ notification runtime flow, Android 14+ media partial-access, iOS purpose strings match usage, web browser permission prompts (getUserMedia) denial states. Denial-path walkthroughs are executed, not just read |
-| Monetization agent | Money compliance | **See Decision D1.** Scope on Android+web per owner: Google AdMob + Google Billing integration correctness (consent/UMP, ad placement vs study-loop interruption rules, billing entitlement/restore without accounts, purchase-state corruption, Play families/ads declarations); iOS monetization on standby (no StoreKit now — agent checks only that no iOS billing/ads claims leak in) |
+| Monetization agent | Money compliance | **See Decision D1.** Scope Android-only (iOS standby, web free of both - FEATURE_SET §6 amendment): Google AdMob + Google Billing integration correctness (consent/UMP, ad placement vs study-loop interruption rules, billing entitlement/restore without accounts, purchase-state corruption, Play families/ads declarations); iOS monetization on standby (no StoreKit now — agent checks only that no iOS billing/ads claims leak in) |
 
 Implementation agent(s) then fix Loop A findings; fix-verifiers verify;
 fresh blind panel re-scores. Repeat to > 9.5 all.
 
 **Owner override 2026-12-10 (D1 resolved):** ratified §6 amended —
-Google AdMob + Google Billing in scope on Android/web, iOS standby.
+Google AdMob + Google Billing in scope on Android only; iOS standby, web carries neither.
 Monetization agent verifies against the amended §6: SDK presence and
 correct integration, ad placement never interrupting attempt/review/
 capture flows, consent handling, Play ads/IAP declarations matching
@@ -172,7 +172,7 @@ bind). Repo secret `OPENCODE_API_KEY` must be added by the owner once.
 
 ## Locked owner decisions (2026-12-10)
 
-- **D1 Monetization:** OVERRIDE — AdMob + Google Billing on Android/web,
+- **D1 Monetization:** OVERRIDE — AdMob + Google Billing on Android only (web carries neither; iOS standby),
   iOS standby. `FEATURE_SET.md` §6 amended accordingly (free-core
   protections stand).
 - **D2 Staging:** Loop A starts now on M0–M2 code; Loops B/C/D activate

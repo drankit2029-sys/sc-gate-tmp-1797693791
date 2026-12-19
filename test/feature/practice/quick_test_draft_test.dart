@@ -21,6 +21,7 @@ QuickTestDraft _draft({int remainingMs = 600000, DateTime? savedAt}) =>
       startedAt: DateTime.utc(2026, 1, 2, 3),
       savedAt: savedAt ?? DateTime.now().toUtc(),
       remainingMs: remainingMs,
+      durationMs: 900000,
     );
 
 void main() {
@@ -36,6 +37,9 @@ void main() {
       'P': ['1', '2'],
     });
     expect(parsed.remainingMs, 600000);
+    // The sitting's duration travels with the draft, so resume can refuse to
+    // run a longer clock inside a shorter test setup (r96 panel).
+    expect(parsed.durationMs, 900000);
     // Solve times survive a resume instead of restarting at zero.
     expect(parsed.elapsed, {0: 1500, 1: 2000});
   });
@@ -70,6 +74,8 @@ void main() {
     expect(parsed!.statements, isEmpty);
     expect(parsed.texts, isEmpty);
     expect(parsed.elapsed, isEmpty);
+    // No duration stored: resume keeps the current setup's clock.
+    expect(parsed.durationMs, isNull);
   });
 
   test('a corrupt payload is no draft, never a crash', () {

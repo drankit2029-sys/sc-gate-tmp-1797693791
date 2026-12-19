@@ -89,7 +89,10 @@ double revisionRetrievability(
   final card = CardState(
     cardId: 0,
     phase: CardPhase.review,
-    stability: candidate.stabilityDays,
+    // Clamped like the scheduler's own state: stability 0 with 0 elapsed
+    // days is 0/0 and a NaN would make the risk sort order-dependent
+    // (r96 panel).
+    stability: math.max(candidate.stabilityDays, Fsrs6.stabilityMin),
     lastReview: candidate.lastReviewedAt,
   );
   return s.retrievability(card, at);
@@ -156,8 +159,15 @@ final class ForgetRiskModel {
         best = i;
       }
     }
-    return best < 0 ? null : featureNames[best];
+    // A barely positive contribution is noise, not a pattern: naming it
+    // turned a weakly trained weight into "your own pattern points at ..."
+    // (r96 panel). The threshold is a fifth of the logit scale.
+    if (best < 0 || bestContribution < minDriverContribution) return null;
+    return featureNames[best];
   }
+
+  /// Smallest weight x value that counts as a real driver (see [topDriver]).
+  static const double minDriverContribution = 0.2;
 
   static ForgetRiskModel untrained() =>
       ForgetRiskModel(weights: const <double>[], samples: 0);

@@ -303,7 +303,7 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('dismissing the resume prompt keeps the stored draft', (
+  testWidgets('the resume prompt is a decision, not dismissible', (
     tester,
   ) async {
     final paper = loadFixture();
@@ -316,19 +316,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Resume this attempt?'), findsOneWidget);
 
-    // Barrier tap: neither Resume nor Start over.
+    // Barrier tap: neither Resume nor Start over. The prompt used to close
+    // here, leaving the fresh session running over the stored draft - the
+    // next answer change overwrote it, so "dismissed" silently discarded it
+    // (r96 panel).
     await tester.tapAt(const Offset(8, 8));
     await tester.pumpAndSettle();
-    expect(find.text('Resume this attempt?'), findsNothing);
-    await unmount(tester);
-
-    // The old attempt is still offered: the fresh session's dispose flush
-    // must not overwrite it (round 30 panel).
-    await pumpAttempt(tester, paper);
-    await tester.pumpAndSettle();
     expect(find.text('Resume this attempt?'), findsOneWidget);
-    expect(find.textContaining('with 1 answered'), findsOneWidget);
 
+    // The explicit discard is the only way to drop it.
     await tester.tap(find.byKey(const ValueKey('omr-draft-start-over')));
     await tester.pumpAndSettle();
     await unmount(tester);

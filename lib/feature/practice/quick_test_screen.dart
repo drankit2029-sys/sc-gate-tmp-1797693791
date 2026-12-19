@@ -451,8 +451,12 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
             if (remap.containsKey(entry.key)) remap[entry.key]!: entry.value,
         });
       // Keep the remaining clock, not the wall clock: startedAt is shifted
-      // so the countdown continues from liveRemainingMs.
-      _remaining = Duration(milliseconds: draft.liveRemainingMs);
+      // so the countdown continues from liveRemainingMs. A draft from a
+      // LONGER sitting is clamped: the old remaining time used to restore
+      // into a shorter test and the "10-minute" run lasted 30+ (r96 panel).
+      final kept = draft.liveRemainingMs;
+      final cap = widget.duration.inMilliseconds;
+      _remaining = Duration(milliseconds: kept > cap ? cap : kept);
       _startedAt = widget.clock().toUtc().subtract(
         widget.duration - _remaining,
       );
@@ -535,6 +539,7 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
       startedAt: _startedAt,
       savedAt: widget.clock().toUtc(),
       remainingMs: _remaining.inMilliseconds,
+      durationMs: widget.duration.inMilliseconds,
     );
     try {
       await settings.setJson(QuickTestDraft.storageKey, draft.encode());
@@ -739,6 +744,7 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
     } catch (_) {
       // Without the check the worst case is the old double fold.
     }
+    final pending = <SubmittedAttempt>[];
     for (var i = 0; i < results.length; i++) {
       // A skipped question is not evidence of a wrong answer: storing it
       // would fold a false failure into topic mastery and streakWrong
@@ -746,20 +752,26 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
       if (!_isAnswered(i)) continue;
       final result = results[i];
       if (alreadySaved.contains(result.question.id)) continue;
-      try {
-        // The same path as Practice: the attempt is stored AND folded into
-        // topic mastery, so timed-test evidence reaches the weak-topic coach.
-        await widget.questions.recordSubmittedAttempt(
+      // The same path as Practice: the attempt is stored AND folded into
+      // topic mastery, so timed-test evidence reaches the weak-topic coach.
+      pending.add(
+        SubmittedAttempt(
           question: result.question,
           submitted: result.submitted,
           grade: result.grade,
           mode: 'quick_test',
           timeSpentMs: _questionElapsedMs[i] ?? 0,
           sessionId: _sessionId,
-        );
-      } catch (_) {
-        unsaved++;
-      }
+        ),
+      );
+    }
+    try {
+      // ONE transaction for the whole sitting: a per-question loop could
+      // leave it half-saved, and each call opened its own transaction
+      // (r96 panel). A failure rolls everything back and the draft stays.
+      await widget.questions.recordSubmittedAttempts(pending);
+    } catch (_) {
+      unsaved = pending.length;
     }
     if (unsaved > 0 && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

@@ -506,6 +506,9 @@ class _PracticeScreenState extends State<PracticeScreen> {
   String get _emptyMessage {
     if (_topicFilter != null) return 'No questions from this topic match.';
     if (_chapterFilter != null) return 'No questions from this chapter match.';
+    if (_subjectFilter != null) {
+      return 'No questions from this subject match.';
+    }
     if (_hardestOnly) return 'No D5 questions match this filter.';
     if (_examFilter != null ||
         _typeFilter.isNotEmpty ||

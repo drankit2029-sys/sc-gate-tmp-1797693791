@@ -155,6 +155,10 @@ void main() {
     expect(cards.single.front, contains('OMR Q1'));
     expect(cards.single.back, contains('Correct answer: option 1'));
 
+    // The insight aggregates Vault causes: filing the card from this same
+    // screen must refresh it, not wait for re-entry (r96 panel).
+    expect(find.text('R 1'), findsOneWidget);
+
     await _unmount(tester);
   });
 

@@ -18,6 +18,10 @@ void main() {
   tearDown(() => db.close());
 
   /// Launches the app and returns the resolved theme mode.
+  ///
+  /// Bounded pumps, not pumpAndSettle: the shell runs continuous work (a
+  /// ticking countdown among it), so "settled" never arrives and the first
+  /// version of this test hung the gate for its 10-minute timeout (r96).
   Future<ThemeMode> launch(WidgetTester tester) async {
     await tester.pumpWidget(
       StudyCompanionApp(
@@ -25,12 +29,21 @@ void main() {
         debugAdsConsent: (_) async => false,
       ),
     );
-    await tester.pumpAndSettle();
+    // The stored choice is read from the in-memory database on a microtask,
+    // then the MaterialApp animates the theme in (200 ms default).
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     // Null means the MaterialApp default, which is the system mode.
-    return tester
-            .widget<MaterialApp>(find.byType(MaterialApp).first)
-            .themeMode ??
+    final mode =
+        tester.widget<MaterialApp>(find.byType(MaterialApp).first).themeMode ??
         ThemeMode.system;
+    // Unmount inside the test so drift's stream-cleanup timer fires here
+    // instead of lingering as a pending timer (the reason the first version
+    // hung the gate).
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+    return mode;
   }
 
   testWidgets('no stored choice follows the system', (tester) async {
