@@ -459,7 +459,7 @@ The theme's documented motion rule already exists: press 100 ms, selection
 
 | ID | Trigger / surface | Today | Status | Spec |
 |---|---|---|---|---|
-| G1 | Route push/pop (every screen) | FadeForwards on all platforms | **EXISTS** | Keep. 300 ms, framework curve, shape N/A (`main.dart:476-484`, `817-825`) |
+| G1 | Route push/pop (every screen) | FadeForwards on Android/desktop, Cupertino on iOS/macOS | **EXISTS** | Keep. 300 ms, framework curve, shape N/A (`main.dart:476-484`, `817-825`); Cupertino keeps the edge-swipe back gesture |
 | G2 | Bottom-nav tab switch | Content replaced instantly | **MISSING** | `AnimatedSwitcher` 200 ms easeOutCubic around the tab child, keyed by index; nav indicator is the framework's own animation |
 | G3 | Dialog open/close | Material default scale+fade | **EXISTS** | Keep; 28 radius (`main.dart:457-461`, `802-806`) |
 | G4 | Bottom-sheet open/close | Material default slide | **EXISTS** | Keep; 28 top radius (`main.dart:467-471`, `812-816`) |

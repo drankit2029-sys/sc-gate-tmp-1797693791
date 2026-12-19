@@ -601,6 +601,49 @@ void main() {
     await leave();
   });
 
+  testWidgets('a resumed CBT restores its numeric entry and sign', (
+    tester,
+  ) async {
+    // The resume test above only covers MCQ answers and the index; the
+    // Section-B keypad text (with its leading '-') is restored by a separate
+    // path (r95 panel).
+    final paper = multiJeePaper();
+    Future<void> open() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: JeeCbtScreen(
+            paper: paper,
+            attempts: AttemptRepository(db),
+            settings: SettingsRepository(db),
+            tickInterval: Duration.zero,
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await open();
+    await tapKey(tester, const ValueKey('jee-palette-1'));
+    await tapKey(tester, const ValueKey('jee-key-5'));
+    await tapKey(tester, const ValueKey('jee-key-sign'));
+    expect(numericValue(tester), '-5');
+
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+
+    await open();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('jee-draft-resume')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Question 2 of 2'), findsOneWidget);
+    expect(numericValue(tester), '-5');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('current-question ring is separated from the bubble fill', (
     tester,
   ) async {
@@ -813,6 +856,58 @@ void main() {
         tester.getRect(find.byType(AppBar)).bottom,
       );
     }
+  });
+
+  testWidgets('expiry auto-submits once, saves the attempt and clears the '
+      'draft', (tester) async {
+    // The JEE shell had the same expiry code as OMR but no test (r95 panel).
+    var now = DateTime.utc(2026, 1, 2, 9);
+    final settings = SettingsRepository(db);
+    final paper = PaperImport(
+      paperId: 'jee-expiry',
+      sourceLabel: 'Expiry',
+      examConfig: ExamConfigs.jeeMain,
+      sittingLabel: 'Test',
+      durationMin: 1,
+      marks: Marks.standard,
+      questions: const <PaperQuestion>[
+        PaperQuestion(
+          correctKey: 0,
+          syllabusItemId: 'phy-04-laws-of-motion',
+          options: <String>['one', 'two', 'three', 'four'],
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: JeeCbtScreen(
+          paper: paper,
+          attempts: AttemptRepository(db),
+          settings: settings,
+          tickInterval: const Duration(milliseconds: 50),
+          clock: () => now,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('jee-option-0-0')));
+    await tester.pump();
+    now = now.add(const Duration(minutes: 2));
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('jee-result')), findsOneWidget);
+    expect(await db.select(db.attempts).get(), hasLength(1));
+    expect(await settings.getJson('jee.draft.jee-expiry'), isNull);
+
+    // The ticker is stopped: further ticks save no second attempt.
+    now = now.add(const Duration(minutes: 5));
+    await tester.pump(const Duration(milliseconds: 120));
+    expect(await db.select(db.attempts).get(), hasLength(1));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
   });
 }
 

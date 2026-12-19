@@ -62,6 +62,7 @@ class JeeCbtScreen extends StatefulWidget {
     this.cards,
     this.seedLoader,
     this.tickInterval = const Duration(seconds: 1),
+    this.clock,
   });
 
   final PaperImport paper;
@@ -79,6 +80,10 @@ class JeeCbtScreen extends StatefulWidget {
   /// Syllabus loader for chapter titles in the result breakdown; null keeps
   /// the raw ids.
   final SyllabusSeedLoader? seedLoader;
+
+  /// Injectable wall clock (expiry and resume maths), like the OMR shell's;
+  /// tests advance it instead of waiting a real minute.
+  final DateTime Function()? clock;
   final Duration tickInterval;
 
   @override
@@ -175,6 +180,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     return OmrTimer(
       answeringDuration: Duration(minutes: widget.paper.durationMin),
       windowDuration: windowMin == null ? null : Duration(minutes: windowMin),
+      clock: widget.clock,
     );
   }
 
@@ -297,7 +303,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     final remainingMs = draft.remainingMs;
     if (remainingMs == null) return;
     // Dead time is debited from both clocks: a kill is not a free pause.
-    _timer = resumeTimerFromDraft(draft);
+    _timer = resumeTimerFromDraft(draft, clock: widget.clock);
     _timer.start();
     _timer.restoreQuestionTime(<int, Duration>{
       for (final entry in draft.timeSpentMs.entries)

@@ -9,19 +9,16 @@
 	<key>NSPrivacyCollectedDataTypes</key>
 	<array>
 		<!--
-			Empty on purpose, verified against the current tree: AdMob and
-			StoreKit are linked on iOS (ios/Runner/GeneratedPluginRegistrant.m
-			registers FLTGoogleMobileAdsPlugin and InAppPurchasePlugin), but
-			the app never initialises either SDK there. FLTGoogleMobileAdsPlugin
-			only starts GADMobileAds from the Dart `MobileAds#initialize` call,
-			and lib/feature/monetization/ad_banner.dart returns before that on
-			non-Android platforms; billing is gated off iOS the same way. The
-			linked SDKs therefore collect nothing in this app, and iOS has no
-			ads, so declaring ad or purchase data types here would contradict
-			docs/privacy-policy.md ("There is no ad monetization on iOS").
-			The Google Mobile Ads SDK ships its own privacy manifest inside its
-			xcframework for any declarations it owns. Re-check this list if iOS
-			monetization is ever enabled.
+			Empty on purpose, verified against the current tree: the macOS
+			registrant (macos/Flutter/GeneratedPluginRegistrant.swift) links
+			file_picker_darwin, file_selector_macos, flutter_local_notifications,
+			in_app_purchase_storekit and webview_flutter_wkwebview - no ad SDK
+			at all - and the app never initialises the purchase SDK here
+			(lib/feature/monetization/purchase_service.dart is Android-only).
+			Declaring collected data types would contradict
+			docs/privacy-policy.md. The InAppPurchase plugin ships its own
+			privacy manifest for anything it declares. Re-check this list if
+			macOS monetization is ever enabled.
 		-->
 	</array>
 	<!--

@@ -668,10 +668,7 @@ bool _hasNonIntegralStructuralNumber(Object? value) {
 bool _hasFractionalKey(Object? value) {
   final raw = value is List ? value : <Object?>[value];
   return raw.any(
-    (item) =>
-        item is num &&
-        item.isFinite &&
-        item != item.truncateToDouble(),
+    (item) => item is num && item.isFinite && item != item.truncateToDouble(),
   );
 }
 
