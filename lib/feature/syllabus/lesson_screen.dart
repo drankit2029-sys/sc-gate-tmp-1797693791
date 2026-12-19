@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/lesson/lesson.dart';
 import '../common/feature_metrics.dart';
+import '../common/page_width.dart';
 import '../common/semantics_text.dart';
 
 class LessonScreen extends StatelessWidget {
@@ -25,8 +26,9 @@ class LessonScreen extends StatelessWidget {
     final scheme = theme.colorScheme;
     return Scaffold(
       appBar: AppBar(title: const Text('Lesson')),
-      body: SafeArea(
-        child: ListView(
+      body: PageWidth(
+        child: SafeArea(
+          child: ListView(
           key: const ValueKey('lesson-body'),
           padding: const EdgeInsets.fromLTRB(
             FeatureMetrics.pageHorizontal,
@@ -55,7 +57,8 @@ class LessonScreen extends StatelessWidget {
             const SizedBox(height: 12),
             for (final section in lesson.sections)
               _SectionCard(section: section),
-          ],
+            ],
+          ),
         ),
       ),
     );

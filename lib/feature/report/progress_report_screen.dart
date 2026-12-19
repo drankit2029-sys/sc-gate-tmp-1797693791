@@ -77,7 +77,8 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Progress report')),
-      body: FutureBuilder<ExamProgressReport>(
+      body: PageWidth(
+        child: FutureBuilder<ExamProgressReport>(
         future: _report,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
@@ -108,7 +109,8 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
               ],
             ],
           );
-        },
+          },
+        ),
       ),
     );
   }

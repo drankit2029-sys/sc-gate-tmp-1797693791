@@ -30,6 +30,7 @@ import '../syllabus/syllabus_seed_loader.dart';
 import '../common/feature_chip.dart';
 import '../common/answer_label.dart';
 import '../common/feature_metrics.dart';
+import '../common/page_width.dart';
 import '../common/passage_panel.dart';
 import '../common/question_diagram.dart';
 import '../common/statement_grid_input.dart';
@@ -729,11 +730,13 @@ class _PracticeScreenState extends State<PracticeScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: MotionTokens.durationOf(context, MotionTokens.swapIn),
-          switchInCurve: MotionTokens.swapInCurve,
-          child: _body(context),
+      body: PageWidth(
+        child: SafeArea(
+          child: AnimatedSwitcher(
+            duration: MotionTokens.durationOf(context, MotionTokens.swapIn),
+            switchInCurve: MotionTokens.swapInCurve,
+            child: _body(context),
+          ),
         ),
       ),
     );

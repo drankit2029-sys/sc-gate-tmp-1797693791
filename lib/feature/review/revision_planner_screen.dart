@@ -21,6 +21,7 @@ import '../../core/syllabus/syllabus_seed.dart';
 import '../../data/db/app_database.dart';
 import '../../data/repositories/study_repository.dart';
 import '../common/feature_metrics.dart';
+import '../common/page_width.dart';
 import '../common/semantics_text.dart';
 import '../syllabus/syllabus_seed_loader.dart';
 import 'review_screen.dart';
@@ -419,7 +420,7 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Revision plan')),
-      body: _buildBody(context),
+      body: PageWidth(child: _buildBody(context)),
     );
   }
 

@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/feature_metrics.dart';
+import '../common/page_width.dart';
 import '../common/motion.dart';
 import '../common/omr_timer.dart';
 import 'app_picker_screen.dart';
@@ -517,13 +518,15 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
     if (!FocusScreen.blockerSupported) {
       return Scaffold(
         appBar: AppBar(title: const Text('Focus session')),
-        body: Align(
-          alignment: Alignment.topCenter,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(FeatureMetrics.pageHorizontal),
-            child: _FocusTimerCard(
-              tickInterval: widget.tickInterval,
-              clock: widget.clock,
+        body: PageWidth(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(FeatureMetrics.pageHorizontal),
+              child: _FocusTimerCard(
+                tickInterval: widget.tickInterval,
+                clock: widget.clock,
+              ),
             ),
           ),
         ),
@@ -560,7 +563,8 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
         // all below it. When the content outgrows the viewport the scroll view
         // takes the full height and the anchor no longer matters.
         alignment: Alignment.topCenter,
-        child: SingleChildScrollView(
+        child: PageWidth(
+          child: SingleChildScrollView(
           padding: const EdgeInsets.all(FeatureMetrics.pageHorizontal),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -910,6 +914,7 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
                 ),
               ],
             ],
+            ),
           ),
         ),
       ),
