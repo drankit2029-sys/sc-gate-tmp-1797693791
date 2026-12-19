@@ -58,9 +58,8 @@ void main() {
         reason: 'a shipped purpose string must be explained in the policy',
       );
     }
-    final android = File(
-      'android/app/src/main/AndroidManifest.xml',
-    ).readAsStringSync();
+    final android = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
     if (android.contains('android:allowBackup="false"')) {
       expect(
         policy,

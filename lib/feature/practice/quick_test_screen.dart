@@ -869,6 +869,53 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
     return _questionView();
   }
 
+  /// Question counter, answered count and test progress: the header
+  /// half of [_questionView], split out so neither grows past a
+  /// screenful (r94 panel).
+  Widget _questionHeader() {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        FeatureMetrics.pageHorizontal,
+        8,
+        FeatureMetrics.pageHorizontal,
+        0,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Question ${_index + 1} of ${_session.length}',
+                  style: theme.textTheme.labelLarge,
+                ),
+              ),
+              Text(
+                '$_answeredCount answered',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: (_index + 1) / _session.length,
+              minHeight: 6,
+              semanticsLabel: 'Test progress',
+              semanticsValue: '${_index + 1}',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _questionView() {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -878,45 +925,7 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
       key: ValueKey('quick-test-question-${question.id}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            FeatureMetrics.pageHorizontal,
-            8,
-            FeatureMetrics.pageHorizontal,
-            0,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Question ${_index + 1} of ${_session.length}',
-                      style: theme.textTheme.labelLarge,
-                    ),
-                  ),
-                  Text(
-                    '$_answeredCount answered',
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: (_index + 1) / _session.length,
-                  minHeight: 6,
-                  semanticsLabel: 'Test progress',
-                  semanticsValue: '${_index + 1}',
-                ),
-              ),
-            ],
-          ),
-        ),
+        _questionHeader(),
         Expanded(
           child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(

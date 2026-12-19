@@ -201,9 +201,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('Q2: answered option 1'), findsOneWidget);
 
-    await tester.ensureVisible(
-      find.byKey(ValueKey('attempt-$second-delete')),
-    );
+    await tester.ensureVisible(find.byKey(ValueKey('attempt-$second-delete')));
     await tester.tap(find.byKey(ValueKey('attempt-$second-delete')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(ValueKey('attempt-$second-delete-confirm')));

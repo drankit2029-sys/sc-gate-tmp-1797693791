@@ -164,12 +164,9 @@ void main() {
       MaterialApp(
         home: Builder(
           builder: (context) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(2),
-            ),
-            child: SettingsScreen(
-              purchaseService: _FakePurchaseController(),
-            ),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(2)),
+            child: SettingsScreen(purchaseService: _FakePurchaseController()),
           ),
         ),
       ),

@@ -808,8 +808,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
                     child: featureFilterChip(
                       context,
                       key: const ValueKey('practice-filter-more'),
-                      label:
-                          _typeFilter.isEmpty && _difficultyFilter.isEmpty
+                      label: _typeFilter.isEmpty && _difficultyFilter.isEmpty
                           ? 'More filters'
                           : 'Filters (${_typeFilter.length + _difficultyFilter.length})',
                       selected:
@@ -823,12 +822,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
                       padding: const EdgeInsets.only(right: 8),
                       child: featureFilterChip(
                         context,
-                        key: ValueKey(
-                          'practice-filter-${subject ?? 'all'}',
-                        ),
-                        label: subject == null
-                            ? 'All'
-                            : _subjectLabel(subject),
+                        key: ValueKey('practice-filter-${subject ?? 'all'}'),
+                        label: subject == null ? 'All' : _subjectLabel(subject),
                         selected: _subjectFilter == subject,
                         onSelected: (_) => _setSubjectFilter(subject),
                       ),
@@ -895,10 +890,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
             borderRadius: BorderRadius.circular(4),
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: progress),
-              duration: MotionTokens.durationOf(
-                context,
-                MotionTokens.progress,
-              ),
+              duration: MotionTokens.durationOf(context, MotionTokens.progress),
               curve: MotionTokens.progressCurve,
               builder: (context, value, _) => LinearProgressIndicator(
                 value: value,

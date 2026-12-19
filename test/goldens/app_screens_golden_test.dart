@@ -49,6 +49,7 @@ import 'package:study_companion/data/backup/backup_actions.dart';
 import 'package:study_companion/feature/settings/settings_screen.dart';
 
 import '../feature/practice/practice_fixtures.dart';
+
 import 'package:study_companion/feature/syllabus/syllabus_screen.dart';
 import 'package:study_companion/feature/syllabus/syllabus_seed_loader.dart';
 import 'package:study_companion/feature/vault/ui/vault_card_query.dart';
