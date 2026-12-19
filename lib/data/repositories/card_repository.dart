@@ -235,10 +235,7 @@ WHERE NOT EXISTS (
     WHERE earlier.card_id = today.card_id AND earlier.reviewed_at < ?
 )
 ''',
-          variables: [
-            Variable.withInt(seconds),
-            Variable.withInt(seconds),
-          ],
+          variables: [Variable.withInt(seconds), Variable.withInt(seconds)],
           readsFrom: {_db.reviews},
         )
         .getSingle();

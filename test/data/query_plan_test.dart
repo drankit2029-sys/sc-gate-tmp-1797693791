@@ -78,13 +78,16 @@ void main() {
     expect(planText, contains('idx_questions_status_random_key_id'));
   });
 
-  test('the new-card allowance probes instead of scanning every review', () async {
-    await CardRepository(db).introducedSince(DateTime.utc(2026, 1, 1));
+  test(
+    'the new-card allowance probes instead of scanning every review',
+    () async {
+      await CardRepository(db).introducedSince(DateTime.utc(2026, 1, 1));
 
-    final planText = await plan(lastWhere(capture.selects, 'earlier'));
-    // The outer slice reads only recent reviews; the inner probe is a point
-    // lookup on the covering index.
-    expect(planText, contains('idx_reviews_reviewed_at'), reason: planText);
-    expect(planText, contains('idx_reviews_card_reviewed'), reason: planText);
-  });
+      final planText = await plan(lastWhere(capture.selects, 'earlier'));
+      // The outer slice reads only recent reviews; the inner probe is a point
+      // lookup on the covering index.
+      expect(planText, contains('idx_reviews_reviewed_at'), reason: planText);
+      expect(planText, contains('idx_reviews_card_reviewed'), reason: planText);
+    },
+  );
 }
