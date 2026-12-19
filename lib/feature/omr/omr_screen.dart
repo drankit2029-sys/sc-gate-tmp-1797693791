@@ -358,6 +358,15 @@ class _OmrScreenState extends State<OmrScreen> {
     String? error;
 
     try {
+      // The picked-file path checks the byte cap before reading; a paper
+      // restored from settings (resume) or a backup must get the same bound
+      // before it is decoded (r94 panel).
+      if (body.length > PaperImportLimits.maxPaperBytes) {
+        error =
+            'That paper is larger than '
+            '${PaperImportLimits.maxPaperBytes ~/ (1024 * 1024)} MB.';
+        throw const FormatException('paper too large');
+      }
       final knownIds = await _syllabusIds();
       final parsed = PaperImportParser.parse(body, knownSyllabusIds: knownIds);
       final paper = parsed.paper;
@@ -378,7 +387,8 @@ class _OmrScreenState extends State<OmrScreen> {
             .toList(growable: false);
       }
     } catch (exception) {
-      error = 'Import failed: $exception';
+      // A specific reason set before the throw (size cap) is kept.
+      error ??= 'Import failed: $exception';
     }
 
     if (!mounted) return;

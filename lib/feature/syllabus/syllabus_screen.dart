@@ -664,6 +664,7 @@ class _SyllabusHeader extends StatelessWidget {
                           // shrinks, the stroke and colours are unchanged.
                           child: CircularProgressIndicator(
                             value: animated,
+                            semanticsLabel: 'Syllabus progress',
                             strokeWidth: 6,
                             backgroundColor: _ringTrackColor(theme),
                           ),

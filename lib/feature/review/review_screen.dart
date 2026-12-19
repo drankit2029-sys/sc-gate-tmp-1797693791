@@ -548,8 +548,8 @@ class _ReviewScreenState extends State<ReviewScreen>
                               context,
                               MotionTokens.swapIn,
                             ),
-                            switchInCurve: Curves.easeOutCubic,
-                            switchOutCurve: Curves.easeInOut,
+                            switchInCurve: MotionTokens.swapInCurve,
+                            switchOutCurve: MotionTokens.swapOutCurve,
                             // Top-aligned during the cross-fade: the taller
                             // revealed card grows downward, so the prompt
                             // keeps its y instead of being re-centred by the
@@ -575,8 +575,8 @@ class _ReviewScreenState extends State<ReviewScreen>
                                 context,
                                 MotionTokens.swapIn,
                               ),
-                              switchInCurve: Curves.easeOutCubic,
-                              switchOutCurve: Curves.easeInOut,
+                              switchInCurve: MotionTokens.swapInCurve,
+                              switchOutCurve: MotionTokens.swapOutCurve,
                               child: KeyedSubtree(
                                 key: ValueKey(_nextDue),
                                 child: _NextDueLine(due: _nextDue!),
@@ -600,8 +600,8 @@ class _ReviewScreenState extends State<ReviewScreen>
                       context,
                       MotionTokens.swapIn,
                     ),
-                    switchInCurve: Curves.easeOutCubic,
-                    switchOutCurve: Curves.easeInOut,
+                    switchInCurve: MotionTokens.swapInCurve,
+                    switchOutCurve: MotionTokens.swapOutCurve,
                     child: revealed
                         ? _GradeBar(
                             key: const ValueKey('review-grade-bar'),
@@ -710,6 +710,7 @@ class _ProgressHeader extends StatelessWidget {
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
                     value: animated,
+                    semanticsLabel: 'Review progress',
                     minHeight: 8,
                     color: scheme.primary,
                     backgroundColor: scheme.surfaceContainerHighest,

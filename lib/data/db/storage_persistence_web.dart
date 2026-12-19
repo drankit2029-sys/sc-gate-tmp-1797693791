@@ -40,6 +40,14 @@ Future<StoragePersistenceResult> requestStoragePersistence() async {
   }
 }
 
+/// How long startup waits for the persist() prompt before giving up on it.
+///
+/// The request itself keeps running in the browser: only the answer we can
+/// show this launch is lost. Waiting the full startup on a prompt the
+/// student never sees - or one a headless browser never resolves - froze the
+/// first frame for seconds (r94 panel).
+const Duration _persistBudget = Duration(milliseconds: 250);
+
 Future<StoragePersistenceResult> _request() async {
   final storage = _navigator.storage;
   var persisted = (await storage.persisted().toDart).toDart;
@@ -47,7 +55,12 @@ Future<StoragePersistenceResult> _request() async {
     // The prompt (if the browser shows one) happens here. The answer is
     // re-read because persist() resolves before persisted() reflects it in
     // some browser versions.
-    await storage.persist().toDart;
+    try {
+      await storage.persist().toDart.timeout(_persistBudget);
+    } on TimeoutException {
+      // Not a grant: the export prompt must still fire.
+      return const StoragePersistenceResult.timedOut();
+    }
     persisted = (await storage.persisted().toDart).toDart;
   }
   return persisted

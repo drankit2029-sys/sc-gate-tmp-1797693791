@@ -627,6 +627,19 @@ class PurchaseService implements PurchaseController {
     // must not revoke (round 31 panel).
     final restoring = _restoreAwaitingAnswer && _current is PurchaseRestoring;
     _restoreAwaitingAnswer = false;
+    // Only an owned-list answer - empty, or entries the store considers
+    // purchased - proves what the account owns. A cancel/error/pending event
+    // is not a revocation: it must also cancel a revoke confirmation armed
+    // by an earlier empty answer (r94 panel).
+    final answeredOwnedList = purchases.every(
+      (p) =>
+          p.status == StorePurchaseStatus.purchased ||
+          p.status == StorePurchaseStatus.restored,
+    );
+    if (!answeredOwnedList) {
+      _revokeConfirm?.cancel();
+      _revokeConfirm = null;
+    }
     var deliveredOurSku = false;
     for (final purchase in purchases) {
       final ours = purchase.productId == _productId;
@@ -681,14 +694,6 @@ class PurchaseService implements PurchaseController {
       _restoreTimer?.cancel();
       _restoreTimer = null;
       _restoreAwaitingAnswer = false;
-      // Only an owned-list answer - empty, or entries the store considers
-      // purchased - proves what the account owns. A cancel/error/pending
-      // event must never revoke a legitimate unlock (r94 panel).
-      final answeredOwnedList = purchases.every(
-        (p) =>
-            p.status == StorePurchaseStatus.purchased ||
-            p.status == StorePurchaseStatus.restored,
-      );
       if (!deliveredOurSku && answeredOwnedList) {
         if (!_restoreWasOwned) {
           // Nothing was granted: leave the restoring state now instead of
@@ -709,6 +714,9 @@ class PurchaseService implements PurchaseController {
             _initialized = false;
             await init();
           });
+          // Still owned until the confirmation decides - a stray error or
+          // cancel event in between must not demote the owner.
+          _set(const PurchaseOwned());
         }
       }
     }

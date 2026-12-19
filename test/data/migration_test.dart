@@ -32,23 +32,23 @@ Future<Map<String, Object>> _schemaShape(AppDatabase db) async {
       .get();
   final shape = <String, Object>{};
   for (final row in tables) {
-    final table = row.read<String>('name');
+    final table = row.data['name'] as String;
     final columns = await db.customSelect('PRAGMA table_info($table)').get();
     shape['table $table'] = <String, String>{
       for (final column in columns)
-        column.read<String>('name'):
-            '${column.read<String>('type')}'
-            ':${column.read<int>('notnull')}'
-            ':${column.read<Object?>('dflt_value')}'
-            ':${column.read<int>('pk')}',
+        column.data['name'] as String:
+            '${column.data['type']}'
+            ':${column.data['notnull']}'
+            ':${column.data['dflt_value']}'
+            ':${column.data['pk']}',
     };
     final indexes = await db.customSelect('PRAGMA index_list($table)').get();
     for (final index in indexes) {
-      final name = index.read<String>('name');
+      final name = index.data['name'] as String;
       if (name.startsWith('sqlite_autoindex')) continue;
       final columns = await db.customSelect('PRAGMA index_info($name)').get();
       shape['index $name'] = <String>[
-        for (final column in columns) column.read<String>('name'),
+        for (final column in columns) column.data['name'] as String,
       ];
     }
   }

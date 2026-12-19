@@ -1582,6 +1582,14 @@ ThemeData appDarkTheme() {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(20)),
       ),
+      // Mirror of light: the selected label carries its weight and the
+      // checkmark uses the same ink as the label (r94 panel: dark dropped
+      // both and fell back to the M3 defaults).
+      secondaryLabelStyle: TextStyle(
+        color: _darkOnSecondaryContainer,
+        fontWeight: FontWeight.w600,
+      ),
+      checkmarkColor: _darkOnSecondaryContainer,
     ),
     // The FAB's M3 default elevation 6 drew a pure-black halo around the 56x56
     // button (68x68 of #000000, 1.10:1 on the scaffold). Flat elevation keeps
@@ -1692,12 +1700,17 @@ ThemeData appDarkTheme() {
         borderRadius: BorderRadius.all(Radius.circular(12)),
         borderSide: BorderSide(color: _darkDivider, width: 2),
       ),
+      // Same rationale as light (round 63): focus is the field's primary
+      // state, so the ring is the primary token, not the outline that
+      // already reads as the enabled boundary (r94 panel: the two themes
+      // resolved the same state differently).
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(12)),
-        borderSide: BorderSide(color: _darkOutline, width: 3),
+        borderSide: BorderSide(color: _darkPrimary, width: 3),
       ),
       hintStyle: TextStyle(color: _darkTextTertiary),
-      prefixIconColor: _darkTextSecondary,
+      // The hint tier, like light: the prefix icon labels the hint.
+      prefixIconColor: _darkTextTertiary,
     ),
     // Menus share the 12px shape of the other small containers.
     popupMenuTheme: PopupMenuThemeData(
