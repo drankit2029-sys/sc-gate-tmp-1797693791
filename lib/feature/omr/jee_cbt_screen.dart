@@ -30,7 +30,6 @@ import '../../core/lifecycle/draft_lifecycle_flush.dart';
 import '../../data/repositories/study_repository.dart';
 import 'attempt_history_screen.dart';
 import 'attempt_submit.dart';
-import '../common/feature_colors.dart';
 import '../common/attempt_option_tile.dart';
 import '../common/attempt_nav_bar.dart';
 import '../common/feature_metrics.dart';
