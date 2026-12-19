@@ -480,7 +480,8 @@ BorderSide? _lightChipSide(Set<WidgetState> states) {
 //
 // The light and dark theme lists carried byte-identical copies of each (r96
 // panel), so a change had to be made twice and would drift.
-final ElevatedButtonThemeData _sharedElevatedButtonTheme =
+/// The raised CTA, shared by both brightnesses (the label is the theme's).
+ElevatedButtonThemeData _sharedElevatedButton(TextStyle ctaLabel) =>
     ElevatedButtonThemeData(
       style: ButtonStyle(
         minimumSize: const WidgetStatePropertyAll<Size>(Size(64, 48)),
@@ -790,7 +791,7 @@ ThemeData appLightTheme() {
         ),
       ),
     ),
-    elevatedButtonTheme: _sharedElevatedButtonTheme,
+    elevatedButtonTheme: _sharedElevatedButton(ctaLabel),
     // The outlined button's boundary is the UI outline, not the faint card
     // hairline, so the button reads as a control on every surface. Width 2 is
     // the same full-row guarantee as the card and input sides (a half-covered
@@ -1826,7 +1827,7 @@ ThemeData appDarkTheme() {
         ),
       ),
     ),
-    elevatedButtonTheme: _sharedElevatedButtonTheme,
+    elevatedButtonTheme: _sharedElevatedButton(ctaLabel),
     segmentedButtonTheme: _sharedSegmentedButtonTheme,
     dialogTheme: _sharedDialogTheme,
     snackBarTheme: _sharedSnackBarTheme,

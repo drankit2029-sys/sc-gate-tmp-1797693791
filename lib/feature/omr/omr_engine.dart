@@ -420,7 +420,9 @@ class OmrResult {
 
   String get scoreLabel => '$rawScore / $maxScore';
 
-  /// `correct + wrong + unattempted` always equals [totalQuestions].
+  /// `correct + wrong + unattempted + partial` always equals
+  /// [totalQuestions] (a JEE Advanced partial award is in none of the first
+  /// three).
   Map<String, Object?> toJson() => <String, Object?>{
     'raw_score': rawScore,
     'max_score': maxScore,
@@ -518,6 +520,11 @@ OmrResult grade(
       // set, +1..+3 for an incomplete but fully correct subset, the penalty
       // for any wrong option. `correct` still means fully correct; `partial`
       // carries the positive non-final award.
+      // The multi-key table is absolute (+4/+3/+2/+1) and the engine's
+      // maxScore is questions x marks.correct: only a standard paper keeps
+      // an award from exceeding the maximum (the validator admits nothing
+      // else - r96 panel).
+      assert(paper.marks.correct == Marks.standard.correct);
       final awarded = gradeMultiKey(
         question.answerKeySet,
         selected,

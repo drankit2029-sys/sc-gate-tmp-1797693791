@@ -26,7 +26,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    return tester.widget<MaterialApp>(find.byType(MaterialApp).first).themeMode;
+    // Null means the MaterialApp default, which is the system mode.
+    return tester
+            .widget<MaterialApp>(find.byType(MaterialApp).first)
+            .themeMode ??
+        ThemeMode.system;
   }
 
   testWidgets('no stored choice follows the system', (tester) async {

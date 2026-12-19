@@ -189,6 +189,15 @@ void main() {
       expect(result.partial, 1);
       expect(result.perQuestion.single.correct, isFalse);
       expect(result.perQuestion.single.partial, 1);
+      // The buckets still reconcile: a partial is in none of the first
+      // three, so the old three-term identity is false here (r96 panel).
+      expect(
+        result.correct +
+            result.wrong +
+            result.unattempted +
+            result.partial,
+        result.totalQuestions,
+      );
     });
 
     test('a multi-key question left blank is unattempted', () {

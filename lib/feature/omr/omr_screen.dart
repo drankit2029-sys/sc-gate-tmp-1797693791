@@ -259,6 +259,10 @@ class _OmrScreenState extends State<OmrScreen> {
 
   Future<void> _resume(
     ({String paperId, String mode, String raw, bool expired}) entry,
+  ) => _guarded(() => _openResume(entry));
+
+  Future<void> _openResume(
+    ({String paperId, String mode, String raw, bool expired}) entry,
   ) async {
     await _importPaperJson(entry.raw);
     final imported = _paper;
@@ -296,7 +300,8 @@ class _OmrScreenState extends State<OmrScreen> {
       return;
     }
     final mode = OmrMode.values.firstWhere((m) => m.name == entry.mode);
-    await _startAttempt(mode);
+    // Already inside the guard of the resume tap.
+    await _openAttempt(mode);
     if (mounted) await _loadResumable();
   }
 
@@ -450,7 +455,27 @@ class _OmrScreenState extends State<OmrScreen> {
     }
   }
 
-  Future<void> _startAttempt(OmrMode mode) async {
+  /// One attempt route at a time.
+  ///
+  /// Two quick taps both passed the async gap (a settings read, a paper
+  /// remember) and pushed two shells sharing one draft key - two timers,
+  /// both offering the same draft (r96 panel).
+  bool _startingAttempt = false;
+
+  Future<void> _guarded(Future<void> Function() open) async {
+    if (_startingAttempt) return;
+    _startingAttempt = true;
+    try {
+      await open();
+    } finally {
+      _startingAttempt = false;
+    }
+  }
+
+  Future<void> _startAttempt(OmrMode mode) =>
+      _guarded(() => _openAttempt(mode));
+
+  Future<void> _openAttempt(OmrMode mode) async {
     final current = _paper;
     if (current == null) return;
     // Apply stored key edits (same as JEE/resume paths) so a corrected key is
@@ -665,7 +690,9 @@ class _OmrScreenState extends State<OmrScreen> {
   }
 
   /// Opens the per-chapter tally entry for a mock sat elsewhere.
-  Future<void> _openQuickLog() async {
+  Future<void> _openQuickLog() => _guarded(_openQuickLogRoute);
+
+  Future<void> _openQuickLogRoute() async {
     await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (context) => QuickLogScreen(
@@ -717,7 +744,9 @@ class _OmrScreenState extends State<OmrScreen> {
     }
   }
 
-  Future<void> _startJeeCbt() async {
+  Future<void> _startJeeCbt() => _guarded(_openJeeCbt);
+
+  Future<void> _openJeeCbt() async {
     final current = _paper;
     if (current == null) return;
     // A resumed or re-imported paper may carry stale keys: the stored entry
