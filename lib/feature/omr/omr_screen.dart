@@ -692,10 +692,25 @@ class _OmrScreenState extends State<OmrScreen> {
     // The edit is the student's latest word on the key: persist it now, or a
     // later re-import (which never clobbers a stored entry) would hide it
     // from every resumed attempt.
+    //
+    // Stored against the identity of the paper as IMPORTED, not as edited: a
+    // resume re-parses the raw body and then applies these keys, so the
+    // edited fingerprint would never match and the edits - and with them the
+    // attempt draft - were silently dropped (r96 panel).
+    var identity = paperContentFingerprint(paper);
+    final raw = _paperRaw;
+    if (raw != null) {
+      final reparsed = PaperImportParser.parse(
+        raw,
+        knownSyllabusIds: const <String>{},
+      );
+      final base = reparsed.paper;
+      if (base != null) identity = paperContentFingerprint(base);
+    }
     try {
       await widget.settings.setJson(
         paperKeysSetting(paper.paperId),
-        encodePaperKeys(_paper!),
+        encodePaperKeys(_paper!, identity: identity),
       );
     } catch (_) {
       // The attempt still uses the edited paper in memory.

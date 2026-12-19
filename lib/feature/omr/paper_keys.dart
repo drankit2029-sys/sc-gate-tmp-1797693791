@@ -17,8 +17,14 @@ String paperKeysSetting(String paperId) => 'omr.keys.$paperId';
 ///
 /// Tied to the paper's content fingerprint: a corrected re-import under the
 /// same paper id must not be graded with the old keys (r94 panel).
-String encodePaperKeys(PaperImport paper) => jsonEncode({
-  'fingerprint': paperContentFingerprint(paper),
+///
+/// [identity] is the fingerprint of the paper a resume RE-IMPORTS (the raw
+/// body, before any key edit); it defaults to [paper]'s own. A caller that
+/// has just edited keys must pass the pre-edit identity: storing the edited
+/// fingerprint made [applyPaperKeys] reject the edits and the attempt draft
+/// be discarded on resume (r96 panel).
+String encodePaperKeys(PaperImport paper, {String? identity}) => jsonEncode({
+  'fingerprint': identity ?? paperContentFingerprint(paper),
   'keys': [
     for (final question in paper.questions)
       if (!question.hasCorrectKey)

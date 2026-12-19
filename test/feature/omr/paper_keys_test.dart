@@ -3,6 +3,7 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/core/import/paper_import.dart';
+import 'package:study_companion/feature/omr/attempt_draft.dart';
 import 'package:study_companion/feature/omr/paper_keys.dart';
 
 const PaperImport _paper = PaperImport(
@@ -52,6 +53,22 @@ void main() {
     ]);
     final stored = encodePaperKeys(_paper);
     expect(_keys(applyPaperKeys(changed, stored)), [0, 3]);
+  });
+
+  test('an edit stored against the pre-edit identity still applies', () {
+    // The editor has the paper WITH earlier edits applied; the identity it
+    // stores must still describe the raw body a resume re-imports, or the
+    // edits (and the attempt draft keyed on the edited paper) are dropped on
+    // resume (r96 panel).
+    final edited = _paper.withQuestions(<PaperQuestion>[
+      _paper.questions.first.withCorrectKeys(<int>{2}),
+      _paper.questions.last,
+    ]);
+    final stored = encodePaperKeys(
+      edited,
+      identity: paperContentFingerprint(_paper),
+    );
+    expect(_keys(applyPaperKeys(_paper, stored)), [2, -1]);
   });
 
   test('a multi-correct key set survives the round trip', () {

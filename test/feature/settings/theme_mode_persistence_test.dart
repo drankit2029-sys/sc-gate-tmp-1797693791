@@ -34,24 +34,21 @@ void main() {
   });
 
   testWidgets('a stored JSON name is applied', (tester) async {
-    await SettingsRepository(
-      db,
-    ).setJson(SettingsRepository.themeModeKey, jsonEncode('dark'));
+    await SettingsRepository(db)
+        .setJson(SettingsRepository.themeModeKey, jsonEncode('dark'));
     expect(await launch(tester), ThemeMode.dark);
   });
 
   testWidgets('a legacy bare name is applied', (tester) async {
     // Older installs wrote the raw name, not JSON text.
-    await SettingsRepository(
-      db,
-    ).setJson(SettingsRepository.themeModeKey, 'light');
+    await SettingsRepository(db)
+        .setJson(SettingsRepository.themeModeKey, 'light');
     expect(await launch(tester), ThemeMode.light);
   });
 
   testWidgets('an unknown name keeps the system default', (tester) async {
-    await SettingsRepository(
-      db,
-    ).setJson(SettingsRepository.themeModeKey, jsonEncode('sepia'));
+    await SettingsRepository(db)
+        .setJson(SettingsRepository.themeModeKey, jsonEncode('sepia'));
     expect(await launch(tester), ThemeMode.system);
   });
 
