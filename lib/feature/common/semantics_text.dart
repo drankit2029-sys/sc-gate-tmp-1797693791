@@ -17,10 +17,8 @@ class Heading extends StatelessWidget {
   final TextStyle? style;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    header: true,
-    child: Text(text, style: style),
-  );
+  Widget build(BuildContext context) =>
+      Semantics(header: true, child: Text(text, style: style));
 }
 
 /// A status or error line announced when it appears or changes.
@@ -31,8 +29,6 @@ class LiveStatus extends StatelessWidget {
   final TextStyle? style;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    liveRegion: true,
-    child: Text(text, style: style),
-  );
+  Widget build(BuildContext context) =>
+      Semantics(liveRegion: true, child: Text(text, style: style));
 }

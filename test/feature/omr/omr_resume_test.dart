@@ -292,15 +292,29 @@ void main() {
       isNotNull,
       reason: 'the uncommitted attempt must stay resumable',
     );
-    // No clock on the rescue copy: a zero-remaining draft is isExpired and
-    // the next open would discard it unread, contradicting the result
-    // screen's "kept as a draft to resume" (r93 panel).
+    // The rescue copy keeps the clock: an expired draft is salvaged on
+    // reopen (graded and re-inserted), while a clock-less one rebuilt a FULL
+    // timer and turned the failed submit into a free pause (r95 panel).
     expect(
       (jsonDecode(rescue!) as Map<String, dynamic>)['remainingMs'],
-      isNull,
+      isA<int>(),
     );
 
     await unmount(tester);
+
+    // Reopen: the rescue copy is expired, so it is salvaged - graded and
+    // re-inserted - instead of resuming with a fresh full timer.
+    await pumpAttempt(tester, paper);
+    await tester.pumpAndSettle();
+    expect(find.text('Resume this attempt?'), findsNothing);
+    expect(find.byKey(const ValueKey('omr-result')), findsOneWidget);
+
+    // Without the failure the salvage persists the attempt.
+    await db.customStatement('DROP TRIGGER fail_attempt_insert');
+    await unmount(tester);
+    await pumpAttempt(tester, paper);
+    await tester.pumpAndSettle();
+    expect(await db.select(db.attempts).get(), hasLength(1));
   });
 
   testWidgets('dismissing the resume prompt keeps the stored draft', (

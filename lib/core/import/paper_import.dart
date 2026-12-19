@@ -83,6 +83,7 @@ class PaperQuestion {
     this.stemText,
     this.options,
     this.droppedOrMultiCorrect = false,
+    this.fractionalKeyDropped = false,
     this.explanation,
     this.solutionSteps = const <String>[],
     this.imageAsset,
@@ -161,6 +162,7 @@ class PaperQuestion {
     stemText: stemText,
     options: options,
     droppedOrMultiCorrect: droppedOrMultiCorrect,
+    fractionalKeyDropped: fractionalKeyDropped,
     explanation: explanation,
     solutionSteps: solutionSteps,
     imageAsset: imageAsset,
@@ -182,6 +184,7 @@ class PaperQuestion {
       stemText: stemText,
       options: options,
       droppedOrMultiCorrect: droppedOrMultiCorrect,
+      fractionalKeyDropped: fractionalKeyDropped,
       explanation: explanation,
       solutionSteps: solutionSteps,
       imageAsset: imageAsset,
@@ -327,6 +330,10 @@ abstract final class PaperImportCode {
   /// A question arrived without an answer key (correctKey -1). The paper is
   /// usable once the key is filled in the editor, so this is a warning.
   static const String missingAnswerKey = 'missing_answer_key';
+
+  /// The source key was fractional (a JEE Advanced numerical answer) and
+  /// was dropped: the paper imported, but that question needs a key.
+  static const String fractionalAnswerKey = 'fractional_answer_key';
   static const String mcqOptionsNotFour = 'mcq_options_not_four';
   static const String emptyOptionText = 'empty_option_text';
   static const String missingSyllabusItemId = 'missing_syllabus_item_id';
@@ -420,7 +427,9 @@ abstract final class PaperImportValidator {
           errors.add(PaperImportCode.correctKeyOutOfRange);
         }
       }
-      if (!question.hasCorrectKey) {
+      if (question.fractionalKeyDropped) {
+        warnings.add(PaperImportCode.fractionalAnswerKey);
+      } else if (!question.hasCorrectKey) {
         warnings.add(PaperImportCode.missingAnswerKey);
       }
 
@@ -492,7 +501,8 @@ abstract final class PaperImportParser {
       );
     }
 
-    if (decoded is! Map<String, dynamic> || hasNonIntegralNumber(decoded)) {
+    if (decoded is! Map<String, dynamic> ||
+        _hasNonIntegralStructuralNumber(decoded)) {
       return const PaperImportParseResult(
         paper: null,
         validation: PaperImportValidation(
@@ -557,9 +567,11 @@ abstract final class PaperImportParser {
         errors.add(PaperImportCode.invalidQuestionEntry);
         continue;
       }
-      final keys = _parseCorrectKeys(entry['correct_key'] ?? entry['correct']);
+      final rawKeys = entry['correct_key'] ?? entry['correct'];
+      final keys = _parseCorrectKeys(rawKeys);
       questions.add(
         PaperQuestion(
+          fractionalKeyDropped: keys.isEmpty && _hasFractionalKey(rawKeys),
           stemText: entry['stem_text'] is String
               ? entry['stem_text'] as String
               : null,
@@ -632,6 +644,37 @@ List<String>? _parseOptions(Object? value) {
 ///
 /// A key of -1 is kept: it is a legitimate numerical answer, and dropping it
 /// made it indistinguishable from "no key" (r93 panel).
+/// [hasNonIntegralNumber], except that answer keys are skipped.
+///
+/// A fractional number anywhere else is malformed input (round 30 panel),
+/// but a JEE Advanced numerical key like 0.25 must not reject the WHOLE
+/// paper (r95 panel): it is dropped per question instead.
+bool _hasNonIntegralStructuralNumber(Object? value) {
+  if (value is Map) {
+    for (final entry in value.entries) {
+      if (entry.key == 'correct_key' || entry.key == 'correct') continue;
+      if (_hasNonIntegralStructuralNumber(entry.value)) return true;
+    }
+    return false;
+  }
+  if (value is List) return value.any(_hasNonIntegralStructuralNumber);
+  if (value is double) {
+    return !value.isFinite || value != value.truncateToDouble();
+  }
+  return false;
+}
+
+/// Whether [value] (a key or key list) contains a finite fractional number.
+bool _hasFractionalKey(Object? value) {
+  final raw = value is List ? value : <Object?>[value];
+  return raw.any(
+    (item) =>
+        item is num &&
+        item.isFinite &&
+        item != item.truncateToDouble(),
+  );
+}
+
 List<int> _parseCorrectKeys(Object? value) {
   final raw = value is List ? value : <Object?>[value];
   final keys = <int>[];
@@ -647,7 +690,11 @@ int? _parseCorrectKey(Object? value) {
     return value;
   }
   if (value is num) {
-    return value.toInt();
+    // A fractional key is dropped (the question imports keyless) instead of
+    // truncating 0.25 to 0 and grading against the wrong answer (r95 panel).
+    return value.isFinite && value == value.truncateToDouble()
+        ? value.toInt()
+        : null;
   }
   if (value is String) {
     final normalised = value.trim().toUpperCase();

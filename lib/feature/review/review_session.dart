@@ -196,8 +196,7 @@ class ReviewSession {
 
     final visible = <ReviewItem>[
       for (final item in rows)
-        if (!_gradedCardIds.contains(item.cardId) || isRescheduled(item))
-          item,
+        if (!_gradedCardIds.contains(item.cardId) || isRescheduled(item)) item,
     ];
 
     if (!isFinished) {

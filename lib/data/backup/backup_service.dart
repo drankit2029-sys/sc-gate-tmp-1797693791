@@ -181,7 +181,6 @@ class BackupService {
   /// BEFORE decoding.
   static const int maxUncompressedBytes = BackupLimits.maxUncompressedBytes;
 
-
   /// Card photos that were missing on disk during the LAST [exportAll].
   ///
   /// The zip is still valid (those cards import without an image), but the

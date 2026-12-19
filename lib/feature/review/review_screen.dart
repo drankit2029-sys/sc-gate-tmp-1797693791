@@ -325,10 +325,10 @@ class _ReviewScreenState extends State<ReviewScreen>
   }
 
   /// How long a revealed answer stays valid for grading. Past it the
-/// previewed intervals are recomputed at tap time.
-const Duration kRevealValidity = Duration(minutes: 5);
+  /// previewed intervals are recomputed at tap time.
+  const Duration kRevealValidity = Duration(minutes: 5);
 
-/// When the answer was revealed: one timestamp for the preview and the
+  /// When the answer was revealed: one timestamp for the preview and the
   /// grade, so a tap that crosses a day boundary cannot commit an interval
   /// the student never saw (r93 panel).
   DateTime? _revealAt;

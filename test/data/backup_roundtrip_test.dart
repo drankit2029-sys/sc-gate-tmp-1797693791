@@ -319,10 +319,8 @@ void main() {
     // seeded bank and the install anchor are deliberately not user content.
     expect(
       (payload['tables'] as Map<String, dynamic>).keys.toSet(),
-      {for (final table in db.allTables) table.entityName}.difference({
-        'questions',
-        'entitlement',
-      }),
+      {for (final table in db.allTables) table.entityName}
+          .difference({'questions', 'entitlement'}),
     );
     (payload['tables'] as Map<String, dynamic>)['entitlement'] = [
       EntitlementRow(

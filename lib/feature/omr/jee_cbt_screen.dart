@@ -212,11 +212,12 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       index: _index,
       startedAt: _startedAt,
       savedAt: DateTime.now().toUtc(),
-      // After a submit, this write is the rescue copy of a failed insert:
-      // it carries no clock so the next open resumes it instead of
-      // discarding it as expired (the result screen promises a resumable
-      // draft, and a zero-remaining draft is dropped unread - r93 panel).
-      remainingMs: _submitted ? null : _timer.remaining.inMilliseconds,
+      // After a submit, this write is the rescue copy of a failed insert.
+      // It keeps the clock: with no clock the next open rebuilt a FULL
+      // timer and the failed submit became a free pause (r95 panel). An
+      // expired copy is salvaged on reopen - graded again and re-inserted -
+      // which retries exactly the insert that failed.
+      remainingMs: _timer.remaining.inMilliseconds,
       windowMs: _submitted || _timer.windowDuration == null
           ? null
           : _timer.windowRemaining.inMilliseconds,
