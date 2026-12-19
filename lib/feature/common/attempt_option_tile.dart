@@ -8,6 +8,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../omr/omr_engine.dart';
 import 'feature_colors.dart';
 import 'feature_metrics.dart';
 import 'motion.dart';
@@ -25,6 +26,38 @@ enum AttemptOptionStyle {
 
   /// Widget-key namespace of the owning shell.
   final String keyPrefix;
+}
+
+/// The option rows of one attempt question, with the gap BETWEEN rows only.
+///
+/// Both shells built this loop byte for byte; only the style and where the
+/// index came from differed (r96 architecture panel).
+List<Widget> attemptOptionTiles({
+  required int index,
+  required List<String> options,
+  required Answer? answer,
+  required void Function(int option) onSelect,
+  required AttemptOptionStyle style,
+}) {
+  final tiles = <Widget>[];
+  for (var option = 0; option < options.length; option++) {
+    tiles.add(
+      AttemptOptionTile(
+        index: index,
+        option: option,
+        text: options[option],
+        selected: answer?.selectedOptions.contains(option) ?? false,
+        onTap: () => onSelect(option),
+        style: style,
+      ),
+    );
+    // A trailing gap would stack with the footer's controlGap and push the
+    // Clear/Mark pills past the viewport cut at rest.
+    if (option < options.length - 1) {
+      tiles.add(const SizedBox(height: FeatureMetrics.omrOptionGap));
+    }
+  }
+  return tiles;
 }
 
 class AttemptOptionTile extends StatelessWidget {

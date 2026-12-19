@@ -134,7 +134,8 @@ void main() {
       QuestionsCompanion.insert(
         id: 'j1',
         exam: 'JEE_ADV',
-        examMask: const Value(8),
+        // Canonical bits: JEE Advanced = 2 (8 was a stale mapping).
+        examMask: const Value(2),
         subject: 'PHYSICS',
         chapterId: 'phy-04-laws-of-motion',
         type: 'MCQ_SINGLE',

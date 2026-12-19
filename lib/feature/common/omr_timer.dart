@@ -216,3 +216,13 @@ class OmrTimer {
   static Duration _clamp(Duration value) =>
       value.isNegative ? Duration.zero : value;
 }
+
+/// Per-question milliseconds from [timer]: the shape the attempt draft and
+/// the grader both store.
+///
+/// One helper for the two attempt shells, which kept two byte-identical
+/// copies (r96 architecture panel).
+Map<int, int> timeSpentMsFrom(OmrTimer timer) => <int, int>{
+  for (final entry in timer.snapshotTimeSpent().entries)
+    entry.key: entry.value.inMilliseconds,
+};

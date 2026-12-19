@@ -236,7 +236,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
         for (final entry in _numeric.entries)
           if (entry.value.isNotEmpty) entry.key: entry.value.text,
       },
-      timeSpentMs: _timeSpentMs(),
+      timeSpentMs: timeSpentMsFrom(_timer),
       paperFingerprint: paperContentFingerprint(widget.paper),
     );
     try {
@@ -317,11 +317,6 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   }
 
   /// Per-question time in milliseconds, persisted with the draft and result.
-  Map<int, int> _timeSpentMs() => <int, int>{
-    for (final entry in _timer.snapshotTimeSpent().entries)
-      entry.key: entry.value.inMilliseconds,
-  };
-
   void _goTo(int index) {
     if (index < 0 || index >= _questions.length) return;
     _timer.enterQuestion(index);
@@ -464,21 +459,18 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     _ticker = null;
     _timer.finish();
 
-    final result = grade(
-      widget.paper,
-      AnswerSheet(_answers),
-      timeSpentMs: _timeSpentMs(),
-    );
-    final save = await archiveAttempt(
+    final outcome = await gradeAndArchive(
+      paper: widget.paper,
+      answers: _answers,
+      timer: _timer,
+      startedAt: _startedAt,
+      draftKey: _draftKey,
       attempts: widget.attempts,
       questions: widget.questions,
-      paper: widget.paper,
-      result: result,
-      startedAt: _startedAt,
-      now: DateTime.now().toUtc(),
-      draftKey: _draftKey,
       commit: commitDraftAndSave,
     );
+    final result = outcome.result;
+    final save = outcome.save;
 
     if (!mounted) return;
     setState(() {
@@ -718,7 +710,13 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
             if (numeric)
               _numericPanel(context, index)
             else
-              ..._optionTiles(context, index, options, answer),
+              ...attemptOptionTiles(
+                index: index,
+                options: options,
+                answer: answer,
+                onSelect: _selectOption,
+                style: AttemptOptionStyle.jee,
+              ),
             const SizedBox(height: FeatureMetrics.controlGap),
             Wrap(
               spacing: FeatureMetrics.omrOptionGap,
@@ -762,33 +760,6 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
         clockKey: const ValueKey('jee-timer'),
       ),
     );
-  }
-
-  List<Widget> _optionTiles(
-    BuildContext context,
-    int index,
-    List<String> options,
-    Answer? answer,
-  ) {
-    final tiles = <Widget>[];
-    for (var option = 0; option < options.length; option++) {
-      tiles.add(
-        AttemptOptionTile(
-          index: index,
-          option: option,
-          text: options[option],
-          selected: answer?.selectedOptions.contains(option) ?? false,
-          onTap: () => _selectOption(option),
-          style: AttemptOptionStyle.jee,
-        ),
-      );
-      // Gap BETWEEN rows only, matching the NEET screen: a trailing gap
-      // stacked with the footer gap below.
-      if (option < options.length - 1) {
-        tiles.add(const SizedBox(height: FeatureMetrics.omrOptionGap));
-      }
-    }
-    return tiles;
   }
 
   Widget _numericPanel(BuildContext context, int index) {

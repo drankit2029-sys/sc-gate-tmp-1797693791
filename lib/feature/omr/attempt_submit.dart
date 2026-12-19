@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/import/paper_import.dart';
 import '../../data/repositories/question_repository.dart';
 import '../../data/repositories/study_repository.dart';
+import '../common/omr_timer.dart';
 import 'mock_mastery.dart';
 import 'omr_engine.dart';
 
@@ -47,6 +48,44 @@ Future<bool> confirmAttemptSubmit(
 
 /// The outcome of archiving one finished attempt.
 typedef AttemptArchive = ({int? attemptId, String? error, bool draftSaved});
+
+/// Grades the open sitting and archives it: the shared write half of both
+/// attempt shells.
+///
+/// The NEET OMR and JEE CBT screens kept two copies of this sequence that
+/// had already drifted (r96 architecture panel). The caller keeps its own
+/// prologue (flags, tickers, the OMR stall prompt) and epilogue (setState,
+/// the submitted callback).
+Future<({OmrResult result, AttemptArchive save})> gradeAndArchive({
+  required PaperImport paper,
+  required Map<int, Answer> answers,
+  required OmrTimer timer,
+  required DateTime startedAt,
+  required String draftKey,
+  required AttemptRepository attempts,
+  required QuestionRepository? questions,
+  required Future<({String? error, bool draftSaved})> Function(
+    Future<void> Function() insert,
+  )
+  commit,
+}) async {
+  final result = grade(
+    paper,
+    AnswerSheet(answers),
+    timeSpentMs: timeSpentMsFrom(timer),
+  );
+  final save = await archiveAttempt(
+    attempts: attempts,
+    questions: questions,
+    paper: paper,
+    result: result,
+    startedAt: startedAt,
+    now: DateTime.now().toUtc(),
+    draftKey: draftKey,
+    commit: commit,
+  );
+  return (result: result, save: save);
+}
 
 /// Grades nothing - the screen already did - but persists [result] and its
 /// mastery evidence: the write half of Submit.

@@ -271,7 +271,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       answers: AttemptDraft.encodeAnswers(_answers),
       // The palette's visited marks survive a resume like the JEE shell's.
       visited: _visited.toList()..sort(),
-      timeSpentMs: _timeSpentMs(),
+      timeSpentMs: timeSpentMsFrom(_timer),
       paperFingerprint: paperContentFingerprint(_paper),
     );
     try {
@@ -341,11 +341,6 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   }
 
   /// Per-question time in milliseconds, persisted with the draft and result.
-  Map<int, int> _timeSpentMs() => <int, int>{
-    for (final entry in _timer.snapshotTimeSpent().entries)
-      entry.key: entry.value.inMilliseconds,
-  };
-
   Future<void> _showStallPrompt() async {
     final endSet = await showDialog<bool>(
       context: context,
@@ -480,21 +475,18 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     _stallTimer = null;
     _timer.finish();
 
-    final result = grade(
-      _paper,
-      AnswerSheet(_answers),
-      timeSpentMs: _timeSpentMs(),
-    );
-    final save = await archiveAttempt(
+    final outcome = await gradeAndArchive(
+      paper: _paper,
+      answers: _answers,
+      timer: _timer,
+      startedAt: _startedAt,
+      draftKey: _draftKey,
       attempts: widget.attempts,
       questions: widget.questions,
-      paper: _paper,
-      result: result,
-      startedAt: _startedAt,
-      now: DateTime.now().toUtc(),
-      draftKey: _draftKey,
       commit: commitDraftAndSave,
     );
+    final result = outcome.result;
+    final save = outcome.save;
 
     if (!mounted) return;
     setState(() {
@@ -762,7 +754,13 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
                 'four options, so it grades as unattempted here.',
                 style: theme.textTheme.bodySmall,
               ),
-            ..._optionTiles(context, options, answer),
+            ...attemptOptionTiles(
+              index: _index,
+              options: options,
+              answer: answer,
+              onSelect: _selectOption,
+              style: AttemptOptionStyle.neet,
+            ),
             const SizedBox(height: FeatureMetrics.controlGap),
             Wrap(
               spacing: FeatureMetrics.omrOptionGap,
@@ -804,33 +802,6 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
         ),
       ),
     );
-  }
-
-  List<Widget> _optionTiles(
-    BuildContext context,
-    List<String> options,
-    Answer? answer,
-  ) {
-    final tiles = <Widget>[];
-    for (var option = 0; option < options.length; option++) {
-      tiles.add(
-        AttemptOptionTile(
-          index: _index,
-          option: option,
-          text: options[option],
-          selected: answer?.selectedOptions.contains(option) ?? false,
-          onTap: () => _selectOption(option),
-          style: AttemptOptionStyle.neet,
-        ),
-      );
-      // Gap BETWEEN rows only: a trailing gap stacked with the footer's
-      // controlGap and pushed the Clear/Mark pills 6 px past the viewport
-      // cut at rest (round 63/64: the pills were sliced mid-shape).
-      if (option < options.length - 1) {
-        tiles.add(const SizedBox(height: FeatureMetrics.omrOptionGap));
-      }
-    }
-    return tiles;
   }
 
   Widget _bottomBar(BuildContext context) {

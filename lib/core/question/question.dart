@@ -129,7 +129,13 @@ final class Question {
     this.status = 'published',
     this.version = 1,
     this.canonicalHash,
-  });
+    // Undefined bits mean a stale mask mapping (a fixture once carried 8 for
+    // JEE Advanced, which no filter can match - r96 panel). The pack
+    // validator checks the same rule on disk.
+  }) : assert(
+         examMask & ~knownExamMask == 0,
+         'examMask has undefined bits: $examMask',
+       );
 
   final String id;
   final String exam;
