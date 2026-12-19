@@ -422,7 +422,10 @@ Future<void> _unmount(WidgetTester tester) async {
 Future<SyllabusSeed> _loadSeed() async {
   try {
     return SyllabusSeed.parse(await rootBundle.loadString(syllabusSeedAsset));
-  } catch (_) {
+  } on FlutterError {
+    // Only the unpopulated VM test bundle falls back: a malformed seed or a
+    // broken asset registration must fail the goldens, not quietly load the
+    // disk copy and hide the regression (r94 panel).
     return SyllabusSeed.parse(
       File('assets/syllabus_seed.json').readAsStringSync(),
     );

@@ -358,6 +358,10 @@ class BackupService {
     final usedNames = <String>{};
     // LinkedHashSet: de-duplicated but still in card order for a stable JSON.
     final missingImages = <String>{};
+    // The importer rejects a zip over [maxBackupBytes] and an entry over
+    // [maxEntryBytes]: a backup the app writes must be one it can restore,
+    // so the same limits are enforced here (r94 panel).
+    var imageBytes = 0;
     for (final card in cards) {
       final imagePath = card.imagePath;
       if (imagePath == null) continue;
@@ -366,6 +370,22 @@ class BackupService {
       if (!await image.exists()) {
         missingImages.add(imagePath);
         continue;
+      }
+      final length = await image.length();
+      if (length > maxEntryBytes) {
+        throw StateError(
+          'One saved photo is ${(length / 1024 / 1024).toStringAsFixed(1)} MB; '
+          'a backup holds at most ${maxEntryBytes ~/ (1024 * 1024)} MB per '
+          'photo. Remove or shrink it and try again.',
+        );
+      }
+      imageBytes += length;
+      if (imageBytes > maxBackupBytes) {
+        throw StateError(
+          'The saved photos exceed '
+          '${maxBackupBytes ~/ (1024 * 1024)} MB; that is more than a backup '
+          'can restore. Remove some photos and try again.',
+        );
       }
       final base = _basename(imagePath);
       var name = base;

@@ -31,8 +31,14 @@ void main() {
   });
 
   test('every state has a distinct label, slug, spoken text and markers', () {
-    expect(PaletteState.values.map((state) => state.label).toSet(), hasLength(5));
-    expect(PaletteState.values.map((state) => state.slug).toSet(), hasLength(5));
+    expect(
+      PaletteState.values.map((state) => state.label).toSet(),
+      hasLength(5),
+    );
+    expect(
+      PaletteState.values.map((state) => state.slug).toSet(),
+      hasLength(5),
+    );
     expect(
       PaletteState.values.map((state) => state.spoken).toSet(),
       hasLength(5),
@@ -40,9 +46,7 @@ void main() {
     // The marker set is what separates states when the fills collapse in the
     // dark scheme, so no two states may share it.
     expect(
-      PaletteState.values
-          .map((state) => state.markers.join(','))
-          .toSet(),
+      PaletteState.values.map((state) => state.markers.join(',')).toSet(),
       hasLength(5),
     );
     // Slugs are key fragments: lowercase, no spaces.

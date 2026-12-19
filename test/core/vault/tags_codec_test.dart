@@ -10,10 +10,10 @@ void main() {
   });
 
   test('case-insensitive duplicates keep the first spelling', () {
-    expect(
-      decodeTags(encodeTags(const ['NEET', 'neet', 'Neet', 'jee'])),
-      ['NEET', 'jee'],
-    );
+    expect(decodeTags(encodeTags(const ['NEET', 'neet', 'Neet', 'jee'])), [
+      'NEET',
+      'jee',
+    ]);
   });
 
   test('a corrupt or legacy value decodes as no tags', () {

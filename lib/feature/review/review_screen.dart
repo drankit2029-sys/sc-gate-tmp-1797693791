@@ -1349,6 +1349,11 @@ class _ImageViewer extends StatelessWidget {
               path: path,
               width: double.infinity,
               fit: BoxFit.contain,
+              // Bounded decode: the viewer opens any stored image, and a
+              // crafted backup photo with huge dimensions would otherwise
+              // exhaust memory on open (r94 panel). 4096 px keeps a 4x zoom
+              // sharp on a 1080 px screen while capping the allocation.
+              cacheWidth: 4096,
               fallback: const Icon(
                 Icons.broken_image_outlined,
                 color: Colors.white,

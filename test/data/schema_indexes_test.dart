@@ -68,7 +68,11 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     for (final entry in _expectedColumns.entries) {
-      expect(await _indexColumns(db, entry.key), entry.value, reason: entry.key);
+      expect(
+        await _indexColumns(db, entry.key),
+        entry.value,
+        reason: entry.key,
+      );
     }
   });
 
@@ -83,7 +87,9 @@ void main() {
     await seeded.customStatement(
       'DROP INDEX IF EXISTS idx_questions_status_subject',
     );
-    await seeded.customStatement('DROP INDEX IF EXISTS idx_questions_status_exam');
+    await seeded.customStatement(
+      'DROP INDEX IF EXISTS idx_questions_status_exam',
+    );
     await seeded.customStatement(
       'CREATE INDEX idx_questions_status_subject '
       'ON questions (status, subject, random_key)',
