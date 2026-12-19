@@ -1,0 +1,164 @@
+/// The answer-option row shared by the NEET OMR and JEE CBT attempt shells.
+///
+/// The two shells drew the same row (animated fill, 2 px-boundary language,
+/// avatar disc, tappable surface, screen-reader state) and had to be fixed
+/// twice; the exam-specific colours, key label and the NEET-only chosen check
+/// stay here as a [style] switch so only one skeleton exists.
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import 'feature_colors.dart';
+import 'feature_metrics.dart';
+import 'motion.dart';
+
+/// Which shell's palette the row uses.
+enum AttemptOptionStyle {
+  /// NEET OMR: identity fill, outline-variant boundary, numbered disc.
+  neet('omr'),
+
+  /// JEE CBT: primary fill, no boundary (the fill is the identity), lettered
+  /// disc.
+  jee('jee');
+
+  const AttemptOptionStyle(this.keyPrefix);
+
+  /// Widget-key namespace of the owning shell.
+  final String keyPrefix;
+}
+
+class AttemptOptionTile extends StatelessWidget {
+  const AttemptOptionTile({
+    super.key,
+    required this.index,
+    required this.option,
+    required this.text,
+    required this.selected,
+    required this.onTap,
+    required this.style,
+  });
+
+  /// Question index (part of the widget keys, not the content).
+  final int index;
+
+  /// Zero-based option index.
+  final int option;
+
+  final String text;
+  final bool selected;
+
+  /// Null disables the row (graded).
+  final VoidCallback? onTap;
+
+  final AttemptOptionStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final jee = style == AttemptOptionStyle.jee;
+    final background = selected
+        ? (jee ? scheme.primaryContainer : scheme.secondaryContainer)
+        : (jee ? scheme.surfaceContainerHighest : scheme.surfaceContainerLow);
+    final onBackground = selected
+        ? (jee ? scheme.onPrimaryContainer : scheme.onSecondaryContainer)
+        : foregroundOnSurfaceHighest(theme);
+    final avatarBackground = selected
+        ? (jee ? scheme.primary : scheme.onSecondaryContainer)
+        : (jee ? scheme.surface : scheme.surfaceContainerHighest);
+    final avatarInk = selected
+        ? (jee ? scheme.onPrimary : scheme.secondaryContainer)
+        : (jee ? scheme.onSurface : foregroundOnSurfaceHighest(theme));
+    final prefix = style.keyPrefix;
+
+    return AnimatedContainer(
+      duration: MotionTokens.durationOf(context, MotionTokens.selection),
+      curve: MotionTokens.standard,
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(FeatureMetrics.omrRadius),
+        // The NEET row is a control on the card, so it keeps a visible
+        // boundary in every state (outlineVariant 5.54:1 light / 3.71 dark;
+        // selected takes the identity on-colour, 10.49 / 9.02 on its fill).
+        // The JEE row's fill already is the identity, so it has none.
+        border: jee
+            ? null
+            : Border.all(
+                color: selected
+                    ? scheme.onSecondaryContainer
+                    : scheme.outlineVariant,
+                width: FeatureMetrics.omrOptionRowBorder,
+              ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Semantics(
+          // The chosen row is marked by its fill (and, on NEET, a check
+          // glyph); expose the same state to assistive tech.
+          selected: selected,
+          child: InkWell(
+            key: ValueKey('$prefix-option-$index-$option'),
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: FeatureMetrics.omrOptionRowHeight,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: FeatureMetrics.omrOptionPaddingH,
+                  vertical: FeatureMetrics.omrOptionPaddingV,
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      // The 2 px control-outline ring bounds the disc; it
+                      // insets the child, so the box is 28 + 2*2 = 32 px,
+                      // inside the row's 36 px content height.
+                      key: ValueKey('$prefix-option-avatar-ring-$index-$option'),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: scheme.outline, width: 2),
+                      ),
+                      child: CircleAvatar(
+                        radius: 14,
+                        backgroundColor: avatarBackground,
+                        child: Text(
+                          jee ? String.fromCharCode(65 + option) : '${option + 1}',
+                          style: TextStyle(
+                            color: avatarInk,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: FeatureMetrics.omrSectionGap),
+                    Expanded(
+                      child: Text(
+                        text,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: onBackground,
+                        ),
+                      ),
+                    ),
+                    // Non-colour carrier on NEET: only the chosen row shows
+                    // it. The JEE fill is enough there.
+                    if (!jee && selected) ...[
+                      const SizedBox(width: FeatureMetrics.omrOptionGap),
+                      Icon(
+                        Icons.check,
+                        key: ValueKey('omr-option-check-$index-$option'),
+                        size: 18,
+                        color: scheme.onSecondaryContainer,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

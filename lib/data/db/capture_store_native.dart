@@ -1,0 +1,205 @@
+import 'dart:io';
+
+import 'package:path_provider/path_provider.dart';
+
+/// Deletes a captured image the student chose to discard (best effort).
+///
+/// Only called on the just-captured source file after a cancelled crop, so a
+/// full-resolution camera original is never kept by accident.
+Future<void> discardCapturedImage(String path) async {
+  try {
+    await File(path).delete();
+  } catch (_) {
+    // Already gone or not deletable: nothing is kept either way.
+  }
+}
+
+Future<Directory> _capturesDirectory() async {
+  // Mobile sandboxes Documents; desktop Documents is the user's shared folder,
+  // so desktop uses the app-private support dir (r90 shard 13).
+  final base = (Platform.isAndroid || Platform.isIOS)
+      ? await getApplicationDocumentsDirectory()
+      : await getApplicationSupportDirectory();
+  final captures = Directory('${base.path}${Platform.pathSeparator}captures');
+  if (!await captures.exists()) {
+    await captures.create(recursive: true);
+  }
+  return captures;
+}
+
+/// Copies legacy desktop captures from `<Documents>/captures` into the
+/// app-private support folder (never used on mobile, where Documents is
+/// already the app sandbox) and returns the old->new path of every file.
+///
+/// The caller must rewrite stored references (cards, drafts) with the map
+/// before the unreferenced sweep runs, and only then call
+/// [cleanupLegacyCaptures]. Copying first keeps the old file in place until
+/// the database points at the new one: a kill in between can never lose a
+/// photo to the sweep (r92 panel).
+/// Idempotent: an empty or absent legacy folder returns an empty map, and a
+/// file already copied is still reported.
+Future<Map<String, String>> migrateLegacyCaptures() async {
+  if (Platform.isAndroid || Platform.isIOS) return const <String, String>{};
+  final captures = await _capturesDirectory();
+  final legacyBase = await getApplicationDocumentsDirectory();
+  final legacy = Directory(
+    '${legacyBase.path}${Platform.pathSeparator}captures',
+  );
+  if (legacy.path == captures.path || !await legacy.exists()) {
+    return const <String, String>{};
+  }
+  final moved = <String, String>{};
+  await for (final entity in legacy.list()) {
+    if (entity is! File) continue;
+    final name = entity.path.split(Platform.pathSeparator).last;
+    final target = File('${captures.path}${Platform.pathSeparator}$name');
+    if (await target.exists()) {
+      // A previous run copied it but died before the cleanup: report it so
+      // the stored path gets rewritten this time.
+      moved[entity.path] = target.path;
+      continue;
+    }
+    try {
+      await entity.copy(target.path);
+      moved[entity.path] = target.path;
+    } catch (_) {
+      // Best effort: a locked file stays where it was.
+    }
+  }
+  return moved;
+}
+
+/// Deletes the legacy copies after the database was rewritten to the new
+/// paths. A file whose new copy is missing is kept (never lose the only
+/// copy).
+Future<void> cleanupLegacyCaptures() async {
+  if (Platform.isAndroid || Platform.isIOS) return;
+  final captures = await _capturesDirectory();
+  final legacyBase = await getApplicationDocumentsDirectory();
+  final legacy = Directory(
+    '${legacyBase.path}${Platform.pathSeparator}captures',
+  );
+  if (legacy.path == captures.path || !await legacy.exists()) return;
+  await for (final entity in legacy.list()) {
+    if (entity is! File) continue;
+    final name = entity.path.split(Platform.pathSeparator).last;
+    final target = File('${captures.path}${Platform.pathSeparator}$name');
+    if (!await target.exists()) continue;
+    try {
+      await entity.delete();
+    } catch (_) {}
+  }
+  try {
+    if (await legacy.exists() && await legacy.list().isEmpty) {
+      await legacy.delete();
+    }
+  } catch (_) {}
+}
+
+/// Copies [sourcePath] into the app-private captures folder and returns the saved path.
+Future<String> persistCapturedImage(String sourcePath) async {
+  final captures = await _capturesDirectory();
+  final name =
+      'mistake-${DateTime.now().microsecondsSinceEpoch}'
+      '${_extensionOf(sourcePath)}';
+  final saved = await File(sourcePath)
+      .copy('${captures.path}${Platform.pathSeparator}$name');
+  return saved.path;
+}
+
+/// Keeps a known image extension, defaults to `.jpg` for anything else.
+String _extensionOf(String path) {
+  final dot = path.lastIndexOf('.');
+  if (dot < 0) return '.jpg';
+  final extension = path.substring(dot).toLowerCase();
+  const known = <String>{'.jpg', '.jpeg', '.png', '.webp'};
+  return known.contains(extension) ? extension : '.jpg';
+}
+
+/// Deletes every saved capture. Used by the erase-all flow; the directory is
+/// recreated on the next capture.
+///
+/// [cacheIsAppPrivate] overrides the platform rule for the OS temp directory
+/// (tests). On Android/iOS the cache path is the app's own sandbox and is
+/// emptied completely; on desktop the temp directory is shared with every
+/// other program, so only entries this app stages (`sc-` prefix) are removed.
+Future<void> clearCapturedImages({bool? cacheIsAppPrivate}) async {
+  final captures = await _capturesDirectory();
+  if (await captures.exists()) {
+    await captures.delete(recursive: true);
+  }
+  // Also remove legacy desktop captures from the shared Documents folder, but
+  // only files this app created (mistake-*), never unrelated user files.
+  if (!(Platform.isAndroid || Platform.isIOS)) {
+    final legacyBase = await getApplicationDocumentsDirectory();
+    final legacy = Directory(
+      '${legacyBase.path}${Platform.pathSeparator}captures',
+    );
+    if (legacy.path != captures.path && await legacy.exists()) {
+      await for (final entity in legacy.list()) {
+        if (entity is! File) continue;
+        final name = entity.path.split(Platform.pathSeparator).last;
+        if (!name.startsWith('mistake-')) continue;
+        try {
+          await entity.delete();
+        } catch (_) {}
+      }
+      try {
+        if (await legacy.exists() && await legacy.list().isEmpty) {
+          await legacy.delete();
+        }
+      } catch (_) {}
+    }
+  }
+  // Erase-all also owns the app cache: camera originals, cropper outputs and
+  // any backup zip staged by the picker live there, so copies of the same
+  // photos survived "Delete all my data" (round 35 panel).
+  final cache = await getTemporaryDirectory();
+  if (!await cache.exists()) return;
+  final appOwnsCache =
+      cacheIsAppPrivate ?? (Platform.isAndroid || Platform.isIOS);
+  await for (final entity in cache.list()) {
+    // On desktop the OS temp dir belongs to everyone: deleting all of it
+    // (as the mobile wipe did) destroyed other programs' files. Only our own
+    // staged entries go there.
+    final name = entity.path.split(Platform.pathSeparator).last;
+    if (!appOwnsCache && !name.startsWith('sc-')) continue;
+    try {
+      await entity.delete(recursive: true);
+    } catch (_) {
+      // One locked entry must not abort the wipe of the rest.
+    }
+  }
+}
+
+/// Deletes files in the captures folder that [referenced] does not name.
+///
+/// Returns how many were removed. [directory] overrides the folder for
+/// tests. Best effort: a file that cannot be deleted is left alone.
+Future<int> sweepUnreferencedCaptures(
+  Set<String> referenced, {
+  String? directory,
+  Duration minAge = const Duration(minutes: 10),
+}) async {
+  final path = directory ?? (await _capturesDirectory()).path;
+  final captures = Directory(path);
+  if (!await captures.exists()) return 0;
+  final now = DateTime.now();
+  var removed = 0;
+  // Snapshot first so deleting cannot race the open directory stream.
+  final entries = await captures.list().toList();
+  for (final entry in entries) {
+    if (entry is! File || referenced.contains(entry.path)) continue;
+    // A just-written capture may not be referenced yet (the editor seeds its
+    // draft a frame later): never sweep fresh files.
+    final stat = await entry.stat();
+    if (now.difference(stat.modified) < minAge) continue;
+    try {
+      await entry.delete();
+      removed++;
+    } catch (_) {
+      // Best effort.
+    }
+  }
+  return removed;
+}

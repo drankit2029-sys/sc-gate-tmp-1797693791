@@ -1,0 +1,287 @@
+/// Configures a quick test before it starts: exam, chapters, length and time.
+///
+/// The test itself is [QuickTestScreen], unchanged; this screen only collects
+/// its parameters so the fixed 10-question/15-minute default is no longer the
+/// only option (r92 panel: no sectional or custom tests).
+library;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/syllabus/syllabus_seed.dart';
+import '../../data/repositories/question_repository.dart';
+import '../../data/repositories/study_repository.dart';
+import '../common/feature_metrics.dart';
+import '../syllabus/syllabus_seed_loader.dart';
+import 'question_pack_loader.dart';
+import 'quick_test_screen.dart';
+
+/// Exam filter values the bank uses, with their labels.
+const Map<String, String> quickTestExams = <String, String>{
+  'NEET': 'NEET',
+  'JEE_MAIN': 'JEE Main',
+  // The bank's stored tag is JEE_ADV (not JEE_ADVANCED): a chip with the
+  // wrong token matched no rows (r93 panel).
+  'JEE_ADV': 'JEE Advanced',
+};
+
+/// Question counts offered.
+const List<int> quickTestCounts = <int>[10, 15, 30, 45];
+
+/// Durations offered, in minutes.
+const List<int> quickTestMinutes = <int>[10, 15, 30, 45];
+
+/// Setup form for a quick test.
+class QuickTestSetupScreen extends StatefulWidget {
+  const QuickTestSetupScreen({
+    super.key,
+    required this.questions,
+    this.loader,
+    this.settings,
+    this.examFilter,
+    this.seedLoader,
+    this.now,
+  });
+
+  final QuestionRepository questions;
+  final QuestionPackLoader? loader;
+  final SettingsRepository? settings;
+
+  /// Exam the practice session was filtered to, preselected here.
+  final String? examFilter;
+
+  /// Syllabus loader for the chapter picker; tests inject one.
+  final SyllabusSeedLoader? seedLoader;
+
+  /// Clock for the session seed; tests pin it.
+  final DateTime Function()? now;
+
+  @override
+  State<QuickTestSetupScreen> createState() => _QuickTestSetupScreenState();
+}
+
+class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
+  int _count = quickTestCounts.first;
+  int _minutes = quickTestMinutes[1];
+  late String? _exam = widget.examFilter;
+  final Set<String> _chapters = <String>{};
+  late final Future<SyllabusSeed> _seed =
+      (widget.seedLoader ?? loadSyllabusSeed)();
+
+  Future<void> _pickChapters() async {
+    final seed = await _seed;
+    if (!mounted) return;
+    final picked = await Navigator.of(context).push<Set<String>>(
+      MaterialPageRoute<Set<String>>(
+        builder: (context) => _ChapterPicker(seed: seed, initial: _chapters),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _chapters
+        ..clear()
+        ..addAll(picked);
+    });
+  }
+
+  void _start() {
+    final now = (widget.now ?? DateTime.now)();
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (context) => QuickTestScreen(
+          questions: widget.questions,
+          loader: widget.loader,
+          settings: widget.settings,
+          examFilter: _exam,
+          questionCount: _count,
+          duration: Duration(minutes: _minutes),
+          chapterIds: _chapters.isEmpty ? null : Set<String>.of(_chapters),
+          sessionSeed: now.millisecondsSinceEpoch & 0x7fffffff,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Quick test setup')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          FeatureMetrics.pageHorizontal,
+          FeatureMetrics.controlGap,
+          FeatureMetrics.pageHorizontal,
+          FeatureMetrics.listBottom,
+        ),
+        children: [
+          Text('Exam', style: theme.textTheme.titleSmall),
+          const SizedBox(height: FeatureMetrics.controlGap),
+          Wrap(
+            spacing: FeatureMetrics.controlGap,
+            runSpacing: FeatureMetrics.controlGap,
+            children: [
+              ChoiceChip(
+                key: const ValueKey('quick-setup-exam-any'),
+                label: const Text('Any'),
+                selected: _exam == null,
+                onSelected: (_) => setState(() => _exam = null),
+              ),
+              for (final entry in quickTestExams.entries)
+                ChoiceChip(
+                  key: ValueKey('quick-setup-exam-${entry.key}'),
+                  label: Text(entry.value),
+                  selected: _exam == entry.key,
+                  onSelected: (_) => setState(() => _exam = entry.key),
+                ),
+            ],
+          ),
+          const SizedBox(height: FeatureMetrics.pageGap),
+          Text('Questions', style: theme.textTheme.titleSmall),
+          const SizedBox(height: FeatureMetrics.controlGap),
+          SegmentedButton<int>(
+            key: const ValueKey('quick-setup-count'),
+            segments: [
+              for (final count in quickTestCounts)
+                ButtonSegment<int>(value: count, label: Text('$count')),
+            ],
+            selected: <int>{_count},
+            onSelectionChanged: (selection) =>
+                setState(() => _count = selection.single),
+          ),
+          const SizedBox(height: FeatureMetrics.pageGap),
+          Text('Time', style: theme.textTheme.titleSmall),
+          const SizedBox(height: FeatureMetrics.controlGap),
+          SegmentedButton<int>(
+            key: const ValueKey('quick-setup-minutes'),
+            segments: [
+              for (final minutes in quickTestMinutes)
+                ButtonSegment<int>(value: minutes, label: Text('$minutes min')),
+            ],
+            selected: <int>{_minutes},
+            onSelectionChanged: (selection) =>
+                setState(() => _minutes = selection.single),
+          ),
+          const SizedBox(height: FeatureMetrics.pageGap),
+          Text('Chapters', style: theme.textTheme.titleSmall),
+          const SizedBox(height: FeatureMetrics.controlGap),
+          OutlinedButton.icon(
+            key: const ValueKey('quick-setup-chapters'),
+            onPressed: _pickChapters,
+            icon: const Icon(Icons.menu_book_outlined),
+            label: Text(
+              _chapters.isEmpty
+                  ? 'All chapters'
+                  : '${_chapters.length} chapter'
+                        '${_chapters.length == 1 ? '' : 's'} selected',
+            ),
+          ),
+          const SizedBox(height: FeatureMetrics.sectionGap),
+          FilledButton.icon(
+            key: const ValueKey('quick-setup-start'),
+            onPressed: _start,
+            icon: const Icon(Icons.play_circle_outline),
+            label: const Text('Start test'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(FeatureMetrics.controlHeight),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Full-screen multi-select of syllabus chapters, grouped by subject.
+class _ChapterPicker extends StatefulWidget {
+  const _ChapterPicker({required this.seed, required this.initial});
+
+  final SyllabusSeed seed;
+  final Set<String> initial;
+
+  @override
+  State<_ChapterPicker> createState() => _ChapterPickerState();
+}
+
+class _ChapterPickerState extends State<_ChapterPicker> {
+  late final Set<String> _selected = Set<String>.of(widget.initial);
+  final TextEditingController _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final query = _search.text.trim().toLowerCase();
+    final items = [
+      for (final item in widget.seed.items)
+        if (query.isEmpty ||
+            item.title.toLowerCase().contains(query) ||
+            item.subject.toLowerCase().contains(query))
+          item,
+    ];
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Chapters'),
+        actions: [
+          TextButton(
+            key: const ValueKey('chapter-picker-done'),
+            onPressed: () => Navigator.of(context).pop(_selected),
+            child: const Text('Done'),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(FeatureMetrics.pageHorizontal),
+            child: TextField(
+              key: const ValueKey('chapter-picker-search'),
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                labelText: 'Search a chapter or subject',
+                prefixIcon: Icon(Icons.search),
+              ),
+            ),
+          ),
+          Expanded(
+            child: items.isEmpty
+                ? Center(
+                    child: Text(
+                      'No chapter matches.',
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      final item = items[index];
+                      return CheckboxListTile(
+                        key: ValueKey('chapter-picker-${item.id}'),
+                        value: _selected.contains(item.id),
+                        onChanged: (checked) => setState(() {
+                          if (checked == true) {
+                            _selected.add(item.id);
+                          } else {
+                            _selected.remove(item.id);
+                          }
+                        }),
+                        title: Text(
+                          item.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(item.subject),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}

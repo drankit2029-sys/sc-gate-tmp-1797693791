@@ -1,0 +1,114 @@
+/// Quick test setup: the form's selections reach the started [QuickTestScreen].
+library;
+
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:study_companion/core/syllabus/syllabus_seed.dart';
+import 'package:study_companion/core/theme/app_theme.dart';
+import 'package:study_companion/data/db/app_database.dart';
+import 'package:study_companion/data/repositories/question_repository.dart';
+import 'package:study_companion/data/repositories/study_repository.dart';
+import 'package:study_companion/feature/practice/question_pack_loader.dart';
+import 'package:study_companion/feature/practice/quick_test_screen.dart';
+import 'package:study_companion/feature/practice/quick_test_setup_screen.dart';
+
+Future<SyllabusSeed> _realSeed() async =>
+    SyllabusSeed.parse(File('assets/syllabus_seed.json').readAsStringSync());
+
+void main() {
+  late AppDatabase db;
+
+  setUp(() => db = AppDatabase(NativeDatabase.memory()));
+  tearDown(() => db.close());
+
+  Future<void> pumpSetup(
+    WidgetTester tester, {
+    DateTime Function()? now,
+  }) async {
+    final questions = QuestionRepository(db);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appLightTheme(),
+        home: QuickTestSetupScreen(
+          questions: questions,
+          // No pack paths: the started test reads the empty bank instead of
+          // the real 38 MB assets.
+          loader: QuestionPackLoader(
+            repository: questions,
+            assetPaths: const <String>[],
+          ),
+          settings: SettingsRepository(db),
+          seedLoader: _realSeed,
+          now: now,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('selections configure the started quick test', (tester) async {
+    final fixed = DateTime(2026, 5, 4, 12);
+    await pumpSetup(tester, now: () => fixed);
+
+    await tester.tap(find.text('30'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('quick-setup-exam-JEE_MAIN')));
+    await tester.pump();
+    await tester.tap(find.text('30 min'));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey('quick-setup-start')));
+    // Two pumps: the push, then the route transition. pumpAndSettle would
+    // chase the countdown ticker.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final screen = tester.widget<QuickTestScreen>(find.byType(QuickTestScreen));
+    expect(screen.questionCount, 30);
+    expect(screen.duration, const Duration(minutes: 30));
+    expect(screen.examFilter, 'JEE_MAIN');
+    expect(screen.chapterIds, isNull);
+    expect(screen.sessionSeed, fixed.millisecondsSinceEpoch & 0x7fffffff);
+
+    await _disposeStartedTest(tester);
+  });
+
+  testWidgets('the chapter picker narrows the test', (tester) async {
+    await pumpSetup(tester);
+
+    await tester.tap(find.byKey(const ValueKey('quick-setup-chapters')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('chapter-picker-search')),
+      'Units and Measurements',
+    );
+    await tester.pump();
+    await tester.tap(find.byType(CheckboxListTile).first);
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('chapter-picker-done')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('1 chapter selected'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('quick-setup-start')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final screen = tester.widget<QuickTestScreen>(find.byType(QuickTestScreen));
+    expect(screen.chapterIds, hasLength(1));
+
+    await _disposeStartedTest(tester);
+  });
+}
+
+/// Tears the started test down inside the test body: its countdown ticker and
+/// drift stream closes (zero-duration timers) would otherwise be reported as
+/// pending timers.
+Future<void> _disposeStartedTest(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  // 1 ms, not 0: drift's deferred stream close is a zero-duration timer that
+  // a zero-elapse pump does not run.
+  await tester.pump(const Duration(milliseconds: 1));
+}

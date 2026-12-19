@@ -1,0 +1,86 @@
+// QuestionRepository sampling: the spread guarantee that a fixed-size
+// window alone cannot give (a rare chapter must stay reachable).
+
+import 'dart:convert';
+
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:study_companion/data/db/app_database.dart';
+import 'package:study_companion/data/repositories/question_repository.dart';
+import 'package:study_companion/feature/practice/question_pack_loader.dart';
+
+import '../feature/practice/practice_fixtures.dart';
+
+Map<String, Object?> _q(String id, String subject, String chapter) => {
+  'id': id,
+  'exam': 'JEE_MAIN',
+  'examMask': 3,
+  'subject': subject,
+  'chapterId': chapter,
+  'topicId': 'topic-$chapter',
+  'type': 'MCQ_SINGLE',
+  'difficulty': 2,
+  'stemJson': {'text': 'stem $id'},
+  'optionsJson': [
+    {'key': 'A', 'text': 'a'},
+    {'key': 'B', 'text': 'b'},
+    {'key': 'C', 'text': 'c'},
+    {'key': 'D', 'text': 'd'},
+  ],
+  'answerJson': {'correct': 'A'},
+  'solutionJson': {
+    'steps': ['step'],
+  },
+  'explanation': 'Because of the stem.',
+  'tagsJson': <String>[],
+  'source': 'original',
+};
+
+/// 40 physics rows in one chapter, a single row in another, one maths row.
+String _lopsidedPack() => jsonEncode({
+  'pack_id': 'spread_v1',
+  'version': 1,
+  'questions': [
+    for (var i = 0; i < 40; i++) _q('phy_big_$i', 'PHYSICS', 'P-11-02'),
+    _q('phy_rare_1', 'PHYSICS', 'P-11-07'),
+    _q('math_1', 'MATHEMATICS', 'M-12-04'),
+  ],
+});
+
+void main() {
+  test('spread sampling keeps a rare chapter reachable', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = QuestionRepository(db);
+    await ensureBundledQuestionsLoaded(
+      repo,
+      loader: QuestionPackLoader(
+        repository: repo,
+        bundle: FakePackBundle(content: _lopsidedPack()),
+      ),
+    );
+
+    // A window of 5 cannot show the 1-row chapter by chance reliably; the
+    // spread sampler must add it anyway.
+    final rows = await repo.sampleQuestionsSpread(
+      limit: 5,
+      seed: 3,
+      subject: 'PHYSICS',
+    );
+    final chapters = rows.map((row) => row.chapterId).toSet();
+    expect(chapters, containsAll(<String>['P-11-02', 'P-11-07']));
+    // The top-up adds, it never replaces the window (the window itself may
+    // already hold the rare row, so only a lower bound is guaranteed).
+    expect(
+      rows.where((row) => row.chapterId == 'P-11-02').length,
+      greaterThanOrEqualTo(4),
+    );
+
+    // No filter: the maths chapter is topped up too.
+    final all = await repo.sampleQuestionsSpread(limit: 5, seed: 3);
+    expect(
+      all.map((row) => row.chapterId).toSet(),
+      containsAll(<String>['P-11-02', 'P-11-07', 'M-12-04']),
+    );
+  });
+}

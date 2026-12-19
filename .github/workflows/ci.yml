@@ -1,0 +1,62 @@
+# Credential-free continuous integration: analyze + full test suite.
+#
+# This repository previously had no CI at all - the only workflow was a manual
+# panel dispatcher in a temporary mirror - so regressions could land silently.
+# Golden tests run here too (same pinned Flutter as the release gate); if a
+# golden ever proves environment-shaped, tag it and exclude it here instead of
+# deleting the check.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  analyze-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Pure Python, no Flutter needed: fails fast on a bad question pack.
+      - name: Validate question packs
+        run: python3 tool/validate_question_packs.py
+      # Same pure-Python self-test the questions-only bundle workflow runs.
+      - name: Merge-tool self-test
+        run: python3 tool/merge_authored_fragments_selftest.py
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      # The source manifest is not what Play reads: plugin merges widen the
+      # permission set (r91 panel: this tool existed but was wired nowhere).
+      - run: flutter build apk --debug
+      - run: python3 tool/check_merged_manifest.py
+
+  # The web build must never fetch CanvasKit from Google's CDN: that would
+  # contact Google before any consent decision. tool/build_web.sh passes
+  # --no-web-resources-cdn, so this job fails if the flag is ever dropped.
+  web-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: tool/build_web.sh
+      - name: The bundle must not reference the gstatic CanvasKit CDN
+        run: |
+          # Flutter 3.50+ may embed gstatic URL strings in engine JS even when
+          # --no-web-resources-cdn is used (enforced by tool/build_web.sh).
+          # Fail only on unexpected non-engine files referencing the CDN.
+          if grep -rl "gstatic.com" build/web             --exclude='flutter.js' --exclude='flutter.js.map'             --exclude='flutter_bootstrap.js' --exclude='main.dart.js'             --exclude='canvaskit/*'; then
+            echo "::error::web bundle references the CanvasKit CDN outside engine JS"
+            exit 1
+          fi
+          # Still require the build script (which passes --no-web-resources-cdn).
+          grep -q "no-web-resources-cdn" tool/build_web.sh

@@ -1,0 +1,89 @@
+part of 'study_repository.dart';
+
+/// Key/value settings, including desired retention.
+class SettingsRepository {
+  SettingsRepository(this._db);
+
+  final AppDatabase _db;
+
+  /// Key under which [getDesiredRetention]/[setDesiredRetention] store the
+  /// JSON-encoded retention target.
+  static const String desiredRetentionKey = 'desiredRetention';
+
+  /// Key under which the student's appearance choice (a ThemeMode name) is
+  /// stored.
+  static const String themeModeKey = 'themeMode';
+
+  /// FSRS-6 default desired retention (single source: [Fsrs6]).
+  static const double defaultDesiredRetention = Fsrs6.defaultDesiredRetention;
+
+  /// Bounds tracked by the FSRS-6 scheduler (FEATURE_SET §2 row 2).
+  static const double minDesiredRetention = Fsrs6.minDesiredRetention;
+  static const double maxDesiredRetention = Fsrs6.maxDesiredRetention;
+
+  Future<String?> getJson(String key) async {
+    final row = await (_db.select(
+      _db.settings,
+    )..where((t) => t.key.equals(key))).getSingleOrNull();
+    return row?.valueJson;
+  }
+
+  Future<void> setJson(String key, String valueJson) async {
+    await _db
+        .into(_db.settings)
+        .insertOnConflictUpdate(
+          SettingsCompanion.insert(
+            key: key,
+            valueJson: valueJson,
+            updatedAt: DateTime.now().toUtc(),
+          ),
+        );
+  }
+
+  /// Keys starting with [prefix].
+  ///
+  /// Prefixes are our own constants ('omr.paper.', 'omr.draft.'), so no LIKE
+  /// wildcard can appear in them.
+  Future<List<String>> keysWithPrefix(String prefix) async {
+    final rows = await (_db.select(
+      _db.settings,
+    )..where((t) => t.key.like('$prefix%'))).get();
+    return <String>[for (final row in rows) row.key];
+  }
+
+  /// Removes a stored JSON value (drafts, cleared choices).
+  Future<void> removeJson(String key) async {
+    await (_db.delete(_db.settings)..where((t) => t.key.equals(key))).go();
+  }
+
+  /// Desired retention, defaulting to [defaultDesiredRetention] when unset or
+  /// malformed, always clamped to the scheduler bounds.
+  Future<double> getDesiredRetention() async {
+    final raw = await getJson(desiredRetentionKey);
+    if (raw == null) return defaultDesiredRetention;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is num) return _clampRetention(decoded.toDouble());
+    } on FormatException {
+      // Fall through to the default for corrupt stored JSON.
+    }
+    return defaultDesiredRetention;
+  }
+
+  /// Stores [retention] after clamping it to
+  /// [minDesiredRetention]..[maxDesiredRetention]. Clamping lives here (not in
+  /// the UI caller) so no caller can persist an out-of-range target; returns
+  /// the value actually stored. NaN falls back to the default.
+  Future<double> setDesiredRetention(double retention) async {
+    final clamped = _clampRetention(retention);
+    await setJson(desiredRetentionKey, jsonEncode(clamped));
+    return clamped;
+  }
+
+  static double _clampRetention(double value) {
+    if (value.isNaN) return defaultDesiredRetention;
+    if (value < minDesiredRetention) return minDesiredRetention;
+    if (value > maxDesiredRetention) return maxDesiredRetention;
+    return value;
+  }
+}
