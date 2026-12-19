@@ -120,6 +120,49 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
     _candidateCache = null;
     _causeCountCache = null;
     _newCardCountCache = null;
+    _derivedFor = null;
+  }
+
+  /// Cache of the three O(cards) derivations keyed by their real inputs.
+  ///
+  /// The plan depends on the budget, the risks and forecast only on the
+  /// candidates and the model, and all three are pow-heavy FSRS math over
+  /// every card - recomputing them on every rebuild (a budget chip, a tick,
+  /// a setState) janked the screen (r95 panel). The local day is part of the
+  /// key: retrievability moves within a day, but not by enough to redo the
+  /// whole pass on every tick.
+  List<RevisionCandidate>? _derivedFor;
+  int? _derivedDay;
+  int? _derivedBudget;
+  ForgetRiskModel? _derivedModel;
+  RevisionPlan? _planCache;
+  List<ChapterRevisionRisk> _riskCache = const <ChapterRevisionRisk>[];
+  List<ForecastDay> _forecastCache = const <ForecastDay>[];
+
+  void _refreshDerived(List<RevisionCandidate> candidates, DateTime now) {
+    final day = now.year * 10000 + now.month * 100 + now.day;
+    if (identical(_derivedFor, candidates) &&
+        _derivedDay == day &&
+        _derivedBudget == _budgetMinutes &&
+        identical(_derivedModel, _model)) {
+      return;
+    }
+    _derivedFor = candidates;
+    _derivedDay = day;
+    _derivedBudget = _budgetMinutes;
+    _derivedModel = _model;
+    _planCache = buildRevisionPlan(
+      candidates: candidates,
+      now: now,
+      budgetMinutes: _budgetMinutes,
+      model: _model,
+    );
+    _riskCache = rankChapterRisks(
+      candidates: candidates,
+      now: now,
+      model: _model,
+    );
+    _forecastCache = forecastRevision(candidates: candidates, now: now);
   }
 
   /// Deck id currently importing (one at a time keeps the counts honest).
@@ -439,18 +482,10 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
 
     final candidates = _candidates();
     final now = _now();
-    final plan = buildRevisionPlan(
-      candidates: candidates,
-      now: now,
-      budgetMinutes: _budgetMinutes,
-      model: _model,
-    );
-    final risks = rankChapterRisks(
-      candidates: candidates,
-      now: now,
-      model: _model,
-    );
-    final forecast = forecastRevision(candidates: candidates, now: _now());
+    _refreshDerived(candidates, now);
+    final plan = _planCache!;
+    final risks = _riskCache;
+    final forecast = _forecastCache;
     final chapters = {for (final item in _seed!.items) item.id: item.title};
     final fronts = {for (final card in _cards) 'card-${card.id}': card.front};
 

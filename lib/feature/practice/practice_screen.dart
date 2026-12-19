@@ -135,7 +135,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
   Future<String?> _passageFor(String parentId) =>
       _passages.putIfAbsent(parentId, () async {
         final row = await widget.questions.getQuestion(parentId);
-        return row == null ? null : questionFromRow(row)?.passageText;
+        return row == null ? null : passageTextFromRow(row);
       });
 
   /// The D5 shortcut chip is on when the difficulty filter is exactly {5}.

@@ -146,7 +146,13 @@ final class Question {
   /// Authored parents use `Passage: ...\n\nQuestion: ...`; showing the whole
   /// stem as the passage also showed the parent's own question (r93 panel).
   /// Older parents carry no marker, so only a marked stem is trimmed.
-  String get passageText {
+  String get passageText => passageTextOf(stem);
+
+  /// The passage part of a paragraph parent's stem.
+  ///
+  /// Static so a passage lookup needs only the stem, not a valid question
+  /// row (r95 panel).
+  static String passageTextOf(String stem) {
     const marker = '\n\nQuestion:';
     final at = stem.indexOf(marker);
     return at > 0 ? stem.substring(0, at).trim() : stem;

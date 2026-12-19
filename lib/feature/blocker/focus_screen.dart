@@ -10,6 +10,7 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/feature_metrics.dart';
@@ -28,6 +29,7 @@ class FocusScreen extends StatefulWidget {
     this.tickInterval = const Duration(seconds: 1),
     this.dueCards,
     this.onOpenReview,
+    this.clock,
   });
 
   /// Injectable seam; production builds use [BlockerClient].
@@ -51,6 +53,18 @@ class FocusScreen extends StatefulWidget {
   /// Opens the review queue from the "cards are due" dialog; null hides the
   /// action.
   final VoidCallback? onOpenReview;
+
+  /// Injectable wall clock for the non-Android focus timer; tests advance it
+  /// instead of waiting real minutes.
+  final DateTime Function()? clock;
+
+  /// Whether the native blocker exists on this platform.
+  ///
+  /// Android only: elsewhere the screen still offers the in-app focus
+  /// session the spec promises for every build, but never touches the
+  /// blocker channel (r95 panel).
+  static bool get blockerSupported =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   @override
   State<FocusScreen> createState() => _FocusScreenState();
@@ -85,6 +99,10 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
     _ownsClient = widget.client == null;
     _client = widget.client ?? BlockerClient();
     _selectedPackages = List<String>.of(widget.blockedPackages);
+    if (!FocusScreen.blockerSupported) {
+      // Timer-only session: never touch the channel (it does not exist).
+      return;
+    }
     _eventSubscription = _client.events.listen((event) {
       if (!mounted) return;
       setState(() => _lastEvent = event.message);
@@ -145,6 +163,7 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!FocusScreen.blockerSupported) return;
     if (state == AppLifecycleState.resumed) {
       // The user comes back from the system permission screens: re-read
       // them, and _refresh restarts the ticker if a block or unlock runs.
@@ -485,6 +504,21 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    if (!FocusScreen.blockerSupported) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Focus session')),
+        body: Align(
+          alignment: Alignment.topCenter,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(FeatureMetrics.pageHorizontal),
+            child: _FocusTimerCard(
+              tickInterval: widget.tickInterval,
+              clock: widget.clock,
+            ),
+          ),
+        ),
+      );
+    }
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final unlockLabel = widget.unlockMinutes.inMinutes;
@@ -916,6 +950,141 @@ class _PermissionTile extends StatelessWidget {
             ? TextButton(onPressed: onOpenSettings, child: const Text('Open'))
             : null,
       ),
+    );
+  }
+}
+
+/// A plain focus timer for platforms without the Android blocker.
+///
+/// The spec promises an in-app focus session on every build; only Android can
+/// additionally enforce an app block. Deliberately knows nothing about
+/// [BlockerApi] (r95 panel).
+class _FocusTimerCard extends StatefulWidget {
+  const _FocusTimerCard({required this.tickInterval, this.clock});
+
+  final Duration tickInterval;
+  final DateTime Function()? clock;
+
+  @override
+  State<_FocusTimerCard> createState() => _FocusTimerCardState();
+}
+
+class _FocusTimerCardState extends State<_FocusTimerCard> {
+  static const List<int> _lengths = <int>[15, 25, 45];
+
+  int _minutes = 25;
+  DateTime? _endsAt;
+  Timer? _ticker;
+  bool _finished = false;
+
+  DateTime get _now => (widget.clock ?? DateTime.now)();
+
+  bool get _running => _endsAt != null;
+
+  Duration get _remaining {
+    final ends = _endsAt;
+    if (ends == null) return Duration(minutes: _minutes);
+    final left = ends.difference(_now);
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  void _start() {
+    setState(() {
+      _endsAt = _now.add(Duration(minutes: _minutes));
+      _finished = false;
+    });
+    _ticker?.cancel();
+    if (widget.tickInterval <= Duration.zero) return;
+    _ticker = Timer.periodic(widget.tickInterval, (_) {
+      if (!mounted) return;
+      if (_remaining == Duration.zero) {
+        _ticker?.cancel();
+        _ticker = null;
+        setState(() {
+          _endsAt = null;
+          _finished = true;
+        });
+      } else {
+        setState(() {});
+      }
+    });
+  }
+
+  void _stop() {
+    _ticker?.cancel();
+    _ticker = null;
+    setState(() {
+      _endsAt = null;
+      _finished = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'A quiet stretch of deep work - no app block on this platform, '
+          'just the clock and your intention.',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: FeatureMetrics.controlGap),
+        Text(
+          formatMmSs(_remaining),
+          key: const ValueKey('focus-timer-clock'),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.displayMedium?.copyWith(
+            fontFeatures: const [FontFeature.tabularFigures()],
+            color: scheme.onSurface,
+          ),
+        ),
+        const SizedBox(height: FeatureMetrics.controlGap),
+        Wrap(
+          spacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            for (final minutes in _lengths)
+              ChoiceChip(
+                key: ValueKey('focus-length-$minutes'),
+                label: Text('$minutes min'),
+                selected: _minutes == minutes,
+                onSelected: _running
+                    ? null
+                    : (_) => setState(() => _minutes = minutes),
+              ),
+          ],
+        ),
+        const SizedBox(height: FeatureMetrics.controlGap),
+        FilledButton.icon(
+          key: const ValueKey('focus-timer-start'),
+          onPressed: _running ? _stop : _start,
+          icon: Icon(_running ? Icons.stop : Icons.play_arrow),
+          label: Text(_running ? 'Stop' : 'Start focusing'),
+        ),
+        if (_finished)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              'Session complete - take a breath, then check your reviews.',
+              key: const ValueKey('focus-timer-done'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.primary,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

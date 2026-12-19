@@ -146,7 +146,7 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
   Future<String?> _passageFor(String parentId) =>
       _passages.putIfAbsent(parentId, () async {
         final row = await widget.questions.getQuestion(parentId);
-        return row == null ? null : questionFromRow(row)?.passageText;
+        return row == null ? null : passageTextFromRow(row);
       });
 
   /// When the question on screen was reached; null until the session loads.

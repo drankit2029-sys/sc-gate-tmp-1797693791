@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:study_companion/feature/blocker/blocker_service.dart';
@@ -57,8 +58,11 @@ class FakeBlockerApi implements BlockerApi, LaunchableAppsApi {
 
   void emit(BlockerEvent event) => _events.add(event);
 
+  int usageAccessCalls = 0;
+
   @override
   Future<bool> hasUsageAccess() async {
+    usageAccessCalls++;
     final error = usageAccessError;
     if (error != null) throw error;
     return usageAccess;
@@ -957,6 +961,42 @@ void main() {
     // text/icon role, not the weaker outline.
     final lock = tester.widget<Icon>(find.byIcon(Icons.lock_open));
     expect(lock.color, scheme.onSurfaceVariant);
+
+    api.dispose();
+  });
+
+  testWidgets('off Android the session is a plain timer with no blocker '
+      'calls', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    var now = DateTime(2026, 1, 2, 9);
+    final api = FakeBlockerApi();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appLightTheme(),
+        home: FocusScreen(
+          client: api,
+          tickInterval: const Duration(seconds: 1),
+          clock: () => now,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // The blocker channel is never touched: no permission probes, no
+    // running check, no app list.
+    expect(api.usageAccessCalls, 0);
+    expect(find.text('Focus session'), findsOneWidget);
+    expect(find.text('Usage access: Granted'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('focus-timer-start')));
+    await tester.pump();
+    expect(find.text('25:00'), findsOneWidget);
+
+    now = now.add(const Duration(minutes: 25));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byKey(const ValueKey('focus-timer-done')), findsOneWidget);
+    expect(find.text('Stop'), findsNothing);
 
     api.dispose();
   });

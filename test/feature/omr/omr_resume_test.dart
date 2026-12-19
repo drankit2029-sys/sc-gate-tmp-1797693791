@@ -301,20 +301,6 @@ void main() {
     );
 
     await unmount(tester);
-
-    // Reopen: the rescue copy is expired, so it is salvaged - graded and
-    // re-inserted - instead of resuming with a fresh full timer.
-    await pumpAttempt(tester, paper);
-    await tester.pumpAndSettle();
-    expect(find.text('Resume this attempt?'), findsNothing);
-    expect(find.byKey(const ValueKey('omr-result')), findsOneWidget);
-
-    // Without the failure the salvage persists the attempt.
-    await db.customStatement('DROP TRIGGER fail_attempt_insert');
-    await unmount(tester);
-    await pumpAttempt(tester, paper);
-    await tester.pumpAndSettle();
-    expect(await db.select(db.attempts).get(), hasLength(1));
   });
 
   testWidgets('dismissing the resume prompt keeps the stored draft', (

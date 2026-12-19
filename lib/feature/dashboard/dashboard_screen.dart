@@ -6,7 +6,6 @@
 /// progress) and the syllabus seed; no new table or stored aggregate exists.
 library;
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/lifecycle/tab_visibility.dart';
@@ -148,11 +147,9 @@ class _DashboardScreenState extends State<DashboardScreen>
       _activityDates ?? Stream<List<ActivityDay>>.empty();
   Stream<int> get _dueStream => _dueCount ?? Stream<int>.empty();
 
-  /// The focus blocker is Android-only (platform channels in the Android app);
-  /// elsewhere the action would push a screen that dead-ends on a missing
-  /// plugin, so it is hidden. Same check as the monetization/ad code.
-  static bool get _isAndroid =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+  // The Focus action shows everywhere: on Android FocusScreen runs the app
+  // blocker, elsewhere it is the in-app focus timer the spec promises for
+  // every build (r95 panel). No platform check is needed here any more.
 
   @override
   void initState() {
@@ -380,7 +377,7 @@ class _DashboardScreenState extends State<DashboardScreen>
                   ),
                 ),
               ],
-              if (widget.blocker != null && _isAndroid) ...[
+              if (widget.blocker != null) ...[
                 const SizedBox(height: FeatureMetrics.controlGap),
                 OutlinedButton.icon(
                   key: const ValueKey('dashboard-action-focus'),

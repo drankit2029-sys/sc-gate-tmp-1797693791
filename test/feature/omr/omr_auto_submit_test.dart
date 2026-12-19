@@ -2,6 +2,8 @@
 // out the attempt is saved, the draft is cleared and the result is shown
 // (r89 panel: only the pure timer model was covered, not the screen path).
 
+import 'dart:convert';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,6 +72,61 @@ void main() {
     now = now.add(const Duration(minutes: 5));
     await tester.pump(const Duration(milliseconds: 120));
     expect(await db.select(db.attempts).get(), hasLength(1));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('an expired rescue draft is salvaged, not resumed with a '
+      'fresh clock', (tester) async {
+    // A failed insert used to leave a clock-less draft behind: the next open
+    // rebuilt a FULL timer, so the failed submit became a free pause (r95
+    // panel). The rescue copy keeps the clock, and an expired one is graded
+    // and re-inserted on reopen.
+    var now = DateTime.utc(2026, 1, 2, 9);
+    final settings = SettingsRepository(db);
+    await db.customStatement(
+      'CREATE TRIGGER fail_attempt_insert BEFORE INSERT ON attempts '
+      "BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+    );
+    Future<void> open() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: OmrAttemptView(
+            paper: oneQuestionPaper(),
+            attempts: AttemptRepository(db),
+            settings: settings,
+            tickInterval: const Duration(milliseconds: 50),
+            clock: () => now,
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await open();
+    now = now.add(const Duration(minutes: 2));
+    await tester.pump(const Duration(milliseconds: 120));
+    await tester.pumpAndSettle();
+    expect(await db.select(db.attempts).get(), isEmpty);
+    final rescue = await settings.getJson('omr.draft.expiry-paper.full');
+    expect(rescue, isNotNull);
+    expect(
+      (jsonDecode(rescue!) as Map<String, dynamic>)['remainingMs'],
+      isA<int>(),
+    );
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+
+    // Reopen with the failure gone: no resume prompt, the expired draft is
+    // salvaged and the attempt lands in history.
+    await db.customStatement('DROP TRIGGER fail_attempt_insert');
+    await open();
+    await tester.pumpAndSettle();
+    expect(find.text('Resume this attempt?'), findsNothing);
+    expect(await db.select(db.attempts).get(), hasLength(1));
+    expect(await settings.getJson('omr.draft.expiry-paper.full'), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));

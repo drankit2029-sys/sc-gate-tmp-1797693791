@@ -54,6 +54,18 @@ Question? questionFromRow(QuestionRow row) {
   }
 }
 
+/// The passage text of a paragraph parent row.
+///
+/// Display-only, so it reads the stem alone: resolving it through the full
+/// question decoder meant a parent with any other invalid column (an answer
+/// key not among its options, say) silently lost its passage for every child
+/// (r95 panel).
+String? passageTextFromRow(QuestionRow row) {
+  final stem = _decode(row.stemJson);
+  final text = stem is Map ? stem['text'] : null;
+  return text is String ? Question.passageTextOf(text) : null;
+}
+
 Object? _decode(String text) {
   try {
     return jsonDecode(text);

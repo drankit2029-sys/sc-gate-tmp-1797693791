@@ -606,7 +606,11 @@ void main() {
   ) async {
     // The resume test above only covers MCQ answers and the index; the
     // Section-B keypad text (with its leading '-') is restored by a separate
-    // path (r95 panel).
+    // path (r95 panel). A tall surface keeps the keypad built in the lazy list.
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final paper = multiJeePaper();
     Future<void> open() async {
       await tester.pumpWidget(
