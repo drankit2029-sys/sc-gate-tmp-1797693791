@@ -518,7 +518,13 @@ OmrResult grade(
       // set, +1..+3 for an incomplete but fully correct subset, the penalty
       // for any wrong option. `correct` still means fully correct; `partial`
       // carries the positive non-final award.
-      final awarded = gradeMultiKey(question.answerKeySet, selected);
+      final awarded = gradeMultiKey(
+        question.answerKeySet,
+        selected,
+        // The paper's own penalty: a non-standard scheme must not grade
+        // with the 2026 default (r94 panel).
+        wrongOptionPenalty: paper.marks.wrong,
+      );
       final fullyCorrect = awarded.outcome == MultiKeyOutcome.allCorrect;
       marks = awarded.marks;
       correct = fullyCorrect;

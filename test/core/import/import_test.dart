@@ -427,7 +427,9 @@ void main() {
         syllabusItemId: 'phy-chapter-1',
       );
 
-      final edited = question.withCorrectKeys(<int>{...<int>[3, 0, 3]});
+      final edited = question.withCorrectKeys(<int>{
+        ...<int>[3, 0, 3],
+      });
       expect(edited.answerKeys, <int>[0, 3]);
       expect(edited.isMultiKey, isTrue);
       // An empty set clears the key honestly instead of leaving a stale one.

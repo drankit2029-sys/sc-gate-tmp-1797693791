@@ -184,6 +184,21 @@ def main():
     }
     if not chapter_ids:
         err("assets/syllabus_seed.json", "no chapter item ids found")
+    # The official topic inventory: a topicId outside it is a typo or a
+    # private slug that no topic filter will ever show (r94 panel).
+    topics_path = root / "assets" / "syllabus_topics.json"
+    official_topics = set()
+    if topics_path.is_file():
+        inventory = json.loads(topics_path.read_text(encoding="utf-8"))
+        for chapter in inventory.get("chapters", {}).values():
+            if not isinstance(chapter, dict):
+                continue
+            for group in ("existing", "added"):
+                for topic in chapter.get(group, []):
+                    if isinstance(topic, dict) and isinstance(topic.get("id"), str):
+                        official_topics.add(topic["id"])
+        if not official_topics:
+            err("assets/syllabus_topics.json", "no topic ids found")
 
     pack_paths = sorted(pack_dir.glob("*.json"))
     if not pack_paths:
@@ -253,6 +268,15 @@ def main():
             chapter = question.get("chapterId")
             if not isinstance(chapter, str) or chapter not in chapter_ids:
                 err(where, f"chapterId {chapter!r} is not in the syllabus seed")
+
+            topic = question.get("topicId")
+            if (
+                official_topics
+                and isinstance(topic, str)
+                and topic
+                and topic not in official_topics
+            ):
+                err(where, f"topicId {topic!r} is not in the official inventory")
 
             exam = question.get("exam")
             qtype = question.get("type")

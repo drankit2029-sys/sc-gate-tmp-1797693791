@@ -806,6 +806,20 @@ class BackupService {
           'backup test session ${session.id} has invalid scores',
         );
       }
+      // Inserted verbatim later and parsed as a list of question ids by
+      // any history reader: a corrupt list is rejected here. `state` is
+      // left alone - nothing reads it yet, and an old build's vocabulary
+      // must not make a backup unrestorable (r94 panel).
+      try {
+        final ids = jsonDecode(session.questionIdsJson);
+        if (ids is! List || ids.any((id) => id is! String)) {
+          throw const FormatException('not a list of strings');
+        }
+      } on FormatException {
+        throw FormatException(
+          'backup test session ${session.id} has invalid question ids',
+        );
+      }
     }
     for (final row in topicStatRows) {
       final stat = TopicStatRow.fromJson(row);
