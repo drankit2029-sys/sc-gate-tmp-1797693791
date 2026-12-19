@@ -142,7 +142,8 @@ class QuestionPackLoader {
       // the content lets an unchanged bundled pack be skipped. The full hash
       // is computed once per process (see [_stampCache]); a sampled stamp
       // was cheaper but missed a same-length middle edit (r96 panel).
-      final stamp = _stampCache['$path:${raw.length}'] ??= '${raw.length}:'
+      final stamp = _stampCache['$path:${raw.length}'] ??=
+          '${raw.length}:'
           '${stableHash(raw)}';
       // Settings values are JSON-encoded text; compare like with like.
       final storedStamp = jsonEncode(stamp);

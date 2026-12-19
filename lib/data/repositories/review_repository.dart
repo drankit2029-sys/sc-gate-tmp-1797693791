@@ -51,11 +51,12 @@ class ReviewRepository {
   /// build samples (r96 panel). Newest first because recent evidence is the
   /// most representative of the current model.
   Future<List<ReviewRow>> recentReviews({required int limit}) =>
-      (_db.select(_db.reviews)..orderBy([
-            (t) => OrderingTerm.desc(t.reviewedAt),
-            (t) => OrderingTerm.desc(t.id),
-          ])
-          ..limit(limit))
+      (_db.select(_db.reviews)
+            ..orderBy([
+              (t) => OrderingTerm.desc(t.reviewedAt),
+              (t) => OrderingTerm.desc(t.id),
+            ])
+            ..limit(limit))
           .get();
 
   /// How many reviews were completed at or after [since] (today's ring).

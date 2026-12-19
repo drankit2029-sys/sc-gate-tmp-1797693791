@@ -425,7 +425,12 @@ MockPaper buildMockPaper({
         remaining.add(question);
       }
       final filled = weighted
-          ? weightedTake(remaining, spec.count - picked.length, random, weightOf)
+          ? weightedTake(
+              remaining,
+              spec.count - picked.length,
+              random,
+              weightOf,
+            )
           : remaining.take(spec.count - picked.length);
       for (final question in filled) {
         final template = question.templateId;

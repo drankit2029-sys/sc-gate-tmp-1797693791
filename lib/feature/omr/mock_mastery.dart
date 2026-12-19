@@ -66,20 +66,20 @@ Future<void> recordMockMastery(
 }) async {
   if (questions == null) return;
   await questions.recordTopicOutcomes([
-      for (final outcome in chapterOutcomes(result.perQuestion))
-        (
-          topicKey: outcome.chapterId,
-          score: outcome.total == 0
-              ? 0
-              : (outcome.correct + 0.5 * outcome.partial) / outcome.total,
-          // The attempt model carries no per-question difficulty; 3 is the
-          // neutral mid value rather than an invented estimate.
-          difficulty: 3,
-          // Correct only when the whole chapter was right, the same rule
-          // quick log uses (zero wrong): a half-right chapter used to claim
-          // a correct streak while its score already carries the partial
-          // credit (r93 panel).
-          correct: outcome.total > 0 && outcome.correct == outcome.total,
-        ),
-    ], now: now);
+    for (final outcome in chapterOutcomes(result.perQuestion))
+      (
+        topicKey: outcome.chapterId,
+        score: outcome.total == 0
+            ? 0
+            : (outcome.correct + 0.5 * outcome.partial) / outcome.total,
+        // The attempt model carries no per-question difficulty; 3 is the
+        // neutral mid value rather than an invented estimate.
+        difficulty: 3,
+        // Correct only when the whole chapter was right, the same rule
+        // quick log uses (zero wrong): a half-right chapter used to claim
+        // a correct streak while its score already carries the partial
+        // credit (r93 panel).
+        correct: outcome.total > 0 && outcome.correct == outcome.total,
+      ),
+  ], now: now);
 }

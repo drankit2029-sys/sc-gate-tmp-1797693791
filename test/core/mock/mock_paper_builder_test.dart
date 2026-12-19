@@ -243,9 +243,7 @@ void main() {
         _q('tpl-$i', templateId: 'tpl_one', difficulty: 1 + (i % 5)),
     ];
     final paper = buildMockPaper(bank: bank, pattern: pattern, seed: 3);
-    final used = [
-      for (final section in paper.sections) ...section.questions,
-    ];
+    final used = [for (final section in paper.sections) ...section.questions];
     expect(used.where((q) => q.templateId == 'tpl_one').length, 2);
   });
 

@@ -1282,8 +1282,7 @@ class _Results extends StatelessWidget {
     bool isPartial(QuickTestResult r) =>
         r.answered && !r.grade.correct && r.grade.partiallyCorrect;
     bool isSkipped(QuickTestResult r) =>
-        !r.answered ||
-        (r.marks == 0 && !r.grade.correct && !isPartial(r));
+        !r.answered || (r.marks == 0 && !r.grade.correct && !isPartial(r));
     final partial = results.where(isPartial).length;
     final skipped = results.where(isSkipped).length;
     final wrong = results
