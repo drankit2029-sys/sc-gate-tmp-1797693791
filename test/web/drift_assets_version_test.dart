@@ -9,6 +9,8 @@ library;
 
 import 'dart:io';
 
+import 'package:flutter_test/flutter_test.dart';
+
 /// The locked version of [package] in pubspec.lock.
 String? _lockedVersion(String lock, String package) {
   final match = RegExp(

@@ -1466,7 +1466,8 @@ class _Verdict extends StatelessWidget {
         ? Icons.remove_circle
         : Icons.cancel;
     // A numeric or matrix key is not visible anywhere else after checking.
-    final keyText = answerLabel(question, question.answer);
+    final answer = question.answer;
+    final keyText = answerLabel(question, answer);
 
     return Semantics(
       // Announced when it appears: the verdict is the answer's outcome.

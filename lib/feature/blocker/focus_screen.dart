@@ -14,7 +14,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../common/feature_metrics.dart';
 import '../common/motion.dart';
-import '../omr/omr_timer.dart';
+import '../common/omr_timer.dart';
 import 'app_picker_screen.dart';
 import 'blocker_service.dart';
 

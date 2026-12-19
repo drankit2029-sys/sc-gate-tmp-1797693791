@@ -24,28 +24,28 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/import/paper_import.dart';
-import '../../data/repositories/question_repository.dart';
 import '../../core/lifecycle/draft_lifecycle_flush.dart';
+import '../../data/repositories/question_repository.dart';
 import '../../data/repositories/study_repository.dart';
-import 'attempt_history_screen.dart';
-import 'attempt_submit.dart';
-import '../common/attempt_option_tile.dart';
 import '../common/attempt_nav_bar.dart';
+import '../common/attempt_option_tile.dart';
 import '../common/feature_metrics.dart';
 import '../common/motion.dart';
-import 'numeric_entry.dart';
-import 'attempt_draft.dart';
-import 'attempt_draft_autosave.dart';
-import 'attempt_mutations.dart';
-import 'jee_palette_card.dart';
+import '../common/omr_timer.dart';
 import '../syllabus/chapter_titles.dart';
 import '../syllabus/syllabus_seed_loader.dart';
-import 'leave_guard.dart';
-import 'omr_engine.dart';
+import 'attempt_draft.dart';
+import 'attempt_draft_autosave.dart';
+import 'attempt_history_screen.dart';
+import 'attempt_mutations.dart';
+import 'attempt_submit.dart';
 import 'attempt_timer_header.dart';
+import 'jee_palette_card.dart';
+import 'leave_guard.dart';
+import 'numeric_entry.dart';
+import 'omr_engine.dart';
 import 'omr_mode.dart';
 import 'omr_result_view.dart';
-import 'omr_timer.dart';
 
 /// The JEE CBT sitting for one imported `jee-main` paper.
 ///

@@ -9,8 +9,8 @@ import 'package:material_ui/material_ui.dart';
 import '../common/feature_colors.dart';
 import '../common/feature_metrics.dart';
 import '../common/motion.dart';
+import '../common/omr_timer.dart';
 import 'omr_mode.dart';
-import 'omr_timer.dart';
 
 class AttemptTimerHeader extends StatelessWidget {
   const AttemptTimerHeader({

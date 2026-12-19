@@ -17,21 +17,21 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:material_ui/material_ui.dart';
 
-import '../common/feature_colors.dart';
-import '../common/answer_label.dart';
-
 import '../../core/question/option_order.dart';
-
 import '../../core/question/question.dart';
+
 import '../../data/db/app_database.dart';
+
 import '../../data/repositories/question_repository.dart';
 import '../../data/repositories/study_repository.dart';
+import '../common/answer_label.dart';
+import '../common/feature_colors.dart';
 import '../common/feature_metrics.dart';
+import '../common/motion.dart';
+import '../common/omr_timer.dart';
+import '../common/option_row.dart';
 import '../common/statement_grid_input.dart';
 import '../omr/multi_key_scheme.dart';
-import '../common/option_row.dart';
-import '../common/motion.dart';
-import '../omr/omr_timer.dart';
 import 'matrix_input.dart';
 import 'practice_session.dart';
 import 'question_pack_loader.dart';

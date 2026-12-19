@@ -17,8 +17,8 @@ import '../../core/drafts/draft_clock.dart';
 import '../../core/import/paper_import.dart';
 import '../../core/question/stable_hash.dart';
 import '../../data/repositories/study_repository.dart';
+import '../common/omr_timer.dart';
 import 'omr_engine.dart';
-import 'omr_timer.dart';
 
 /// Stable identity of the exact paper content a draft was written against.
 ///
