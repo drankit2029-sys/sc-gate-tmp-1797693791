@@ -29,34 +29,34 @@ class LessonScreen extends StatelessWidget {
       body: PageWidth(
         child: SafeArea(
           child: ListView(
-          key: const ValueKey('lesson-body'),
-          padding: const EdgeInsets.fromLTRB(
-            FeatureMetrics.pageHorizontal,
-            8,
-            FeatureMetrics.pageHorizontal,
-            FeatureMetrics.listBottom,
-          ),
-          children: [
-            Heading(lesson.title, style: theme.textTheme.headlineSmall),
-            const SizedBox(height: 4),
-            Text(
-              '${lesson.sections.length} section${lesson.sections.length == 1 ? '' : 's'} · read at your own pace',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+            key: const ValueKey('lesson-body'),
+            padding: const EdgeInsets.fromLTRB(
+              FeatureMetrics.pageHorizontal,
+              8,
+              FeatureMetrics.pageHorizontal,
+              FeatureMetrics.listBottom,
             ),
-            if (onPractice != null) ...[
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                key: const ValueKey('lesson-practice'),
-                onPressed: onPractice,
-                icon: const Icon(Icons.fitness_center),
-                label: const Text('Practice this chapter'),
+            children: [
+              Heading(lesson.title, style: theme.textTheme.headlineSmall),
+              const SizedBox(height: 4),
+              Text(
+                '${lesson.sections.length} section${lesson.sections.length == 1 ? '' : 's'} · read at your own pace',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
-            ],
-            const SizedBox(height: 12),
-            for (final section in lesson.sections)
-              _SectionCard(section: section),
+              if (onPractice != null) ...[
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  key: const ValueKey('lesson-practice'),
+                  onPressed: onPractice,
+                  icon: const Icon(Icons.fitness_center),
+                  label: const Text('Practice this chapter'),
+                ),
+              ],
+              const SizedBox(height: 12),
+              for (final section in lesson.sections)
+                _SectionCard(section: section),
             ],
           ),
         ),

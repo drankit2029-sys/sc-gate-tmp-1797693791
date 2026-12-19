@@ -919,13 +919,18 @@ class _CardPanel extends StatelessWidget {
               ),
               const SizedBox(height: 16),
             ],
-            Text(
-              item.front,
-              key: const ValueKey('review-front'),
-              // Explicit AA role: the theme's onSurface, not a locally
-              // derived muted tone.
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: theme.colorScheme.onSurface,
+            Semantics(
+              // The switcher swaps the prompt silently: a screen reader
+              // stayed on the old node (r96 panel).
+              liveRegion: true,
+              child: Text(
+                item.front,
+                key: const ValueKey('review-front'),
+                // Explicit AA role: the theme's onSurface, not a locally
+                // derived muted tone.
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: theme.colorScheme.onSurface,
+                ),
               ),
             ),
             if (revealed) ...[
@@ -1252,12 +1257,30 @@ class _GradeButton extends StatelessWidget {
     };
     return FilledButton(
       key: ValueKey('review-grade-${rating.name}'),
-      style: FilledButton.styleFrom(
-        backgroundColor: background,
-        foregroundColor: foreground,
-        minimumSize: const Size(0, FeatureMetrics.controlHeight),
-        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
-        side: BorderSide(color: scheme.outline, width: 2),
+      // Resolved per state, not styleFrom's all-state fill: while a grade is
+      // saving the buttons are disabled, and the fixed colours made them look
+      // live (r96 panel). Null for the disabled state falls back to the
+      // theme's explicit disabled branch; every enabled pixel is unchanged.
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? null
+              : background,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? null
+              : foreground,
+        ),
+        minimumSize: const WidgetStatePropertyAll<Size>(
+          Size(0, FeatureMetrics.controlHeight),
+        ),
+        padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
+          EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+        ),
+        side: WidgetStatePropertyAll<BorderSide>(
+          BorderSide(color: scheme.outline, width: 2),
+        ),
       ),
       onPressed: onPressed,
       child: Column(

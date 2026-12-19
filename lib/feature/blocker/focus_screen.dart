@@ -565,153 +565,176 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
         alignment: Alignment.topCenter,
         child: PageWidth(
           child: SingleChildScrollView(
-          padding: const EdgeInsets.all(FeatureMetrics.pageHorizontal),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'Block distracting apps while you finish your due reviews.',
-                // The header already carries the title weight; the intro is
-                // supporting copy and takes the secondary tone (the critic read
-                // header and intro as one flat 16.3:1 block).
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+            padding: const EdgeInsets.all(FeatureMetrics.pageHorizontal),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Block distracting apps while you finish your due reviews.',
+                  // The header already carries the title weight; the intro is
+                  // supporting copy and takes the secondary tone (the critic read
+                  // header and intro as one flat 16.3:1 block).
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              const SizedBox(height: FeatureMetrics.controlGap),
-              // r33 light golden: the two lines a blind critic read as
-              // "unreadable text at 1.7-2.6:1" (y272-284, y288-300) are AA
-              // fringes of THIS onSurfaceVariant token (#46464F, 6.40:1 on
-              // the page), not a second faint colour. #A5A1AF is exactly
-              // 35.5% of the token over the page and #83818D 58%; both lines
-              // still hold full-coverage #46464F pixels (36 and 17 px), and
-              // the darkest pixel in each is the token itself at 6.40. The
-              // effective contrast of most glyph area is low because
-              // bodySmall (12 px) is thin at this size - a size/weight
-              // question, not a wrong role - so the colour stays the theme's
-              // secondary text.
-              //
-              // Round-43 re-measure (same golden, PIL exact counts): the
-              // three rendered lines y256-268 / 272-284 / 288-300 hold
-              // 26 / 36 / 17 exact #46464F px (79 total), and the darkest
-              // rendered pixel is that token (6.40), not #817E8B (a ~60 %
-              // blend, 2.72). The dominant #A5A1AF is the 35.5 % AA fringe.
-              // The r33 census stands; no colour change.
-              Text(
-                'Enforcement runs on this device only. It can be bypassed by '
-                'force-stopping the app or revoking a permission, so it is a '
-                'focus aid, not a parental lock.',
-                style: helperStyle,
-              ),
-              const SizedBox(height: FeatureMetrics.pageGap),
-              _PermissionTile(
-                title: 'Usage access',
-                granted: _usageAccess,
-                explanation:
-                    'Needed to see which app is in the foreground. Android grants '
-                    'this in Settings, not with a runtime dialog.',
-                onOpenSettings: _busy
-                    ? null
-                    : () => _run(
-                        () => _client.openUsageAccessSettings(),
-                        failureMessage:
-                            'Android did not open the settings screen. Open '
-                            'Usage access manually from Settings.',
-                      ),
-              ),
-              // Two cards in a row would merge their 2px sides into one band.
-              // Round-46 exact census: [FeatureMetrics.controlGap] here and
-              // [FeatureMetrics.pageGap] before the blocker card below. The
-              // page bands are 7 and 15 rows (y418-424, y506-520) because the
-              // 2 px card side is painted at a half-pixel offset as a
-              // three-row #6A6B73/#9798A0/#5E6067 sandwich; the logical gaps
-              // are 8 and 16, not a mixed 7/15 rhythm.
-              // The FGS Stop action lives in the shade notification: a
-              // denial hides it, and the OS will not show the dialog again.
-              // Not blocking Start (the block still enforces and can be
-              // stopped here), but the recovery route must be one tap.
-              if (_notificationPermission == false) ...[
                 const SizedBox(height: FeatureMetrics.controlGap),
+                // r33 light golden: the two lines a blind critic read as
+                // "unreadable text at 1.7-2.6:1" (y272-284, y288-300) are AA
+                // fringes of THIS onSurfaceVariant token (#46464F, 6.40:1 on
+                // the page), not a second faint colour. #A5A1AF is exactly
+                // 35.5% of the token over the page and #83818D 58%; both lines
+                // still hold full-coverage #46464F pixels (36 and 17 px), and
+                // the darkest pixel in each is the token itself at 6.40. The
+                // effective contrast of most glyph area is low because
+                // bodySmall (12 px) is thin at this size - a size/weight
+                // question, not a wrong role - so the colour stays the theme's
+                // secondary text.
+                //
+                // Round-43 re-measure (same golden, PIL exact counts): the
+                // three rendered lines y256-268 / 272-284 / 288-300 hold
+                // 26 / 36 / 17 exact #46464F px (79 total), and the darkest
+                // rendered pixel is that token (6.40), not #817E8B (a ~60 %
+                // blend, 2.72). The dominant #A5A1AF is the 35.5 % AA fringe.
+                // The r33 census stands; no colour change.
+                Text(
+                  'Enforcement runs on this device only. It can be bypassed by '
+                  'force-stopping the app or revoking a permission, so it is a '
+                  'focus aid, not a parental lock.',
+                  style: helperStyle,
+                ),
+                const SizedBox(height: FeatureMetrics.pageGap),
                 _PermissionTile(
-                  title: 'Notifications',
-                  granted: false,
+                  title: 'Usage access',
+                  granted: _usageAccess,
                   explanation:
-                      'The blocker\'s Stop action appears in the notification '
-                      'shade. Without it you can still stop the block from '
-                      'this screen, but not from the shade.',
+                      'Needed to see which app is in the foreground. Android grants '
+                      'this in Settings, not with a runtime dialog.',
                   onOpenSettings: _busy
                       ? null
                       : () => _run(
-                          () => _client.openNotificationSettings(),
+                          () => _client.openUsageAccessSettings(),
                           failureMessage:
                               'Android did not open the settings screen. Open '
-                              'notification settings manually from Settings.',
+                              'Usage access manually from Settings.',
                         ),
                 ),
-              ],
-              const SizedBox(height: FeatureMetrics.controlGap),
-              _PermissionTile(
-                title: 'Display over other apps',
-                granted: _overlayPermission,
-                explanation:
-                    'Needed to cover a blocked app. Without it the blocker can '
-                    'run but cannot enforce anything.',
-                onOpenSettings: _busy
-                    ? null
-                    : () => _run(
-                        () => _client.openOverlaySettings(),
-                        failureMessage:
-                            'Android did not open the settings screen. Open '
-                            '"Display over other apps" manually from Settings.',
+                // Two cards in a row would merge their 2px sides into one band.
+                // Round-46 exact census: [FeatureMetrics.controlGap] here and
+                // [FeatureMetrics.pageGap] before the blocker card below. The
+                // page bands are 7 and 15 rows (y418-424, y506-520) because the
+                // 2 px card side is painted at a half-pixel offset as a
+                // three-row #6A6B73/#9798A0/#5E6067 sandwich; the logical gaps
+                // are 8 and 16, not a mixed 7/15 rhythm.
+                // The FGS Stop action lives in the shade notification: a
+                // denial hides it, and the OS will not show the dialog again.
+                // Not blocking Start (the block still enforces and can be
+                // stopped here), but the recovery route must be one tap.
+                if (_notificationPermission == false) ...[
+                  const SizedBox(height: FeatureMetrics.controlGap),
+                  _PermissionTile(
+                    title: 'Notifications',
+                    granted: false,
+                    explanation:
+                        'The blocker\'s Stop action appears in the notification '
+                        'shade. Without it you can still stop the block from '
+                        'this screen, but not from the shade.',
+                    onOpenSettings: _busy
+                        ? null
+                        : () => _run(
+                            () => _client.openNotificationSettings(),
+                            failureMessage:
+                                'Android did not open the settings screen. Open '
+                                'notification settings manually from Settings.',
+                          ),
+                  ),
+                ],
+                const SizedBox(height: FeatureMetrics.controlGap),
+                _PermissionTile(
+                  title: 'Display over other apps',
+                  granted: _overlayPermission,
+                  explanation:
+                      'Needed to cover a blocked app. Without it the blocker can '
+                      'run but cannot enforce anything.',
+                  onOpenSettings: _busy
+                      ? null
+                      : () => _run(
+                          () => _client.openOverlaySettings(),
+                          failureMessage:
+                              'Android did not open the settings screen. Open '
+                              '"Display over other apps" manually from Settings.',
+                        ),
+                ),
+                const SizedBox(height: FeatureMetrics.pageGap),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(FeatureMetrics.cardPadding),
+                    child: AnimatedSize(
+                      duration: MotionTokens.durationOf(
+                        context,
+                        MotionTokens.swapIn,
                       ),
-              ),
-              const SizedBox(height: FeatureMetrics.pageGap),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(FeatureMetrics.cardPadding),
-                  child: AnimatedSize(
-                    duration: MotionTokens.durationOf(
-                      context,
-                      MotionTokens.swapIn,
-                    ),
-                    alignment: Alignment.topCenter,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              enforcementWarning != null
-                                  ? Icons.warning_amber
-                                  : (_running ? Icons.lock : Icons.lock_open),
-                              color: enforcementWarning != null
-                                  ? scheme.error
-                                  : (_running
-                                        ? theme.colorScheme.primary
-                                        : theme.colorScheme.onSurfaceVariant),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Text(
+                      alignment: Alignment.topCenter,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
                                 enforcementWarning != null
-                                    ? 'Blocker running - not enforcing'
+                                    ? Icons.warning_amber
+                                    : (_running ? Icons.lock : Icons.lock_open),
+                                color: enforcementWarning != null
+                                    ? scheme.error
                                     : (_running
-                                          ? 'Blocker running'
-                                          : 'Blocker stopped'),
-                                style: theme.textTheme.titleMedium,
+                                          ? theme.colorScheme.primary
+                                          : theme.colorScheme.onSurfaceVariant),
                               ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Text(
+                                  enforcementWarning != null
+                                      ? 'Blocker running - not enforcing'
+                                      : (_running
+                                            ? 'Blocker running'
+                                            : 'Blocker stopped'),
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (enforcementWarning != null) ...[
+                            const SizedBox(height: FeatureMetrics.controlGap),
+                            Text(
+                              enforcementWarning,
+                              key: const ValueKey('focus-enforcement-warning'),
+                              style: helperStyle?.copyWith(color: scheme.error),
                             ),
                           ],
-                        ),
-                        if (enforcementWarning != null) ...[
-                          const SizedBox(height: FeatureMetrics.controlGap),
-                          Text(
-                            enforcementWarning,
-                            key: const ValueKey('focus-enforcement-warning'),
-                            style: helperStyle?.copyWith(color: scheme.error),
-                          ),
-                        ],
-                        if (_running)
+                          if (_running)
+                            AnimatedSwitcher(
+                              duration: MotionTokens.durationOf(
+                                context,
+                                MotionTokens.swapIn,
+                              ),
+                              switchInCurve: MotionTokens.swapInCurve,
+                              switchOutCurve: MotionTokens.swapOutCurve,
+                              child: _startedAt == null
+                                  ? const SizedBox.shrink(
+                                      key: ValueKey('focus-elapsed-none'),
+                                    )
+                                  : Padding(
+                                      padding: const EdgeInsets.only(
+                                        top: FeatureMetrics.controlGap,
+                                      ),
+                                      child: Text(
+                                        'Focused for '
+                                        '${_clock(DateTime.now().difference(_startedAt!))}',
+                                        key: const ValueKey('focus-elapsed'),
+                                        style: helperStyle,
+                                      ),
+                                    ),
+                            ),
                           AnimatedSwitcher(
                             duration: MotionTokens.durationOf(
                               context,
@@ -719,201 +742,187 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
                             ),
                             switchInCurve: MotionTokens.swapInCurve,
                             switchOutCurve: MotionTokens.swapOutCurve,
-                            child: _startedAt == null
+                            // BlockerStore keeps the expiry after a stop,
+                            // so showing it unconditionally produced
+                            // "Unlocked" under "Blocker stopped".
+                            child: !_running || _unlockUntil == null
                                 ? const SizedBox.shrink(
-                                    key: ValueKey('focus-elapsed-none'),
+                                    key: ValueKey(
+                                      'focus-unlock-countdown-none',
+                                    ),
                                   )
                                 : Padding(
                                     padding: const EdgeInsets.only(
                                       top: FeatureMetrics.controlGap,
                                     ),
                                     child: Text(
-                                      'Focused for '
-                                      '${_clock(DateTime.now().difference(_startedAt!))}',
-                                      key: const ValueKey('focus-elapsed'),
+                                      'Unlocked - '
+                                      '${_clock(_unlockUntil!.difference(DateTime.now()))}'
+                                      ' left',
+                                      key: const ValueKey(
+                                        'focus-unlock-countdown',
+                                      ),
                                       style: helperStyle,
                                     ),
                                   ),
                           ),
-                        AnimatedSwitcher(
-                          duration: MotionTokens.durationOf(
-                            context,
-                            MotionTokens.swapIn,
-                          ),
-                          switchInCurve: MotionTokens.swapInCurve,
-                          switchOutCurve: MotionTokens.swapOutCurve,
-                          // BlockerStore keeps the expiry after a stop,
-                          // so showing it unconditionally produced
-                          // "Unlocked" under "Blocker stopped".
-                          child: !_running || _unlockUntil == null
-                              ? const SizedBox.shrink(
-                                  key: ValueKey('focus-unlock-countdown-none'),
-                                )
-                              : Padding(
-                                  padding: const EdgeInsets.only(
-                                    top: FeatureMetrics.controlGap,
-                                  ),
-                                  child: Text(
-                                    'Unlocked - '
-                                    '${_clock(_unlockUntil!.difference(DateTime.now()))}'
-                                    ' left',
-                                    key: const ValueKey(
-                                      'focus-unlock-countdown',
-                                    ),
-                                    style: helperStyle,
-                                  ),
-                                ),
-                        ),
-                        if (_lastEvent != null) ...[
-                          const SizedBox(height: FeatureMetrics.controlGap),
-                          Text(_lastEvent!, style: helperStyle),
-                        ],
-                        const SizedBox(height: FeatureMetrics.pageGap),
-                        if (_selectedPackages.isNotEmpty) ...[
-                          Text(
-                            '${_selectedPackages.length} app'
-                            '${_selectedPackages.length == 1 ? '' : 's'} selected',
-                            key: const ValueKey('focus-selected-count'),
-                            style: helperStyle,
-                          ),
-                          const SizedBox(height: FeatureMetrics.controlGap),
-                        ],
-                        // The 2 px #AEB0B8 side is this button's boundary
-                        // (4.42:1 on the card). Round-51 census of the dark
-                        // golden: the box is x32-379 / y601.5-649.5 (347x48)
-                        // and the side paints one full row plus a half row at
-                        // each edge. The half rows are #787B83 - exactly 50%
-                        // #AEB0B8 over #42454E - at 2.26:1, 307 exact px each
-                        // (y601/y603/y647/y649); no other #787B83 exists on
-                        // the screen. They are the AA fringe of an
-                        // already-2 px side, not a 1 px divider, so the
-                        // boundary stays the full #AEB0B8 row.
-                        OutlinedButton.icon(
-                          key: const ValueKey('focus-choose-apps'),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size(
-                              0,
-                              FeatureMetrics.controlHeight,
+                          if (_lastEvent != null) ...[
+                            const SizedBox(height: FeatureMetrics.controlGap),
+                            Text(_lastEvent!, style: helperStyle),
+                          ],
+                          const SizedBox(height: FeatureMetrics.pageGap),
+                          if (_selectedPackages.isNotEmpty) ...[
+                            Text(
+                              '${_selectedPackages.length} app'
+                              '${_selectedPackages.length == 1 ? '' : 's'} selected',
+                              key: const ValueKey('focus-selected-count'),
+                              style: helperStyle,
+                            ),
+                            const SizedBox(height: FeatureMetrics.controlGap),
+                          ],
+                          // The 2 px #AEB0B8 side is this button's boundary
+                          // (4.42:1 on the card). Round-51 census of the dark
+                          // golden: the box is x32-379 / y601.5-649.5 (347x48)
+                          // and the side paints one full row plus a half row at
+                          // each edge. The half rows are #787B83 - exactly 50%
+                          // #AEB0B8 over #42454E - at 2.26:1, 307 exact px each
+                          // (y601/y603/y647/y649); no other #787B83 exists on
+                          // the screen. They are the AA fringe of an
+                          // already-2 px side, not a 1 px divider, so the
+                          // boundary stays the full #AEB0B8 row.
+                          OutlinedButton.icon(
+                            key: const ValueKey('focus-choose-apps'),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(
+                                0,
+                                FeatureMetrics.controlHeight,
+                              ),
+                            ),
+                            // Choosing apps during a block only edited local
+                            // state; the native set is written at start.
+                            onPressed: _busy || _running ? null : _chooseApps,
+                            icon: const Icon(Icons.apps),
+                            label: Text(
+                              _selectedPackages.isEmpty
+                                  ? 'Choose apps'
+                                  : 'Change apps',
                             ),
                           ),
-                          // Choosing apps during a block only edited local
-                          // state; the native set is written at start.
-                          onPressed: _busy || _running ? null : _chooseApps,
-                          icon: const Icon(Icons.apps),
-                          label: Text(
-                            _selectedPackages.isEmpty
-                                ? 'Choose apps'
-                                : 'Change apps',
-                          ),
-                        ),
-                        const SizedBox(height: FeatureMetrics.controlGap),
-                        // Exactly one primary action for the current blocker
-                        // state, cross-faded when the blocker starts or stops.
-                        AnimatedSwitcher(
-                          duration: MotionTokens.durationOf(
-                            context,
-                            MotionTokens.swapIn,
-                          ),
-                          switchInCurve: MotionTokens.swapInCurve,
-                          switchOutCurve: MotionTokens.swapOutCurve,
-                          // The default switcher Stack hands its child loose
-                          // width, so the card's stretch Column collapsed the
-                          // primary action to its label (173 px of 347).
-                          // Passthrough keeps the card's tight width for both
-                          // branches: Start and Stop fill the card like every
-                          // page CTA.
-                          layoutBuilder: (currentChild, previousChildren) =>
-                              Stack(
-                                alignment: Alignment.center,
-                                fit: StackFit.passthrough,
-                                children: [...previousChildren, ?currentChild],
-                              ),
-                          child: _running
-                              ? Column(
-                                  key: const ValueKey('focus-actions-running'),
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    FilledButton.icon(
-                                      key: const ValueKey('focus-stop'),
-                                      // A destructive, tonally distinct surface:
-                                      // the error container is ~1.2:1 against the
-                                      // card, so Stop uses the solid error fill
-                                      // with the onError label.
-                                      style: FilledButton.styleFrom(
-                                        backgroundColor: scheme.error,
-                                        foregroundColor: scheme.onError,
-                                        minimumSize: const Size(
-                                          0,
-                                          FeatureMetrics.controlHeight,
-                                        ),
-                                      ),
-                                      onPressed: _busy ? null : _confirmStop,
-                                      icon: const Icon(Icons.stop),
-                                      label: const Text('Stop'),
-                                    ),
-                                    const SizedBox(
-                                      height: FeatureMetrics.controlGap,
-                                    ),
-                                    TextButton.icon(
-                                      key: const ValueKey('focus-unlock'),
-                                      style: TextButton.styleFrom(
-                                        minimumSize: const Size(
-                                          0,
-                                          FeatureMetrics.controlHeight,
-                                        ),
-                                      ),
-                                      onPressed: _busy ? null : _confirmUnlock,
-                                      icon: const Icon(Icons.timer),
-                                      // Earned unlock: due reviews are
-                                      // checked first (see _confirmUnlock),
-                                      // per docs/UX_DESIGN.md §1.4.
-                                      label: Text('Unlock $unlockLabel min'),
-                                    ),
-                                  ],
-                                )
-                              : FilledButton.icon(
-                                  key: const ValueKey('focus-start'),
-                                  style: FilledButton.styleFrom(
-                                    minimumSize: const Size(
-                                      0,
-                                      FeatureMetrics.controlHeight,
-                                    ),
-                                  ),
-                                  onPressed: _canStart ? _startFocus : null,
-                                  icon: const Icon(Icons.play_arrow),
-                                  label: const Text('Start focus block'),
-                                ),
-                        ),
-                        if (!_running && !_busy && !_canStart) ...[
                           const SizedBox(height: FeatureMetrics.controlGap),
-                          Text(
-                            _startBlockedReason,
-                            key: const ValueKey('focus-start-reason'),
-                            style: helperStyle,
+                          // Exactly one primary action for the current blocker
+                          // state, cross-faded when the blocker starts or stops.
+                          AnimatedSwitcher(
+                            duration: MotionTokens.durationOf(
+                              context,
+                              MotionTokens.swapIn,
+                            ),
+                            switchInCurve: MotionTokens.swapInCurve,
+                            switchOutCurve: MotionTokens.swapOutCurve,
+                            // The default switcher Stack hands its child loose
+                            // width, so the card's stretch Column collapsed the
+                            // primary action to its label (173 px of 347).
+                            // Passthrough keeps the card's tight width for both
+                            // branches: Start and Stop fill the card like every
+                            // page CTA.
+                            layoutBuilder: (currentChild, previousChildren) =>
+                                Stack(
+                                  alignment: Alignment.center,
+                                  fit: StackFit.passthrough,
+                                  children: [
+                                    ...previousChildren,
+                                    ?currentChild,
+                                  ],
+                                ),
+                            child: _running
+                                ? Column(
+                                    key: const ValueKey(
+                                      'focus-actions-running',
+                                    ),
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      FilledButton.icon(
+                                        key: const ValueKey('focus-stop'),
+                                        // A destructive, tonally distinct surface:
+                                        // the error container is ~1.2:1 against the
+                                        // card, so Stop uses the solid error fill
+                                        // with the onError label.
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: scheme.error,
+                                          foregroundColor: scheme.onError,
+                                          minimumSize: const Size(
+                                            0,
+                                            FeatureMetrics.controlHeight,
+                                          ),
+                                        ),
+                                        onPressed: _busy ? null : _confirmStop,
+                                        icon: const Icon(Icons.stop),
+                                        label: const Text('Stop'),
+                                      ),
+                                      const SizedBox(
+                                        height: FeatureMetrics.controlGap,
+                                      ),
+                                      TextButton.icon(
+                                        key: const ValueKey('focus-unlock'),
+                                        style: TextButton.styleFrom(
+                                          minimumSize: const Size(
+                                            0,
+                                            FeatureMetrics.controlHeight,
+                                          ),
+                                        ),
+                                        onPressed: _busy
+                                            ? null
+                                            : _confirmUnlock,
+                                        icon: const Icon(Icons.timer),
+                                        // Earned unlock: due reviews are
+                                        // checked first (see _confirmUnlock),
+                                        // per docs/UX_DESIGN.md §1.4.
+                                        label: Text('Unlock $unlockLabel min'),
+                                      ),
+                                    ],
+                                  )
+                                : FilledButton.icon(
+                                    key: const ValueKey('focus-start'),
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size(
+                                        0,
+                                        FeatureMetrics.controlHeight,
+                                      ),
+                                    ),
+                                    onPressed: _canStart ? _startFocus : null,
+                                    icon: const Icon(Icons.play_arrow),
+                                    label: const Text('Start focus block'),
+                                  ),
                           ),
+                          if (!_running && !_busy && !_canStart) ...[
+                            const SizedBox(height: FeatureMetrics.controlGap),
+                            Text(
+                              _startBlockedReason,
+                              key: const ValueKey('focus-start-reason'),
+                              style: helperStyle,
+                            ),
+                          ],
                         ],
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: FeatureMetrics.pageGap),
-                Card(
-                  color: theme.colorScheme.errorContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(FeatureMetrics.cardPadding),
-                    child: Text(
-                      _error!,
-                      style: TextStyle(
-                        color: theme.colorScheme.onErrorContainer,
                       ),
                     ),
                   ),
                 ),
+                if (_error != null) ...[
+                  const SizedBox(height: FeatureMetrics.pageGap),
+                  Card(
+                    color: theme.colorScheme.errorContainer,
+                    child: Padding(
+                      padding: const EdgeInsets.all(FeatureMetrics.cardPadding),
+                      child: Text(
+                        _error!,
+                        style: TextStyle(
+                          color: theme.colorScheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
             ),
           ),
         ),

@@ -79,36 +79,36 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
       appBar: AppBar(title: const Text('Progress report')),
       body: PageWidth(
         child: FutureBuilder<ExamProgressReport>(
-        future: _report,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return _ErrorState(onRetry: _retry);
-          }
-          final report = snapshot.data;
-          if (report == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (report.isEmpty) {
-            return const _EmptyState();
-          }
-          final recorded = report.recorded.toList(growable: false);
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              FeatureMetrics.pageHorizontal,
-              FeatureMetrics.controlGap,
-              FeatureMetrics.pageHorizontal,
-              FeatureMetrics.listBottom,
-            ),
-            children: [
-              for (var index = 0; index < recorded.length; index++) ...[
-                if (index > 0) const SizedBox(height: FeatureMetrics.pageGap),
-                _ExamProgressCard(
-                  progress: recorded[index],
-                  chapterTitles: _chapterTitles,
-                ),
+          future: _report,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return _ErrorState(onRetry: _retry);
+            }
+            final report = snapshot.data;
+            if (report == null) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (report.isEmpty) {
+              return const _EmptyState();
+            }
+            final recorded = report.recorded.toList(growable: false);
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(
+                FeatureMetrics.pageHorizontal,
+                FeatureMetrics.controlGap,
+                FeatureMetrics.pageHorizontal,
+                FeatureMetrics.listBottom,
+              ),
+              children: [
+                for (var index = 0; index < recorded.length; index++) ...[
+                  if (index > 0) const SizedBox(height: FeatureMetrics.pageGap),
+                  _ExamProgressCard(
+                    progress: recorded[index],
+                    chapterTitles: _chapterTitles,
+                  ),
+                ],
               ],
-            ],
-          );
+            );
           },
         ),
       ),
@@ -322,20 +322,29 @@ class _MockTrend extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (final mock in mocks)
+              for (final (position, mock) in mocks.indexed)
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     child: Align(
                       alignment: Alignment.bottomCenter,
-                      child: Container(
-                        height:
-                            6 +
-                            42 *
-                                (mock.fraction ?? 0).clamp(0.0, 1.0).toDouble(),
-                        decoration: BoxDecoration(
-                          color: scheme.primary,
-                          borderRadius: BorderRadius.circular(4),
+                      // The bar encodes its value only as height: without a
+                      // label a screen reader gets nothing (r96 panel).
+                      child: Semantics(
+                        label:
+                            'Mock ${position + 1}: '
+                            '${mock.score} of ${mock.maxScore}',
+                        child: Container(
+                          height:
+                              6 +
+                              42 *
+                                  (mock.fraction ?? 0)
+                                      .clamp(0.0, 1.0)
+                                      .toDouble(),
+                          decoration: BoxDecoration(
+                            color: scheme.primary,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                         ),
                       ),
                     ),

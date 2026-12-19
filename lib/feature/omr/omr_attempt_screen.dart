@@ -722,11 +722,15 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
               ],
             ),
             const SizedBox(height: FeatureMetrics.omrSectionGap),
-            Text(
-              stem.isEmpty
-                  ? 'Question ${_index + 1} (no stem text in this imported paper)'
-                  : stem,
-              key: const ValueKey('omr-stem'),
+            Semantics(
+              // The switcher swaps the question silently: a screen reader
+              // stayed on the old node (r96 panel).
+              liveRegion: true,
+              child: Text(
+                stem.isEmpty
+                    ? 'Question ${_index + 1} (no stem text in this imported paper)'
+                    : stem,
+                key: const ValueKey('omr-stem'),
               // Hierarchy: the stem is the question, the rows below are its
               // answers. Both are 16 sp, and the option label sits on the
               // darker row fill (11.61:1) while the stem sits on the card
@@ -736,8 +740,9 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
               // band). One weight step (w600 over bodyLarge w400) restores
               // the reading order without changing size, line box or the
               // option rows' geometry.
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             if (question.imageAsset != null) ...[
