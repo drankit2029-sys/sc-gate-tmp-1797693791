@@ -30,6 +30,23 @@ const Set<String> _expected = {
   'idx_attempts_finished_at',
 };
 
+/// The columns each hot index actually covers.
+///
+/// A name-only check stays green when an index is recreated over the wrong
+/// columns - the v9 -> v10 step exists solely to add `id` to two of these,
+/// and reverting it must fail a test (r94 panel).
+const Map<String, List<String>> _expectedColumns = {
+  'idx_questions_status_subject': ['status', 'subject', 'random_key', 'id'],
+  'idx_questions_status_exam': ['status', 'exam', 'random_key', 'id'],
+  'idx_questions_status_random_key_id': ['status', 'random_key', 'id'],
+  'idx_reviews_card_reviewed': ['card_id', 'reviewed_at'],
+};
+
+Future<List<String>> _indexColumns(AppDatabase db, String index) async {
+  final rows = await db.customSelect('PRAGMA index_info($index)').get();
+  return [for (final row in rows) row.data['name'] as String];
+}
+
 Future<Set<String>> _indexNames(AppDatabase db) async {
   final rows = await db
       .customSelect(
@@ -45,6 +62,53 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     expect(await _indexNames(db), _expected);
+  });
+
+  test('the hot indexes cover the columns the query plans rely on', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    for (final entry in _expectedColumns.entries) {
+      expect(await _indexColumns(db, entry.key), entry.value, reason: entry.key);
+    }
+  });
+
+  test('v9 -> v10 recreates the subject/exam indexes with id', () async {
+    final dir = Directory.systemTemp.createTempSync('schema_v9_');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/db.sqlite');
+
+    final seeded = AppDatabase(NativeDatabase(file));
+    await seeded.customSelect('SELECT 1').get();
+    // The v9 shapes: the same indexes without the trailing id.
+    await seeded.customStatement(
+      'DROP INDEX IF EXISTS idx_questions_status_subject',
+    );
+    await seeded.customStatement('DROP INDEX IF EXISTS idx_questions_status_exam');
+    await seeded.customStatement(
+      'CREATE INDEX idx_questions_status_subject '
+      'ON questions (status, subject, random_key)',
+    );
+    await seeded.customStatement(
+      'CREATE INDEX idx_questions_status_exam '
+      'ON questions (status, exam, random_key)',
+    );
+    await seeded.customStatement('PRAGMA user_version = 9');
+    await seeded.close();
+
+    final upgraded = AppDatabase(NativeDatabase(file));
+    addTearDown(upgraded.close);
+    expect(await _indexColumns(upgraded, 'idx_questions_status_subject'), [
+      'status',
+      'subject',
+      'random_key',
+      'id',
+    ]);
+    expect(await _indexColumns(upgraded, 'idx_questions_status_exam'), [
+      'status',
+      'exam',
+      'random_key',
+      'id',
+    ]);
   });
 
   test('reopening an indexed database does not duplicate anything', () async {

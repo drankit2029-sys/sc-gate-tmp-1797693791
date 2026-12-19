@@ -82,16 +82,18 @@ class QuestionRepository {
     // or a concurrent write shifts the offsets and a row is duplicated or
     // skipped (r94 panel). Drift routes queries on this repository's
     // executor into the transaction.
-    return _db.transaction(() => _sampleQuestions(
-      limit: limit,
-      seed: seed,
-      subject: subject,
-      chapterIds: chapterIds,
-      topicIds: topicIds,
-      exams: exams,
-      types: types,
-      difficulties: difficulties,
-    ));
+    return _db.transaction(
+      () => _sampleQuestions(
+        limit: limit,
+        seed: seed,
+        subject: subject,
+        chapterIds: chapterIds,
+        topicIds: topicIds,
+        exams: exams,
+        types: types,
+        difficulties: difficulties,
+      ),
+    );
   }
 
   Future<List<QuestionRow>> _sampleQuestions({

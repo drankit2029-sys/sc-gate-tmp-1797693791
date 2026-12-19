@@ -822,6 +822,15 @@ class _HomeShellState extends State<_HomeShell> {
           } catch (_) {
             // Best effort, like the erase path.
           }
+          // The blocker's package list and unlock expiry live outside the
+          // database: an import replaces all study data, so a stale block
+          // must not survive it - stop it and clear the list, like erase
+          // does (r94 panel).
+          try {
+            await container.blocker.clearBlockerData();
+          } catch (_) {
+            // No blocker on this platform: nothing to clear.
+          }
           await widget.onProfileImported?.call();
         },
         // Cancel scheduled notifications and stop/wash the blocker first

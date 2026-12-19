@@ -315,9 +315,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await widget.onImported?.call();
       if (mounted) {
         setState(() => _profileGeneration++);
-        // The imported profile brings its own backup timestamp (or none):
-        // the caption must not keep showing the pre-import one.
-        await _loadLastBackup();
+        // No caption reload: `ux.lastBackupAt` is device-local and the
+        // importer deliberately keeps device-local rows, so the caption
+        // already shows this device's last export (r94 panel).
       }
     }
   }

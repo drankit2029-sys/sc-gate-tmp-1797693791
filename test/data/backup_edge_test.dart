@@ -129,10 +129,9 @@ void main() {
       isNull,
     );
     expect(
-      BackupService.decodedBudgetError(
-        [for (var i = 0; i < 100; i++) <int>[]],
-        budget: 1000,
-      ),
+      BackupService.decodedBudgetError([
+        for (var i = 0; i < 100; i++) <int>[],
+      ], budget: 1000),
       isNotNull,
     );
   });

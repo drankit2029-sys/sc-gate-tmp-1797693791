@@ -58,9 +58,8 @@ void main() {
   });
 
   test('each Xcode configuration signs with the right entitlements', () {
-    final project = File(
-      'macos/Runner.xcodeproj/project.pbxproj',
-    ).readAsStringSync();
+    final project = File('macos/Runner.xcodeproj/project.pbxproj')
+        .readAsStringSync();
 
     var seen = 0;
     for (final match in RegExp(
@@ -69,9 +68,9 @@ void main() {
     ).allMatches(project)) {
       final body = match.group(1)!;
       final name = match.group(2)!;
-      final entitlements = RegExp(
-        r'CODE_SIGN_ENTITLEMENTS = ([^;]+);',
-      ).firstMatch(body)?.group(1);
+      final entitlements = RegExp(r'CODE_SIGN_ENTITLEMENTS = ([^;]+);')
+          .firstMatch(body)
+          ?.group(1);
       if (entitlements == null) continue;
       seen++;
       expect(
@@ -88,9 +87,8 @@ void main() {
   test('the privacy manifest ships in the macOS bundle', () {
     expect(File('macos/Runner/PrivacyInfo.xcprivacy').existsSync(), isTrue);
 
-    final project = File(
-      'macos/Runner.xcodeproj/project.pbxproj',
-    ).readAsStringSync();
+    final project = File('macos/Runner.xcodeproj/project.pbxproj')
+        .readAsStringSync();
     final buildFile = RegExp(
       r'([0-9A-F]{24}) /\* PrivacyInfo\.xcprivacy in Resources \*/ = '
       r'\{isa = PBXBuildFile',
