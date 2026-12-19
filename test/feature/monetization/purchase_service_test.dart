@@ -297,13 +297,14 @@ void main() {
         store: store,
         premiumEnabled: true,
         restoreTimeout: const Duration(milliseconds: 20),
+        revokeConfirmDelay: const Duration(milliseconds: 20),
       );
       await revoking.init();
       expect(revoking.currentState, isA<PurchaseOwned>());
       await revoking.restore();
       expect(store.restoreCalls, 1);
       // One empty answer is confirmed briefly before revoking.
-      await Future<void>.delayed(const Duration(milliseconds: 2300));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
 
       expect((await _entitlement(db)).oneTimeUnlockOwned, isFalse);
       expect(revoking.currentState, isA<PurchaseAvailable>());
@@ -338,15 +339,16 @@ void main() {
       store: store,
       premiumEnabled: true,
       restoreTimeout: const Duration(milliseconds: 20),
+      revokeConfirmDelay: const Duration(milliseconds: 200),
     );
     await revoking.init();
-    await revoking.restore(); // empty answer -> 2 s confirmation
-    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await revoking.restore(); // empty answer -> short confirmation
+    await Future<void>.delayed(const Duration(milliseconds: 50));
 
     // The real owned purchase follows (slow delivery): the revoke must be
     // cancelled, not applied on top of it (round 31 panel).
     store.emit(_storePurchase());
-    await Future<void>.delayed(const Duration(milliseconds: 2300));
+    await Future<void>.delayed(const Duration(milliseconds: 300));
 
     expect((await _entitlement(db)).oneTimeUnlockOwned, isTrue);
     expect(revoking.currentState, isA<PurchaseOwned>());
@@ -363,6 +365,7 @@ void main() {
       premiumEnabled: true,
       isSupportedPlatform: () => true,
       restoreTimeout: const Duration(milliseconds: 20),
+      revokeConfirmDelay: const Duration(milliseconds: 20),
     );
     await owner.init();
     expect(owner.currentState, isA<PurchaseOwned>());
@@ -377,7 +380,7 @@ void main() {
         errorMessage: 'Billing unavailable',
       ),
     ]);
-    await Future<void>.delayed(const Duration(milliseconds: 2300));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
 
     expect((await _entitlement(db)).oneTimeUnlockOwned, isTrue);
     expect(owner.currentState, isA<PurchaseOwned>());

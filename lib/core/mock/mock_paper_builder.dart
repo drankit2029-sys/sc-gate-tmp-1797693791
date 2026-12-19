@@ -154,8 +154,10 @@ const MockPattern jeeMainPattern = MockPattern(
 /// The official Advanced pattern changes every year (research brief §1), so
 /// this is deliberately an APPROXIMATE practice shape, clearly labelled as
 /// such: per subject a single-correct, a multi-correct, a numeric and a
-/// matching-list section. Multi-correct items are graded by the official
-/// partial-marking scheme in the attempt engine.
+/// second multi-correct set. No matching-list section yet - MATRIX_MATCH is
+/// gradeable in Practice but the attempt shell has no matrix input (r94
+/// panel: this comment promised one). Multi-correct items are graded by the
+/// official partial-marking scheme in the attempt engine.
 const MockPattern jeeAdvancedPattern = MockPattern(
   id: 'mock-jee-advanced-practice',
   label: 'JEE Advanced practice mock (approximate pattern)',

@@ -310,6 +310,10 @@ class PurchaseService implements PurchaseController {
     Duration restoreTimeout = const Duration(seconds: 15),
     Duration storeTimeout = const Duration(seconds: 20),
     Duration purchaseTimeout = const Duration(minutes: 3),
+    // How long an empty restore answer is confirmed before revoking: a
+    // billing event arriving a moment later must win. Injectable so a test
+    // does not sit on the real two seconds.
+    Duration revokeConfirmDelay = const Duration(seconds: 2),
     bool premiumEnabled = kPremiumEnabled,
   }) : _entitlementWriter = entitlementWriter,
        _injectedStore = store,
@@ -318,6 +322,7 @@ class PurchaseService implements PurchaseController {
        _restoreTimeout = restoreTimeout,
        _storeTimeout = storeTimeout,
        _purchaseTimeout = purchaseTimeout,
+       _revokeConfirmDelay = revokeConfirmDelay,
        _premiumEnabled = premiumEnabled;
 
   /// Convenience for the composition root.
@@ -364,6 +369,7 @@ class PurchaseService implements PurchaseController {
   /// a lost billing event used to latch it in "purchasing" forever (r91
   /// panel).
   final Duration _purchaseTimeout;
+  final Duration _revokeConfirmDelay;
 
   /// Build-owned enablement (see [kPremiumEnabled]).
   final bool _premiumEnabled;
@@ -707,7 +713,7 @@ class PurchaseService implements PurchaseController {
           // Confirm briefly that no owned purchase follows before revoking
           // (round 31 panel).
           _revokeConfirm?.cancel();
-          _revokeConfirm = Timer(const Duration(seconds: 2), () async {
+          _revokeConfirm = Timer(_revokeConfirmDelay, () async {
             if (_disposed) return;
             await _entitlementWriter.clearOneTimeUnlockOwned();
             if (_disposed) return;

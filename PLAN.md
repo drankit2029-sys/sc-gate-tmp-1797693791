@@ -66,9 +66,10 @@ Evidence from the v1 tree before deletion (9,522 LOC Kotlin, 52 files):
   imports, unit-testable with `flutter test` (and `dart test` where applicable).
 - **Data:** Drift/SQLite (`lib/data/`), repositories exposing Streams; backup via
   `file_picker` export/import zip (all platforms support it).
-- **UI:** Material 3, Riverpod for state/DI (testable, no codegen requirement
-  beyond the standard provider pattern), `go_router` if navigation outgrows
-  a simple state-based switch (decide at M3, not before).
+- **UI:** Material 3, plain `StatefulWidget` state and constructor-injected
+  dependencies (the container in `main.dart`) - Riverpod and `go_router` were
+  planned but never adopted, and the app's navigation is a state-based shell
+  with pushed routes. Revisit only if navigation outgrows it.
 - **Platform plugins (only where the feature needs them):** `camera` +
   `image_picker` (Vault capture), `permission_handler`, `flutter_local_notifications`
   (reminders), `home_widget` (Android/iOS home-screen widget; desktop/web get

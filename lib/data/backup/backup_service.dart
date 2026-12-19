@@ -720,7 +720,7 @@ class BackupService {
       final card = _schedulableCard(
         _withoutDanglingAttempt(CardRow.fromJson(row), attemptIds),
       );
-      _validateCard(card, attemptIds);
+      _validateCard(card);
       cardIds.add(card.id);
     }
     for (final row in reviewRows) {
@@ -1159,7 +1159,7 @@ class BackupService {
   /// (RangeError in the step table), an unknown [Cards.phase] (silent
   /// demotion to a new card while keeping S/D/due) or a non-finite
   /// stability/difficulty out of the store.
-  static void _validateCard(CardRow card, Set<int> attemptIds) {
+  static void _validateCard(CardRow card) {
     // 'memory' is the Anki-style deck card: without it here, adding one
     // memory card made the user's own backup unrestorable.
     const validCardTypes = <String>{'mistake', 'formula', 'custom', 'memory'};
@@ -1236,12 +1236,10 @@ class BackupService {
         'lastReview',
       );
     }
-    final sourceAttemptId = card.sourceAttemptId;
-    if (sourceAttemptId != null && !attemptIds.contains(sourceAttemptId)) {
-      throw FormatException(
-        'backup card ${card.id} references missing attempt $sourceAttemptId',
-      );
-    }
+    // A dangling sourceAttemptId is not validated here: the caller already
+    // ran [_withoutDanglingAttempt], which drops the link and keeps the
+    // card (the documented policy). A second check here could never fire
+    // (r94 panel).
   }
 
   /// Editor drafts are ephemeral state: their image handle belongs to the
