@@ -21,8 +21,10 @@ class AnswerKeyEditor extends StatefulWidget {
 }
 
 class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
-  /// One key per question; for numeric questions the text field is canonical.
-  late final List<int> _keys;
+  /// The selected key set per question: JEE Advanced marks several correct
+  /// options, every other paper keeps one; for numeric questions the text
+  /// field is canonical.
+  late final List<Set<int>> _selected;
   late final List<TextEditingController> _numeric;
   late final List<bool> _numericValid;
   String? _error;
@@ -32,7 +34,10 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
   @override
   void initState() {
     super.initState();
-    _keys = [for (final question in _questions) question.correctKey];
+    _selected = [
+      for (final question in _questions)
+        question.hasCorrectKey ? question.answerKeySet : <int>{},
+    ];
     _numeric = [
       for (final question in _questions)
         TextEditingController(
@@ -53,11 +58,25 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
     super.dispose();
   }
 
+  /// JEE Advanced is the only paper with multi-correct questions; elsewhere
+  /// a second chip would turn a single-answer question into a multi-key one
+  /// and change its marking.
+  bool get _multiKeyAllowed =>
+      widget.paper.examConfig == ExamConfigs.jeeAdvanced;
+
+  static bool _sameKeys(Set<int> selected, PaperQuestion question) {
+    final stored = question.hasCorrectKey
+        ? question.answerKeySet
+        : const <int>{};
+    return selected.length == stored.length &&
+        selected.containsAll(stored);
+  }
+
   /// Whether anything differs from the paper as imported.
   bool get _dirty {
     for (var index = 0; index < _questions.length; index++) {
       final question = _questions[index];
-      if (_keys[index] != question.correctKey) return true;
+      if (!_sameKeys(_selected[index], question)) return true;
       if (question.type == QuestionType.numeric &&
           _numeric[index].text !=
               (question.hasCorrectKey ? '${question.correctKey}' : '')) {
@@ -96,25 +115,26 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
     final edited = <PaperQuestion>[];
     for (var index = 0; index < _questions.length; index++) {
       final question = _questions[index];
-      var key = _keys[index];
-      if (question.type == QuestionType.numeric) {
-        // Negative integers are legitimate numeric answers (the importer
-        // and the grading engine accept them); only a non-number is invalid
-        // (r92 panel).
-        final parsed = int.tryParse(_numeric[index].text.trim());
-        if (parsed == null) {
-          setState(() {
-            _numericValid[index] = false;
-            _error = 'Question ${index + 1} needs a whole number.';
-          });
-          return;
-        }
-        key = parsed;
+      if (question.type != QuestionType.numeric) {
+        edited.add(question.withCorrectKeys(_selected[index]));
+        continue;
       }
-      edited.add(question.withCorrectKey(key));
+      // Negative integers are legitimate numeric answers (the importer
+      // and the grading engine accept them); only a non-number is invalid
+      // (r92 panel).
+      final parsed = int.tryParse(_numeric[index].text.trim());
+      if (parsed == null) {
+        setState(() {
+          _numericValid[index] = false;
+          _error = 'Question ${index + 1} needs a whole number.';
+        });
+        return;
+      }
+      edited.add(question.withCorrectKey(parsed));
     }
     Navigator.of(context).pop(edited);
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -153,8 +173,9 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
                 0,
               ),
               child: Text(
-                'Fix a key before starting: tap the right option, or type the '
-                'answer for integer questions.\n'
+                'Fix a key before starting: tap the right option (every '
+                'correct option on a JEE Advanced multi-correct question), '
+                'or type the answer for integer questions.\n'
                 '${_questions.length} question(s) to check - a wrong key '
                 'grades a right answer wrong.',
                 key: const ValueKey('answer-key-cost'),
@@ -219,9 +240,23 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
                                 ChoiceChip(
                                   key: ValueKey('answer-key-$index-$option'),
                                   label: Text(String.fromCharCode(65 + option)),
-                                  selected: _keys[index] == option,
-                                  onSelected: (_) =>
-                                      setState(() => _keys[index] = option),
+                                  selected: _selected[index].contains(option),
+                                  onSelected: (on) => setState(() {
+                                    final keys = _selected[index];
+                                    if (!on) {
+                                      keys.remove(option);
+                                    } else if (_multiKeyAllowed) {
+                                      // JEE Advanced marks every correct
+                                      // option.
+                                      keys.add(option);
+                                    } else {
+                                      // Anywhere else one key: a second chip
+                                      // would change the question's marking.
+                                      keys
+                                        ..clear()
+                                        ..add(option);
+                                    }
+                                  }),
                                 ),
                             ],
                           ),

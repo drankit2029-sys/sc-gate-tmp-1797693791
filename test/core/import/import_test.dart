@@ -420,6 +420,22 @@ void main() {
       expect(question.withCorrectKey(2).answerKeys, <int>[2]);
     });
 
+    test('withCorrectKeys replaces the whole set, sorted and deduped', () {
+      const question = PaperQuestion(
+        correctKey: 1,
+        extraCorrectKeys: <int>[2],
+        syllabusItemId: 'phy-chapter-1',
+      );
+
+      final edited = question.withCorrectKeys(<int>{3, 0, 3});
+      expect(edited.answerKeys, <int>[0, 3]);
+      expect(edited.isMultiKey, isTrue);
+      // An empty set clears the key honestly instead of leaving a stale one.
+      final cleared = question.withCorrectKeys(const <int>{});
+      expect(cleared.hasCorrectKey, isFalse);
+      expect(cleared.correctKeyIsSet, isFalse);
+    });
+
     test('withCorrectKey and toJson preserve image fields', () {
       const q = PaperQuestion(
         correctKey: 1,

@@ -54,6 +54,30 @@ void main() {
     expect(_keys(applyPaperKeys(changed, stored)), [0, 3]);
   });
 
+  test('a multi-correct key set survives the round trip', () {
+    // JEE Advanced: the first key and the extras are stored and restored
+    // together (keeping only the first made the extras uncorrectable -
+    // r94 panel).
+    const multi = PaperImport(
+      paperId: 'm',
+      sourceLabel: 'S',
+      examConfig: 'jee-advanced',
+      sittingLabel: 'S',
+      durationMin: 10,
+      marks: Marks.standard,
+      questions: [
+        PaperQuestion(
+          correctKey: 0,
+          extraCorrectKeys: <int>[2, 3],
+          syllabusItemId: 'phy-04-laws-of-motion',
+        ),
+      ],
+    );
+    final restored = applyPaperKeys(multi, encodePaperKeys(multi));
+    expect(restored.questions.single.answerKeys, <int>[0, 2, 3]);
+    expect(restored.questions.single.isMultiKey, isTrue);
+  });
+
   test('the settings key is per paper', () {
     expect(paperKeysSetting('p1'), isNot(paperKeysSetting('p2')));
   });

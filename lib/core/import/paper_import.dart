@@ -168,6 +168,28 @@ class PaperQuestion {
     imageAlt: imageAlt,
   );
 
+  /// This question with a corrected key SET (the multi-key editor).
+  ///
+  /// Sorted and de-duplicated; an empty set clears the key so a paper is
+  /// honestly keyless again.
+  PaperQuestion withCorrectKeys(Set<int> keys) {
+    final sorted = keys.toList()..sort();
+    return PaperQuestion(
+      correctKey: sorted.isEmpty ? -1 : sorted.first,
+      correctKeyIsSet: sorted.isNotEmpty,
+      extraCorrectKeys: sorted.skip(1).toList(),
+      syllabusItemId: syllabusItemId,
+      stemText: stemText,
+      options: options,
+      droppedOrMultiCorrect: droppedOrMultiCorrect,
+      explanation: explanation,
+      solutionSteps: solutionSteps,
+      imageAsset: imageAsset,
+      imageCaption: imageCaption,
+      imageAlt: imageAlt,
+    );
+  }
+
   QuestionType get type =>
       (options?.isNotEmpty ?? false) ? QuestionType.mcq : QuestionType.numeric;
 

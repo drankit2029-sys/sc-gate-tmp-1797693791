@@ -21,7 +21,15 @@ String encodePaperKeys(PaperImport paper) => jsonEncode({
   'fingerprint': paperContentFingerprint(paper),
   'keys': [
     for (final question in paper.questions)
-      question.hasCorrectKey ? question.correctKey : null,
+      if (!question.hasCorrectKey)
+        null
+      else if (question.extraCorrectKeys.isEmpty)
+        // The single key keeps the old int shape.
+        question.correctKey
+      else
+        // A multi-correct set is stored whole: keeping only the first key
+        // made the extras uncorrectable and lost them on resume (r94 panel).
+        question.answerKeys,
   ],
 });
 
@@ -29,39 +37,49 @@ String encodePaperKeys(PaperImport paper) => jsonEncode({
 /// ignored (the paper stays as imported).
 PaperImport applyPaperKeys(PaperImport paper, String? stored) {
   if (stored == null) return paper;
-  List<int?> keys;
+  // One key set per question; an empty set means "no key stored".
+  List<List<int>> keys;
   try {
     final decoded = jsonDecode(stored);
-    if (decoded is Map && decoded['keys'] is List) {
+    final Object? raw = decoded is Map ? decoded['keys'] : decoded;
+    if (decoded is Map && raw is List) {
       // Stored against a fingerprint: ignore it when the paper body changed
       // (re-imported with corrections), or the old keys would grade the new
       // questions by index (r94 panel).
       if (decoded['fingerprint'] != paperContentFingerprint(paper)) {
         return paper;
       }
-      keys = List<int?>.from(decoded['keys'] as List);
-    } else if (decoded is List) {
-      // Legacy bare list: no fingerprint to check. It is kept because an
-      // untouched resumed paper is the common case; the next edit rewrites
-      // it in the fingerprinted form.
-      keys = List<int?>.from(decoded);
-    } else {
+    } else if (decoded is! List) {
       return paper;
     }
+    // Legacy bare list: no fingerprint to check. It is kept because an
+    // untouched resumed paper is the common case; the next edit rewrites it
+    // in the fingerprinted form.
+    keys = [
+      for (final entry in raw as List)
+        if (entry is int)
+          <int>[entry]
+        else if (entry is List)
+          [for (final key in entry) if (key is int) key]
+        else
+          const <int>[],
+    ];
   } catch (_) {
     return paper;
   }
   if (keys.length != paper.questions.length) return paper;
   return paper.withQuestions([
     for (var index = 0; index < keys.length; index++)
-      // A null entry is a question that was keyless when stored; older
+      // An empty entry is a question that was keyless when stored; older
       // stores wrote -1 for that, and a question that is still keyless
       // keeps it (a negative numerical answer is only real once a key was
       // actually entered - r93 panel).
-      if (keys[index] == null ||
-          (keys[index] == -1 && !paper.questions[index].hasCorrectKey))
+      if (keys[index].isEmpty ||
+          (keys[index].length == 1 &&
+              keys[index].single == -1 &&
+              !paper.questions[index].hasCorrectKey))
         paper.questions[index]
       else
-        paper.questions[index].withCorrectKey(keys[index]!),
+        paper.questions[index].withCorrectKeys(keys[index].toSet()),
   ]);
 }

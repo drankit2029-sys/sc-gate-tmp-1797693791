@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/repositories/study_repository.dart';
 import '../common/feature_metrics.dart';
+import '../common/motion.dart';
 import 'reminder_scheduler.dart';
 import 'reminder_settings_store.dart';
 
@@ -408,15 +409,28 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection>
             ),
           ),
           if (_busy) const LinearProgressIndicator(minHeight: 2),
-          if (_outcome != null) ...[
-            const Divider(height: 1),
-            _OutcomeView(
-              outcome: _outcome!,
-              onRequestPermission: () => _reschedule(requestAgain: true),
-              onOpenSettings: _openSettings,
-              onRetry: _reschedule,
-            ),
-          ],
+          // Animated, like the other state changes: the row appearing after
+          // a permission round used to snap (r94 panel).
+          AnimatedSize(
+            duration: MotionTokens.durationOf(context, MotionTokens.swapIn),
+            curve: MotionTokens.swapInCurve,
+            alignment: Alignment.topCenter,
+            child: _outcome == null
+                ? const SizedBox.shrink()
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Divider(height: 1),
+                      _OutcomeView(
+                        outcome: _outcome!,
+                        onRequestPermission: () =>
+                            _reschedule(requestAgain: true),
+                        onOpenSettings: _openSettings,
+                        onRetry: _reschedule,
+                      ),
+                    ],
+                  ),
+          ),
           // Card bottom padding. The card used to end flush with its last
           // row, so the 48 px hour pill sat 2 px above the card's inner
           // edge (round-56 census, both themes: pill exact fill y672-719,

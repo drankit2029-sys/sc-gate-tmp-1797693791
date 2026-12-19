@@ -139,7 +139,12 @@ class OmrResultView extends StatelessWidget {
             runSpacing: 8,
             children: [
               _StatChip(
-                label: 'Correct',
+                // Dropped questions are awarded marks and counted as
+                // correct: say so when any were, or the number reads as
+                // answers the student gave (r94 panel).
+                label: result.droppedAwarded > 0
+                    ? 'Correct · incl. dropped'
+                    : 'Correct',
                 value: result.correct,
                 color: theme.colorScheme.primary,
               ),
