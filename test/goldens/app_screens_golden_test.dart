@@ -38,6 +38,7 @@ import 'package:study_companion/feature/blocker/blocker_service.dart';
 import 'package:study_companion/feature/blocker/focus_screen.dart';
 import 'package:study_companion/feature/dashboard/dashboard_screen.dart';
 import 'package:study_companion/feature/monetization/purchase_service.dart';
+import 'package:study_companion/feature/omr/jee_cbt_screen.dart';
 import 'package:study_companion/feature/omr/omr_screen.dart';
 import 'package:study_companion/feature/practice/practice_screen.dart';
 import 'package:study_companion/feature/practice/question_pack_loader.dart';
@@ -305,6 +306,38 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('omr-option-0-2')));
         await tester.pumpAndSettle(const Duration(milliseconds: 50));
         await _expectGolden(tester, 'omr_answered_$mode');
+        await _unmount(tester);
+      });
+
+      testWidgets('JEE CBT · attempt · $mode', (tester) async {
+        // The JEE attempt shell had no static golden (r94 panel).
+        final parsed = PaperImportParser.parse(
+          File('test/fixtures/neet180_fixture.json').readAsStringSync(),
+          knownSyllabusIds: const <String>{},
+        ).paper!;
+        // The fixture is NEET-shaped; the JEE shell renders any paper, and
+        // the exam config only changes labels and marking copy.
+        final paper = PaperImport(
+          paperId: parsed.paperId,
+          sourceLabel: parsed.sourceLabel,
+          examConfig: ExamConfigs.jeeAdvanced,
+          sittingLabel: parsed.sittingLabel,
+          durationMin: parsed.durationMin,
+          windowMin: parsed.windowMin,
+          questions: parsed.questions,
+          marks: parsed.marks,
+        );
+        await _pumpScreen(
+          tester,
+          JeeCbtScreen(
+            paper: paper,
+            attempts: AttemptRepository(db),
+            settings: SettingsRepository(db),
+            tickInterval: Duration.zero,
+          ),
+          brightness: brightness,
+        );
+        await _expectGolden(tester, 'jee_attempt_$mode');
         await _unmount(tester);
       });
 
