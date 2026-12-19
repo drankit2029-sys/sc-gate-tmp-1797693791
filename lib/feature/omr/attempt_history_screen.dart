@@ -490,6 +490,7 @@ class _ChapterCauseHeaderState extends State<_ChapterCauseHeader> {
 
 class _AttemptCard extends StatefulWidget {
   const _AttemptCard({
+    super.key,
     required this.summary,
     required this.attempts,
     required this.cards,
