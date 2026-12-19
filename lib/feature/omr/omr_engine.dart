@@ -50,7 +50,8 @@ final class Answer {
   /// JEE Advanced numericals may carry two decimal places (official 2026
   /// Paper 1 instructions), which the int field cannot hold. The int paths
   /// are unchanged: this lives beside [option].
-  const Answer.numericText(String text) : this._(AnswerKind.mcq, null, numericText: text);
+  const Answer.numericText(String text)
+    : this._(AnswerKind.mcq, null, numericText: text);
 
   /// No bubble at all.
   const Answer.unanswered() : this._(AnswerKind.unanswered, null);

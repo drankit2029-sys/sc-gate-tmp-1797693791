@@ -80,9 +80,7 @@ void main() {
     expect(edited[0].options, hasLength(4));
   });
 
-  testWidgets('a numeric key must be a number before saving', (
-    tester,
-  ) async {
+  testWidgets('a numeric key must be a number before saving', (tester) async {
     final popped = await openEditor(tester);
 
     await tester.enterText(

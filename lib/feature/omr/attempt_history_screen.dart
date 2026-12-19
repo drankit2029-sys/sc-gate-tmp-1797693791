@@ -811,7 +811,8 @@ class _AttemptCardState extends State<_AttemptCard> {
       return '$index: not answered · key '
           '${question.expectedText ?? question.answerLabels(question.expectedKeys)}';
     }
-    final given = question.givenText ?? question.answerLabels(question.givenKeys);
+    final given =
+        question.givenText ?? question.answerLabels(question.givenKeys);
     final key =
         question.expectedText ?? question.answerLabels(question.expectedKeys);
     final partial = question.partial > 0 ? ' · +${question.marks} partial' : '';

@@ -24,6 +24,13 @@ const Map<String, String> quickTestExams = <String, String>{
   'JEE_ADV': 'JEE Advanced',
 };
 
+/// Difficulty bands offered, as bank difficulty values (1 easiest).
+const Map<String, Set<int>> quickTestDifficultyBands = <String, Set<int>>{
+  'Easy': <int>{1, 2},
+  'Medium': <int>{3},
+  'Hard': <int>{4, 5},
+};
+
 /// Question counts offered.
 const List<int> quickTestCounts = <int>[10, 15, 30, 45];
 
@@ -63,6 +70,8 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
   int _count = quickTestCounts.first;
   int _minutes = quickTestMinutes[1];
   late String? _exam = widget.examFilter;
+  String? _difficulty;
+  bool _untimed = false;
   final Set<String> _chapters = <String>{};
   late final Future<SyllabusSeed> _seed =
       (widget.seedLoader ?? loadSyllabusSeed)();
@@ -93,7 +102,10 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
           settings: widget.settings,
           examFilter: _exam,
           questionCount: _count,
-          duration: Duration(minutes: _minutes),
+          duration: _untimed ? Duration.zero : Duration(minutes: _minutes),
+          difficulties: _difficulty == null
+              ? null
+              : quickTestDifficultyBands[_difficulty!],
           chapterIds: _chapters.isEmpty ? null : Set<String>.of(_chapters),
           sessionSeed: now.millisecondsSinceEpoch & 0x7fffffff,
         ),
@@ -136,6 +148,28 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
             ],
           ),
           const SizedBox(height: FeatureMetrics.pageGap),
+          Text('Difficulty', style: theme.textTheme.titleSmall),
+          const SizedBox(height: FeatureMetrics.controlGap),
+          Wrap(
+            spacing: FeatureMetrics.controlGap,
+            runSpacing: FeatureMetrics.controlGap,
+            children: [
+              ChoiceChip(
+                key: const ValueKey('quick-setup-difficulty-any'),
+                label: const Text('Any'),
+                selected: _difficulty == null,
+                onSelected: (_) => setState(() => _difficulty = null),
+              ),
+              for (final band in quickTestDifficultyBands.keys)
+                ChoiceChip(
+                  key: ValueKey('quick-setup-difficulty-$band'),
+                  label: Text(band),
+                  selected: _difficulty == band,
+                  onSelected: (_) => setState(() => _difficulty = band),
+                ),
+            ],
+          ),
+          const SizedBox(height: FeatureMetrics.pageGap),
           Text('Questions', style: theme.textTheme.titleSmall),
           const SizedBox(height: FeatureMetrics.controlGap),
           SegmentedButton<int>(
@@ -149,17 +183,31 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
                 setState(() => _count = selection.single),
           ),
           const SizedBox(height: FeatureMetrics.pageGap),
-          Text('Time', style: theme.textTheme.titleSmall),
+          Row(
+            children: [
+              Expanded(child: Text('Time', style: theme.textTheme.titleSmall)),
+              // A practice mode, not an exam simulation: untimed drills are
+              // part of the full testing environment the brief asks for.
+              FilterChip(
+                key: const ValueKey('quick-setup-untimed'),
+                label: const Text('Untimed'),
+                selected: _untimed,
+                onSelected: (selected) => setState(() => _untimed = selected),
+              ),
+            ],
+          ),
           const SizedBox(height: FeatureMetrics.controlGap),
           SegmentedButton<int>(
             key: const ValueKey('quick-setup-minutes'),
+            // Inert while untimed: the choice stays visible.
+            onSelectionChanged: _untimed
+                ? null
+                : (selection) => setState(() => _minutes = selection.single),
             segments: [
               for (final minutes in quickTestMinutes)
                 ButtonSegment<int>(value: minutes, label: Text('$minutes min')),
             ],
             selected: <int>{_minutes},
-            onSelectionChanged: (selection) =>
-                setState(() => _minutes = selection.single),
           ),
           const SizedBox(height: FeatureMetrics.pageGap),
           Text('Chapters', style: theme.textTheme.titleSmall),

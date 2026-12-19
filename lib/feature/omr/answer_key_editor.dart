@@ -44,7 +44,8 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
           // A missing numeric key starts empty: the field asks for a
           // number instead of showing an invalid one. A negative key is a
           // real answer (r93 panel), so presence decides, not the sign.
-          text: question.correctKeyText ??
+          text:
+              question.correctKeyText ??
               (question.hasCorrectKey ? '${question.correctKey}' : ''),
         ),
     ];

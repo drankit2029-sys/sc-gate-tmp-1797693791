@@ -79,6 +79,8 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('30 min'));
     await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('quick-setup-difficulty-Hard')));
+    await tester.pump();
 
     await tester.tap(find.byKey(const ValueKey('quick-setup-start')));
     // Two pumps: the push, then the route transition. pumpAndSettle would
@@ -90,8 +92,24 @@ void main() {
     expect(screen.questionCount, 30);
     expect(screen.duration, const Duration(minutes: 30));
     expect(screen.examFilter, 'JEE_MAIN');
+    expect(screen.difficulties, <int>{4, 5});
     expect(screen.chapterIds, isNull);
     expect(screen.sessionSeed, fixed.millisecondsSinceEpoch & 0x7fffffff);
+
+    await _disposeStartedTest(tester);
+  });
+
+  testWidgets('untimed starts a sitting with no time limit', (tester) async {
+    await pumpSetup(tester);
+
+    await tester.tap(find.byKey(const ValueKey('quick-setup-untimed')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('quick-setup-start')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final screen = tester.widget<QuickTestScreen>(find.byType(QuickTestScreen));
+    expect(screen.duration, Duration.zero);
 
     await _disposeStartedTest(tester);
   });

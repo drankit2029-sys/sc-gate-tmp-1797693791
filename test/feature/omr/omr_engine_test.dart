@@ -690,16 +690,24 @@ void main() {
         jsonEncode(paper.toJson()),
         knownSyllabusIds: const <String>{},
       );
-      expect(reparsed.paper!.questions.single.marks, const Marks(correct: 4, wrong: 0, unattempted: 0));
+      expect(
+        reparsed.paper!.questions.single.marks,
+        const Marks(correct: 4, wrong: 0, unattempted: 0),
+      );
     });
   });
 
   group('decimal numerical answers', () {
-    OmrResult gradeOne(PaperQuestion question, Answer answer) =>
-        grade(_paper(<PaperQuestion>[question]), AnswerSheet(<int, Answer>{0: answer}));
+    OmrResult gradeOne(PaperQuestion question, Answer answer) => grade(
+      _paper(<PaperQuestion>[question]),
+      AnswerSheet(<int, Answer>{0: answer}),
+    );
 
     test('the exact decimal key earns full marks', () {
-      final result = gradeOne(_decimal(key: '0.25'), const Answer.numericText('0.25'));
+      final result = gradeOne(
+        _decimal(key: '0.25'),
+        const Answer.numericText('0.25'),
+      );
       expect(result.rawScore, 4);
       expect(result.correct, 1);
       expect(result.perQuestion.single.correct, isTrue);
@@ -708,12 +716,18 @@ void main() {
     });
 
     test('trailing zeros compare equal', () {
-      final result = gradeOne(_decimal(key: '0.50'), const Answer.numericText('0.5'));
+      final result = gradeOne(
+        _decimal(key: '0.50'),
+        const Answer.numericText('0.5'),
+      );
       expect(result.rawScore, 4);
     });
 
     test('a different value is wrong, never unattempted', () {
-      final result = gradeOne(_decimal(key: '0.25'), const Answer.numericText('0.2'));
+      final result = gradeOne(
+        _decimal(key: '0.25'),
+        const Answer.numericText('0.2'),
+      );
       expect(result.rawScore, -1);
       expect(result.wrong, 1);
       expect(result.unattempted, 0);
@@ -731,7 +745,10 @@ void main() {
     });
 
     test('the text answer round-trips through the results JSON', () {
-      final result = gradeOne(_decimal(key: '0.25'), const Answer.numericText('0.25'));
+      final result = gradeOne(
+        _decimal(key: '0.25'),
+        const Answer.numericText('0.25'),
+      );
       final restored = OmrResult.fromJson(
         jsonDecode(jsonEncode(result.toJson())) as Map<String, dynamic>,
       );

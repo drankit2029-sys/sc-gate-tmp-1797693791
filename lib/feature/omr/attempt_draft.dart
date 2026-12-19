@@ -221,7 +221,8 @@ class AttemptDraft with DraftClock {
               'q': entry.key,
               // A decimal entry is stored as its text; the int paths keep
               // the legacy shape.
-              'o': entry.value.numericText ??
+              'o':
+                  entry.value.numericText ??
                   (entry.value.extraOptions.isEmpty
                       ? entry.value.option
                       : (entry.value.selectedOptions.toList()..sort())),

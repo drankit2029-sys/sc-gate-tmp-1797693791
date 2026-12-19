@@ -70,9 +70,8 @@ final class NumericEntry {
 
   /// Canonical text for a decimal answer: a trailing dot is dropped ('0.'
   /// is 0).
-  String get canonicalText => text.endsWith('.')
-      ? text.substring(0, text.length - 1)
-      : text;
+  String get canonicalText =>
+      text.endsWith('.') ? text.substring(0, text.length - 1) : text;
 
   /// Appends [digit] (0-9), replacing a leading zero first.
   NumericEntry appendDigit(int digit) {

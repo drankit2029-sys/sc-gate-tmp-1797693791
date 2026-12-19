@@ -242,7 +242,9 @@ void main() {
       final result = parsePaper(
         paperJson(
           examConfig: ExamConfigs.jeeAdvanced,
-          questions: <Map<String, dynamic>>[numericJson()..['correct_key'] = 0.25],
+          questions: <Map<String, dynamic>>[
+            numericJson()..['correct_key'] = 0.25,
+          ],
         ),
       );
 
@@ -259,7 +261,9 @@ void main() {
       final result = parsePaper(
         paperJson(
           examConfig: ExamConfigs.jeeAdvanced,
-          questions: <Map<String, dynamic>>[numericJson()..['correct_key'] = '-1.5'],
+          questions: <Map<String, dynamic>>[
+            numericJson()..['correct_key'] = '-1.5',
+          ],
         ),
       );
 
@@ -268,7 +272,9 @@ void main() {
 
     test('an integer key keeps the int path', () {
       final result = parsePaper(
-        paperJson(questions: <Map<String, dynamic>>[numericJson(correctKey: 7)]),
+        paperJson(
+          questions: <Map<String, dynamic>>[numericJson(correctKey: 7)],
+        ),
       );
 
       final question = result.paper!.questions.single;

@@ -131,7 +131,9 @@ class PaperQuestion {
   /// legitimately be negative.
   bool get hasCorrectKey =>
       correctKeyIsSet &&
-      (correctKeyText != null || type == QuestionType.numeric || correctKey >= 0);
+      (correctKeyText != null ||
+          type == QuestionType.numeric ||
+          correctKey >= 0);
 
   /// This question's marking scheme when it differs from the paper's.
   ///
@@ -653,8 +655,8 @@ abstract final class PaperImportParser {
         PaperQuestion(
           // A decimal key is a real key now: the warning stays only for a
           // value that is not a number at all.
-          fractionalKeyDropped: keys.isEmpty && keyText == null &&
-              _hasFractionalKey(rawKeys),
+          fractionalKeyDropped:
+              keys.isEmpty && keyText == null && _hasFractionalKey(rawKeys),
           correctKeyText: keyText,
           stemText: entry['stem_text'] is String
               ? entry['stem_text'] as String

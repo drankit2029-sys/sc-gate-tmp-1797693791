@@ -50,7 +50,10 @@ PaperImport mockPaperToImport(MockPaper paper, {String? paperId}) {
         );
       }
       questions.add(
-        _paperQuestion(question, advanced: paper.pattern.examConfig == ExamConfigs.jeeAdvanced),
+        _paperQuestion(
+          question,
+          advanced: paper.pattern.examConfig == ExamConfigs.jeeAdvanced,
+        ),
       );
     }
   }

@@ -91,6 +91,7 @@ class QuickTestScreen extends StatefulWidget {
     this.clock = DateTime.now,
     this.sessionSeed = 0,
     this.examFilter,
+    this.difficulties,
     this.chapterIds,
   });
 
@@ -111,6 +112,9 @@ class QuickTestScreen extends StatefulWidget {
   /// a NEET student must not be served JEE Advanced items in a timed test.
   /// Null keeps the mixed-bank behaviour.
   final String? examFilter;
+
+  /// Optional difficulty band from the setup screen (bank values 1-5).
+  final Set<int>? difficulties;
 
   /// Optional chapter filter from the setup screen (sectional tests).
   final Set<String>? chapterIds;
@@ -229,6 +233,7 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
         exams: widget.examFilter == null ? null : <String>{widget.examFilter!},
         // Same per-exam format restriction as Practice.
         types: examTypes.isEmpty ? null : examTypes,
+        difficulties: widget.difficulties,
         chapterIds: widget.chapterIds,
       );
       // Only an unreadable-everything bank is an error; one missing pack
