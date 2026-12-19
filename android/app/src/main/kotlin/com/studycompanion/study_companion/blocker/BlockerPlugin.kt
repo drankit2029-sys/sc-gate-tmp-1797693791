@@ -67,6 +67,7 @@ class BlockerPlugin(
                     // after it, and the Dart side re-reads isBlockerRunning
                     // right away (r95 panel).
                     BlockerService.markStopped()
+                    BlockerStore.setSessionStartedAt(context, 0L)
                     context.stopService(Intent(context, BlockerService::class.java))
                     result.success(true)
                 }
@@ -76,6 +77,8 @@ class BlockerPlugin(
                     result.success(true)
                 }
                 "getUnlockUntil" -> result.success(BlockerStore.unlockUntil(context))
+                "getSessionStartedAt" ->
+                    result.success(BlockerStore.sessionStartedAt(context))
                 "hasNotificationPermission" ->
                     result.success(hasNotificationPermission())
                 "wasNotificationPermissionAsked" ->

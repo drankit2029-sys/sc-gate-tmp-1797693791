@@ -10,6 +10,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/repositories/study_repository.dart';
 import 'attempt_draft.dart';
 
 /// How long after an attempt screen pops a debounced draft flush may still
@@ -44,6 +45,50 @@ mixin AttemptDraftAutosave<T extends StatefulWidget> on State<T> {
 
   /// False once the attempt is submitted or has a result: nothing to save.
   bool get draftWritable;
+
+  /// The settings store the draft lives in.
+  SettingsRepository get draftSettings;
+
+  /// Key of this sitting's draft.
+  String get draftKey;
+
+  /// Whether [draft] belongs to this paper (and, on OMR, this mode): a draft
+  /// written for an edited paper must not restore by index.
+  bool draftBelongsTo(AttemptDraft draft);
+
+  /// Key prefix of the resume dialog ('omr' / 'jee').
+  String get draftDialogPrefix;
+
+  /// Applies a restored draft to the screen.
+  void applyDraft(AttemptDraft draft);
+
+  /// Salvages an expired draft (grades and archives it); see
+  /// [offerStoredDraft].
+  Future<bool> salvageExpiredDraft(AttemptDraft draft);
+
+  /// Deletes the stored draft, best effort.
+  Future<void> clearStoredDraft() async {
+    cancelDraftSave();
+    try {
+      await draftSettings.removeJson(draftKey);
+    } catch (_) {
+      // Best effort.
+    }
+  }
+
+  /// Offers to restore this sitting's unfinished draft.
+  ///
+  /// The shells had near-verbatim copies of this wiring (r95 panel).
+  Future<void> offerResume() => offerStoredDraft(
+    read: () => AttemptDraft.read(draftSettings, draftKey),
+    matches: draftBelongsTo,
+    dialogPrefix: draftDialogPrefix,
+    apply: applyDraft,
+    clear: clearStoredDraft,
+    // An expired draft is graded and archived, exactly like the on-screen
+    // expiry path - never silently deleted (r94 panel).
+    salvageExpired: salvageExpiredDraft,
+  );
 
   /// Persists the current session, returning whether it reached storage.
   /// A failure never interrupts the attempt.

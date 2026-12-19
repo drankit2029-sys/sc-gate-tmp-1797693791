@@ -7,6 +7,8 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:study_companion/data/repositories/study_repository.dart';
+import 'package:study_companion/feature/omr/attempt_draft.dart';
 import 'package:study_companion/feature/omr/attempt_draft_autosave.dart';
 
 class _Harness extends StatefulWidget {
@@ -23,6 +25,27 @@ class _HarnessState extends State<_Harness>
 
   @override
   bool get draftWritable => !submitted;
+
+  // The draft-storage hooks are exercised by the attempt screens' own tests;
+  // this harness only drives the autosave timing.
+  @override
+  SettingsRepository get draftSettings =>
+      throw UnimplementedError('not used here');
+
+  @override
+  String get draftKey => 'test.draft';
+
+  @override
+  bool draftBelongsTo(AttemptDraft draft) => true;
+
+  @override
+  String get draftDialogPrefix => 'test';
+
+  @override
+  void applyDraft(AttemptDraft draft) {}
+
+  @override
+  Future<bool> salvageExpiredDraft(AttemptDraft draft) async => false;
 
   @override
   Future<bool> writeDraft() async {

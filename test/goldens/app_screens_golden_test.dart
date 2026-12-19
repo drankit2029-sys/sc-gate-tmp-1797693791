@@ -781,6 +781,9 @@ class _FakeBlockerApi implements BlockerApi {
   Future<DateTime?> unlockUntil() async => unlockAt;
 
   @override
+  Future<DateTime?> sessionStartedAt() async => null;
+
+  @override
   Future<bool> isBlockerRunning() async => false;
 
   @override

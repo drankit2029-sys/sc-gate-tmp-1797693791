@@ -1271,7 +1271,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     _settings = widget.settings;
     final seedLoader = widget.seedLoader;
     if (seedLoader != null) unawaited(_loadChapterTitles(seedLoader));
-    unawaited(_offerResume());
+    unawaited(offerResume());
   }
 
   @override
@@ -1395,33 +1395,34 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     }
   }
 
-  Future<void> _clearDraft() async {
-    cancelDraftSave();
-    try {
-      await _settings.removeJson(_draftKey);
-    } catch (_) {
-      // Best effort.
-    }
-  }
+  // The draft wiring (clear, resume offer, expired salvage) is shared with
+  // the JEE shell in AttemptDraftAutosave; only these hooks are this
+  // screen's.
+  @override
+  SettingsRepository get draftSettings => _settings;
 
-  /// Offers to restore an unfinished attempt for this paper and mode.
-  Future<void> _offerResume() => offerStoredDraft(
-    read: () => AttemptDraft.read(_settings, _draftKey),
-    // Content, not just the id: an edited paper under the same id must not
-    // restore its old answers by index onto different questions.
-    matches: (draft) => draft.belongsTo(_paper, mode: widget.mode.name),
-    dialogPrefix: 'omr',
-    apply: _applyDraft,
-    clear: _clearDraft,
-    // An expired draft is graded and archived, exactly like the on-screen
-    // expiry path - never silently deleted (r94 panel).
-    salvageExpired: (draft) async {
-      if (!draftWritable) return false;
-      _applyDraft(draft);
-      await _finishAttempt();
-      return true;
-    },
-  );
+  @override
+  String get draftKey => _draftKey;
+
+  @override
+  bool draftBelongsTo(AttemptDraft draft) =>
+      // Content, not just the id: an edited paper under the same id must not
+      // restore its old answers by index onto different questions.
+      draft.belongsTo(_paper, mode: widget.mode.name);
+
+  @override
+  String get draftDialogPrefix => 'omr';
+
+  @override
+  void applyDraft(AttemptDraft draft) => _applyDraft(draft);
+
+  @override
+  Future<bool> salvageExpiredDraft(AttemptDraft draft) async {
+    if (!draftWritable) return false;
+    _applyDraft(draft);
+    await _finishAttempt();
+    return true;
+  }
 
   void _applyDraft(AttemptDraft draft) {
     final restored = restoreAttemptDraft(

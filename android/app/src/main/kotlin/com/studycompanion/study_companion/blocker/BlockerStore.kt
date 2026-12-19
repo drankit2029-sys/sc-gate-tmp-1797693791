@@ -16,6 +16,7 @@ internal object BlockerStore {
     private const val KEY_PACKAGES = "blocked_packages"
     private const val KEY_UNLOCK_UNTIL = "unlock_until_millis"
     private const val KEY_NOTIFICATION_ASKED = "notification_permission_asked"
+    private const val KEY_SESSION_STARTED = "session_started_millis"
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -37,6 +38,20 @@ internal object BlockerStore {
 
     fun setUnlockUntil(context: Context, untilMillis: Long) {
         prefs(context).edit().putLong(KEY_UNLOCK_UNTIL, untilMillis).apply()
+    }
+
+    /**
+     * When the running block started (epoch millis, 0 = none).
+     *
+     * The Dart side keeps its own anchor in memory, so a process death while
+     * the service still ran left the Focus screen saying "running" with no
+     * elapsed line (r95 panel).
+     */
+    fun sessionStartedAt(context: Context): Long =
+        prefs(context).getLong(KEY_SESSION_STARTED, 0L)
+
+    fun setSessionStartedAt(context: Context, atMillis: Long) {
+        prefs(context).edit().putLong(KEY_SESSION_STARTED, atMillis).apply()
     }
 
     /** Whether the Android 13+ notification permission was already requested. */

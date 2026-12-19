@@ -14,6 +14,9 @@ import 'package:study_companion/core/theme/app_theme.dart';
 class FakeBlockerApi implements BlockerApi, LaunchableAppsApi {
   DateTime? unlockAt;
 
+  /// Native anchor of the running block, read back after process death.
+  DateTime? sessionStarted;
+
   FakeBlockerApi({
     this.usageAccess = true,
     this.overlayPermission = true,
@@ -132,6 +135,9 @@ class FakeBlockerApi implements BlockerApi, LaunchableAppsApi {
 
   @override
   Future<DateTime?> unlockUntil() async => unlockAt;
+
+  @override
+  Future<DateTime?> sessionStartedAt() async => sessionStarted;
 
   @override
   Future<bool> isBlockerRunning() async => running;
@@ -961,6 +967,26 @@ void main() {
     // text/icon role, not the weaker outline.
     final lock = tester.widget<Icon>(find.byIcon(Icons.lock_open));
     expect(lock.color, scheme.onSurfaceVariant);
+
+    api.dispose();
+  });
+
+  testWidgets('a running block restores its elapsed line from the native '
+      'anchor', (tester) async {
+    // After process death the in-memory start is gone; the anchor in
+    // BlockerStore is the only source for the elapsed line (r95 panel).
+    final api = FakeBlockerApi(running: true)
+      ..sessionStarted = DateTime.now().subtract(const Duration(minutes: 5));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appLightTheme(),
+        home: FocusScreen(client: api, tickInterval: Duration.zero),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('focus-elapsed')), findsOneWidget);
+    expect(find.textContaining('Focused for 05:0'), findsOneWidget);
 
     api.dispose();
   });

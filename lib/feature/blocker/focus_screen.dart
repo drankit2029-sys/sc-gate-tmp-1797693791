@@ -213,6 +213,15 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
       firstError ??= error.message;
       unlock = _unlockUntil;
     }
+    // The anchor survives process death natively, so a relaunch during a
+    // running block still shows the elapsed time (r95 panel).
+    DateTime? sessionStarted;
+    try {
+      sessionStarted = await _client.sessionStartedAt();
+    } on BlockerException catch (error) {
+      firstError ??= error.message;
+      sessionStarted = _startedAt;
+    }
     if (!mounted || generation != _refreshGeneration) return;
     setState(() {
       // Cleared on a successful check too: a stale error card survived the
@@ -223,6 +232,7 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
       _overlayPermission = results[1] ?? _overlayPermission;
       _notificationPermission = results[2] ?? _notificationPermission;
       _running = results[3] ?? _running;
+      _startedAt = _running ? (sessionStarted ?? _startedAt) : null;
       final now = DateTime.now();
       _unlockUntil = unlock != null && unlock.isAfter(now) ? unlock : null;
     });

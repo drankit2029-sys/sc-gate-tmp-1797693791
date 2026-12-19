@@ -119,6 +119,9 @@ class BlockerService : Service() {
     override fun onCreate() {
         super.onCreate()
         isRunning = true
+        if (BlockerStore.sessionStartedAt(this) <= 0L) {
+            BlockerStore.setSessionStartedAt(this, System.currentTimeMillis())
+        }
         createNotificationChannel()
     }
 

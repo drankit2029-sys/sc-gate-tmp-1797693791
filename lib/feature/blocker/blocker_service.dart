@@ -135,6 +135,13 @@ abstract interface class BlockerApi {
   /// reads it back instead of only remembering what it granted itself.
   Future<DateTime?> unlockUntil();
 
+  /// When the running block started, or null when none is running.
+  ///
+  /// Persisted natively: after a process death with the service still
+  /// running, the Focus screen used to show "Blocker running" with no
+  /// elapsed line (r95 panel).
+  Future<DateTime?> sessionStartedAt();
+
   /// Whether the foreground blocker service is currently alive.
   Future<bool> isBlockerRunning();
 
@@ -277,6 +284,26 @@ class BlockerClient implements BlockerApi, LaunchableAppsApi {
     } on PlatformException catch (error) {
       // Same normalisation as every other call: a raw PlatformException used
       // to escape as an unhandled async error.
+      throw BlockerException(
+        error.code,
+        error.message ?? 'The Android blocker reported an error.',
+      );
+    } on MissingPluginException {
+      throw const BlockerException(
+        'unsupported',
+        'The focus blocker is only implemented on Android.',
+      );
+    }
+    if (millis == null || millis <= 0) return null;
+    return DateTime.fromMillisecondsSinceEpoch(millis);
+  }
+
+  @override
+  Future<DateTime?> sessionStartedAt() async {
+    final int? millis;
+    try {
+      millis = await channel.invokeMethod<int>('getSessionStartedAt');
+    } on PlatformException catch (error) {
       throw BlockerException(
         error.code,
         error.message ?? 'The Android blocker reported an error.',
