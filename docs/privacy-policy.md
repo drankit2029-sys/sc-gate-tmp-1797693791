@@ -86,6 +86,10 @@ you use the feature that needs it:
 - **Camera** – when you photograph a mistake to add it to your vault, the app
   asks for camera access, and the image is stored on your device. It is never
   uploaded. The iOS app declares `NSCameraUsageDescription` for this.
+- **Microphone** – the app never records audio. The camera plugin can attach
+  audio to video captures, so iOS requires `NSMicrophoneUsageDescription`;
+  Study Companion only takes still photos, and no microphone data is ever
+  accessed or stored.
 - **Photos** – when you import a mistake image, the app uses the operating
   system's photo picker to let you choose one. It does not request broad
   access to your photo library (the picker runs outside the app and returns

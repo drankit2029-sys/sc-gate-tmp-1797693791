@@ -104,7 +104,11 @@ class _ReviewScreenState extends State<ReviewScreen>
   bool _plannedLoaded = false;
 
   /// Whether the session is still limited to the plan's cards.
-  late bool _planRestricted = widget.restrictToPlanned;
+  ///
+  /// A plan with no ids (nothing due for it) must not restrict: the session
+  /// would sit on "All caught up" while the queue still has cards.
+  late bool _planRestricted =
+      widget.restrictToPlanned && widget.plannedCardIds.isNotEmpty;
 
   /// The queue emission held while the plan loads.
   List<CardRow>? _heldQueue;

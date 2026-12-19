@@ -32,6 +32,11 @@ Future<bool> deleteIfInCache(File file, Directory cache) async {
 }
 
 Future<void> _cleanupPickerCopy(String path) async {
+  // Only the mobile pickers COPY the chosen file into our cache. On desktop
+  // the returned path is the user's own file - often under the OS temp dir -
+  // so deleting it here would delete their backup, even on a cancelled
+  // import (r94 panel).
+  if (!Platform.isAndroid && !Platform.isIOS) return;
   try {
     final temp = await getTemporaryDirectory();
     // The whole app temp dir, not a guessed plugin subfolder: the plugin

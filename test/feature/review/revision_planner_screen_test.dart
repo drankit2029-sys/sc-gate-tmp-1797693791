@@ -177,7 +177,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('Several wrong in a row'), findsOneWidget);
-    expect(find.textContaining('forget-risk'), findsOneWidget);
+    expect(find.textContaining('risk score'), findsOneWidget);
     // Not enough reviews yet: no claim of a trained model.
     expect(
       find.textContaining('Ranked by your own forgetting pattern'),

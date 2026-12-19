@@ -543,8 +543,13 @@ class _PlanCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
-                  'If you stop after this plan, expected recall of what '
-                  'is left is ${(plan.expectedRecallAfter * 100).round()}%.',
+                  // With nothing left, a 100% line says nothing: say the
+                  // plan clears the backlog instead (r94 panel).
+                  plan.leftOut == 0
+                      ? 'This plan clears the due backlog.'
+                      : 'If you stop after this plan, expected recall of '
+                            'what is left is '
+                            '${(plan.expectedRecallAfter * 100).round()}%.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -973,7 +978,9 @@ class _WeakSpotsCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          '${(risk.riskScore * 100).round()}% forget-risk',
+                          // A model score, not a calibrated probability:
+                          // the model only re-ranks the FSRS order (r94 panel).
+                          'risk score ${(risk.riskScore * 100).round()}',
                           style: theme.textTheme.labelMedium?.copyWith(
                             color: scheme.error,
                           ),

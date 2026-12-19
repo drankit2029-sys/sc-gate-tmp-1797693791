@@ -77,18 +77,6 @@ class StudyAdBanner extends StatefulWidget {
   @visibleForTesting
   final Future<bool> Function(BuildContext context)? debugConsent;
 
-  /// The reading width the shell caps its content column at. The banner sits
-  /// inside that column, so the ad is requested at the column's width, not
-  /// the whole window's (r93 panel: a 1280-wide window requested a 1280-wide
-  /// creative laid out in <= 840, clipping it).
-  static const double maxContentWidth = 840;
-
-  /// The width the banner is requested at for a [windowWidth] window.
-  @visibleForTesting
-  static double bannerWidthFor(double windowWidth) => windowWidth < 0
-      ? 0
-      : (windowWidth > maxContentWidth ? maxContentWidth : windowWidth);
-
   @override
   State<StudyAdBanner> createState() => _StudyAdBannerState();
 }
@@ -101,6 +89,13 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
   /// Width of the last request: a rotation or desktop resize changes the
   /// banner's real width, and the SDK size is fixed per request.
   int? _requestedWidth;
+
+  /// Width the banner was last LAID OUT at; null until its first layout.
+  ///
+  /// The real slot, not the window: on wide layouts the navigation rail and
+  /// the 840 dp reading column make the banner narrower than the window
+  /// (r94 panel - capping at 840 still ignored the rail).
+  int? _layoutWidth;
 
   /// Earliest time a failed load may retry: a failure is retried after a
   /// short backoff instead of staying dark for the session, while a mere tab
@@ -155,7 +150,6 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _restartForWidthChange();
     _maybeStart();
   }
 
@@ -165,26 +159,26 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
     // The shell flips [visible] instead of unmounting the banner; becoming
     // visible again is a retry point (consent may have been skipped while a
     // protected flow was on top).
-    _restartForWidthChange();
     _maybeStart();
   }
 
-  /// Releases the ad when the banner's real width changed (rotation, window
-  /// resize): a creative requested for the old width is clipped otherwise.
-  void _restartForWidthChange() {
+  /// Runs after a layout whose slot width changed: releases a creative
+  /// requested for the old width and starts the new request.
+  void _onLayoutWidth() {
+    final width = _layoutWidth;
+    if (width == null) return;
     final requested = _requestedWidth;
-    if (requested == null) return;
-    final current = StudyAdBanner.bannerWidthFor(
-      MediaQuery.sizeOf(context).width,
-    ).round();
-    if (current == requested) return;
-    final ad = _ad;
-    // No setState: both callers are followed by a build anyway.
-    _ad = null;
-    _loaded = false;
-    _loadStarted = false;
-    _retryAt = null;
-    if (ad != null) unawaited(ad.dispose());
+    if (requested != null && requested != width) {
+      final ad = _ad;
+      setState(() {
+        _ad = null;
+        _loaded = false;
+        _loadStarted = false;
+        _retryAt = null;
+      });
+      if (ad != null) unawaited(ad.dispose());
+    }
+    _maybeStart();
   }
 
   void _maybeStart() {
@@ -198,6 +192,9 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
     }
     final retryAt = _retryAt;
     if (retryAt != null && DateTime.now().isBefore(retryAt)) return;
+    // The request width comes from the first layout: starting earlier would
+    // request the window width and immediately have to throw it away.
+    if (_layoutWidth == null) return;
     _loadStarted = true;
     unawaited(_loadBanner());
   }
@@ -243,21 +240,16 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
     }
     if (!mounted || epoch != adsConsentEpoch) return;
 
-    // The banner lives in the shell's reading column, not the full window:
-    // requesting the window width and laying the creative out narrower
-    // clipped it on tablets and wide desktop windows (r93 panel).
-    final width = StudyAdBanner.bannerWidthFor(
-      MediaQuery.sizeOf(context).width,
-    );
-    if (width <= 0) {
+    // The banner's own laid-out width (the reading column minus the rail on
+    // wide windows - r94 panel).
+    final width = _layoutWidth;
+    if (width == null || width <= 0) {
       _retryLater();
       return;
     }
-    _requestedWidth = width.round();
+    _requestedWidth = width;
 
-    final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(
-      width.round(),
-    );
+    final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
     if (!mounted || epoch != adsConsentEpoch) return;
     if (size == null) {
       _retryLater();
@@ -315,6 +307,8 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
     // Hidden surfaces collapse without touching the loaded ad: the state
     // (and the ad) survives until the banner is genuinely disposed.
     if (!_isAndroid || !widget.visible) {
+      // Not laid out: the next visible frame measures and requests.
+      _layoutWidth = null;
       return const SizedBox(
         key: ValueKey('ad-banner-hidden'),
         width: 0,
@@ -350,10 +344,23 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
         height: 0,
       );
     }
-    return AnimatedSize(
-      duration: MotionTokens.durationOf(context, MotionTokens.swapIn),
-      alignment: Alignment.topCenter,
-      child: child,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth.round();
+        if (width > 0 && width != _layoutWidth) {
+          _layoutWidth = width;
+          // A width change means a new request; setState is not allowed
+          // here, so it runs after the frame.
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _onLayoutWidth();
+          });
+        }
+        return AnimatedSize(
+          duration: MotionTokens.durationOf(context, MotionTokens.swapIn),
+          alignment: Alignment.topCenter,
+          child: child,
+        );
+      },
     );
   }
 

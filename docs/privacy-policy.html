@@ -53,6 +53,7 @@
 <p>The current build uses these features. Each permission is requested only when you use the feature that needs it:</p>
 <ul>
   <li><strong>Camera</strong> – when you photograph a mistake to add it to your vault, the app asks for camera access, and the image is stored on your device. It is never uploaded. The iOS app declares <code>NSCameraUsageDescription</code> for this.</li>
+  <li><strong>Microphone</strong> – the app never records audio. The camera plugin can attach audio to video captures, so iOS requires <code>NSMicrophoneUsageDescription</code>; Study Companion only takes still photos, and no microphone data is ever accessed or stored.</li>
   <li><strong>Photos</strong> – when you import a mistake image, the app uses the operating system's photo picker to let you choose one. It does not request broad access to your photo library (the picker runs outside the app and returns only what you choose), and the chosen image is copied into the app's own storage on your device. The iOS app declares <code>NSPhotoLibraryUsageDescription</code> because App Store policy requires the purpose string for apps that use the picker; the system picker itself asks for no library permission.</li>
   <li><strong>Notifications</strong> – reminders are opt-in. If you enable them, the app asks for notification permission and schedules the reminders locally on your device. You can turn them off in the app or in system settings.</li>
 </ul>

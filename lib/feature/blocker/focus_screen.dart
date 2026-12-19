@@ -156,7 +156,15 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// Only the newest [_refresh] may apply its result.
+  ///
+  /// A slow read started earlier could otherwise land after a newer one and
+  /// clobber the state - a post-start refresh racing the ticker could show
+  /// "stopped" for a running block (r94 panel).
+  int _refreshGeneration = 0;
+
   Future<void> _refresh() async {
+    final generation = ++_refreshGeneration;
     // Each check is independent and concurrent: one failing channel used to
     // abort the sequence and leave the rest on "Checking…" forever
     // (round 34 panel).
@@ -186,7 +194,7 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
       firstError ??= error.message;
       unlock = _unlockUntil;
     }
-    if (!mounted) return;
+    if (!mounted || generation != _refreshGeneration) return;
     setState(() {
       // Cleared on a successful check too: a stale error card survived the
       // manual Refresh (round 35 panel).

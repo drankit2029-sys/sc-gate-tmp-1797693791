@@ -295,6 +295,7 @@ final class RevisionPlan {
     required this.dueCount,
     required this.drillCount,
     required this.expectedRecallAfter,
+    required this.leftOut,
   });
 
   final List<RevisionPlanEntry> entries;
@@ -307,6 +308,9 @@ final class RevisionPlan {
   /// Mean FSRS retrievability of the due items left out of the plan: what
   /// stopping now costs. Items that are not due today are not counted.
   final double expectedRecallAfter;
+
+  /// Due items the budget did not fit (0 when the plan clears the backlog).
+  final int leftOut;
 
   int get totalMinutes => entries.fold(0, (sum, e) => sum + e.minutes);
   bool get isEmpty => entries.isEmpty;
@@ -412,6 +416,7 @@ RevisionPlan buildRevisionPlan({
     dueCount: due.length,
     drillCount: entries.where((e) => e.kind == RevisionKind.drill).length,
     expectedRecallAfter: expectedRecallAfter,
+    leftOut: left.length,
   );
 }
 

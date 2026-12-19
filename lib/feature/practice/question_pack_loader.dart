@@ -84,6 +84,10 @@ class QuestionPackLoader {
   /// on every Practice/Quick-test mount. A bundled asset cannot change while
   /// the process lives, so a cached stamp that still matches the stored one
   /// lets the load skip reading the asset at all (r93 panel).
+  ///
+  /// Keyed by bundle identity as well as path: in production there is one
+  /// [rootBundle], but tests drive several fake bundles in one process and a
+  /// changed pack must still be read.
   static final Map<String, String> _sessionStamps = <String, String>{};
 
   /// Optional stamp store. With it, a pack whose content already loaded
@@ -98,7 +102,8 @@ class QuestionPackLoader {
     final now = DateTime.now().toUtc();
     for (final path in assetPaths) {
       final stampKey = 'bank.pack.$path';
-      final cachedStamp = _sessionStamps[path];
+      final cacheKey = '${identityHashCode(_bundle)}:$path';
+      final cachedStamp = _sessionStamps[cacheKey];
       if (cachedStamp != null && settings != null) {
         try {
           if (await settings!.getJson(stampKey) == jsonEncode(cachedStamp) &&
@@ -204,7 +209,7 @@ class QuestionPackLoader {
         await repository.upsertQuestions(entries);
         inserted += entries.length;
       }
-      _sessionStamps[path] = stamp;
+      _sessionStamps[cacheKey] = stamp;
       try {
         await settings?.setJson(stampKey, storedStamp);
       } catch (_) {
