@@ -146,6 +146,27 @@ void main() {
     );
   });
 
+  test('a non-finite stored weight is refused, not loaded', () {
+    // jsonDecode('1e999') is Infinity: a loaded Infinity makes every
+    // prediction NaN and the risk sort order-dependent (r94/r96 panels).
+    expect(
+      ForgetRiskModel.fromJson({
+        'version': ForgetRiskModel.version,
+        'samples': 50,
+        'weights': <Object?>[double.infinity, 0.1, 0.2],
+      }),
+      isNull,
+    );
+    expect(
+      ForgetRiskModel.fromJson({
+        'version': ForgetRiskModel.version,
+        'samples': 50,
+        'weights': <Object?>[0.0, double.nan, 0.2],
+      }),
+      isNull,
+    );
+  });
+
   test('the forecast buckets due load per day and grows forgetting', () {
     final forecast = forecastRevision(
       candidates: [

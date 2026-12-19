@@ -11,10 +11,16 @@ import 'package:study_companion/feature/practice/question_pack_loader.dart';
 
 import '../feature/practice/practice_fixtures.dart';
 
-Map<String, Object?> _q(String id, String subject, String chapter) => {
+Map<String, Object?> _q(
+  String id,
+  String subject,
+  String chapter, {
+  String exam = 'JEE_MAIN',
+  int examMask = 3,
+}) => {
   'id': id,
-  'exam': 'JEE_MAIN',
-  'examMask': 3,
+  'exam': exam,
+  'examMask': examMask,
   'subject': subject,
   'chapterId': chapter,
   'topicId': 'topic-$chapter',
@@ -82,5 +88,49 @@ void main() {
       all.map((row) => row.chapterId).toSet(),
       containsAll(<String>['P-11-02', 'P-11-07', 'M-12-04']),
     );
+  });
+
+  test('the exam filter follows the mask, not only the tag', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = QuestionRepository(db);
+    await ensureBundledQuestionsLoaded(
+      repo,
+      loader: QuestionPackLoader(
+        repository: repo,
+        bundle: FakePackBundle(
+          content: jsonEncode({
+            'pack_id': 'mask_v1',
+            'version': 1,
+            'questions': [
+              // Tagged Main, valid for Main AND Advanced.
+              _q('both', 'PHYSICS', 'P-1', exam: 'JEE_MAIN', examMask: 3),
+              // Tagged NEET only.
+              _q('neet_only', 'PHYSICS', 'P-1', exam: 'NEET', examMask: 4),
+            ],
+          }),
+        ),
+      ),
+    );
+
+    final advanced = await repo.sampleQuestions(
+      limit: 10,
+      exams: const <String>{'JEE_ADV'},
+    );
+    expect(advanced.map((row) => row.id), contains('both'));
+    expect(advanced.map((row) => row.id), isNot(contains('neet_only')));
+
+    final neet = await repo.sampleQuestions(
+      limit: 10,
+      exams: const <String>{'NEET'},
+    );
+    expect(neet.map((row) => row.id), <String>['neet_only']);
+
+    // An unknown tag keeps the plain tag filter.
+    final byTag = await repo.sampleQuestions(
+      limit: 10,
+      exams: const <String>{'JEE_MAIN'},
+    );
+    expect(byTag.map((row) => row.id), contains('both'));
   });
 }

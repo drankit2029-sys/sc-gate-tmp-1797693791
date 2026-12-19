@@ -165,14 +165,14 @@ const String _twoTopicPack = '''
 /// One item per exam, so the exam chips are the only thing separating them.
 const String _examPack = '''
 {"pack_id":"e1","version":1,"questions":[
-{"id":"e_neet","exam":"NEET","examMask":1,"subject":"BIOLOGY",
+{"id":"e_neet","exam":"NEET","examMask":4,"subject":"BIOLOGY",
  "chapterId":"B-10-01","type":"MCQ_SINGLE","difficulty":2,
  "stemJson":{"text":"NEET biology item."},
  "optionsJson":[{"key":"A","text":"one"},{"key":"B","text":"two"}],
  "answerJson":{"correct":"A"},
  "solutionJson":{"steps":["one"]},
  "tagsJson":[],"source":"original"},
-{"id":"e_main","exam":"JEE_MAIN","examMask":2,"subject":"PHYSICS",
+{"id":"e_main","exam":"JEE_MAIN","examMask":1,"subject":"PHYSICS",
  "chapterId":"P-11-02","type":"MCQ_SINGLE","difficulty":3,
  "stemJson":{"text":"JEE Main physics item."},
  "optionsJson":[{"key":"A","text":"one"},{"key":"B","text":"two"}],

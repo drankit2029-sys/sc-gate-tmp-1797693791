@@ -34,7 +34,11 @@ void main() {
     );
   }
 
-  Future<void> pump(WidgetTester tester, {MasteryLoader? masteryLoader}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    MasteryLoader? masteryLoader,
+    Future<MemoryDeckLibrary> Function()? deckLoader,
+  }) async {
     // Train on the test thread: a worker isolate is not deterministic under
     // the widget-test clock (the production path is exercised on device).
     tester.view.physicalSize = const Size(800, 2400);
@@ -52,7 +56,7 @@ void main() {
           seedLoader: () async => SyllabusSeed.parse(
             File('assets/syllabus_seed.json').readAsStringSync(),
           ),
-          deckLoader: oneDeck,
+          deckLoader: deckLoader ?? oneDeck,
           trainer: (data) async => ForgetRiskModel.train(data),
         ),
       ),
@@ -73,6 +77,45 @@ void main() {
     );
     await cards.insertCard(front: 'New card', back: 'Answer');
   }
+
+  test('the coach line names a cause only on a strict majority', () {
+    ChapterRevisionRisk risk(Map<String, int> causes) => ChapterRevisionRisk(
+      chapterId: 'c',
+      itemCount: 3,
+      dueCount: 0,
+      averageRetrievability: 0.5,
+      worstWrongStreak: 0,
+      causes: causes,
+      riskScore: 0.5,
+      topDriver: null,
+    );
+    // A tie names neither cause.
+    expect(
+      revisionCoachLine(risk(<String, int>{'A': 2, 'R': 2})),
+      isNot(contains('Mostly')),
+    );
+    expect(
+      revisionCoachLine(risk(<String, int>{'A': 3, 'R': 1})),
+      contains('Mostly application mistakes here.'),
+    );
+    expect(revisionCoachLine(risk(<String, int>{})), 'No clear pattern yet.');
+  });
+
+  testWidgets('a broken deck asset warns without blanking the plan', (
+    tester,
+  ) async {
+    await seedCards();
+    await pump(
+      tester,
+      deckLoader: () async => throw const FormatException('bad deck asset'),
+    );
+    expect(
+      find.textContaining('Memory decks could not be read'),
+      findsOneWidget,
+    );
+    // The FSRS plan does not depend on the decks.
+    expect(find.byKey(const ValueKey('planner-plan')), findsOneWidget);
+  });
 
   testWidgets('shows plan, forecast and decks from stored cards', (
     tester,

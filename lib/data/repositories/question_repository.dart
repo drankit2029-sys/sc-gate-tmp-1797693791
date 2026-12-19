@@ -139,7 +139,34 @@ class QuestionRepository {
         clause = clause & t.topicId.isIn(topicIds);
       }
       if (exams != null && exams.isNotEmpty) {
-        clause = clause & t.exam.isIn(exams);
+        // The mask is the canonical exam membership: a question authored for
+        // one exam but marked as fitting another (mask 3 = JEE Main and
+        // Advanced) is served under both chips. The tag alone hid those
+        // rows; an unknown tag keeps the tag filter.
+        var mask = 0;
+        final unknown = <String>{};
+        for (final exam in exams) {
+          final bit = examMaskFor(exam);
+          if (bit == 0) {
+            unknown.add(exam);
+          } else {
+            mask |= bit;
+          }
+        }
+        Expression<bool>? byMask;
+        if (mask != 0) {
+          byMask = t.examMask
+              .bitwiseAnd(Constant(mask))
+              .isBiggerThan(Constant(0));
+        }
+        Expression<bool>? byTag;
+        if (unknown.isNotEmpty) byTag = t.exam.isIn(unknown);
+        final combined = byMask == null
+            ? byTag
+            : byTag == null
+            ? byMask
+            : byMask | byTag;
+        if (combined != null) clause = clause & combined;
       }
       if (types != null && types.isNotEmpty) {
         clause = clause & t.type.isIn(types);
