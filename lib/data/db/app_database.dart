@@ -151,7 +151,8 @@ class Entitlement extends Table {
 /// Question bank item (curated original or materialized generated variant).
 ///
 /// [id] is a stable deterministic qid. [type] is one of MCQ_SINGLE, MCQ_MULTI,
-/// NUM_INT, NUM_DECIMAL, MATRIX_MATCH, ASSERTION_REASON, PARAGRAPH.
+/// NUM_INT, NUM_DECIMAL, MATRIX_MATCH, ASSERTION_REASON, PARAGRAPH,
+/// ORDERING, STATEMENT_GRID or TEXT_ENTRY (see `QuestionType`).
 /// [difficulty] is 1 (easy) .. 5 (very hard). JSON fields store structured
 /// stem/options/answer/solution payloads so the renderer can handle LaTeX,
 /// images and multi-part answers without schema churn.

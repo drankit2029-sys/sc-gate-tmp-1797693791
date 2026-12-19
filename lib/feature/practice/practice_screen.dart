@@ -239,6 +239,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
         throw StateError('question packs unavailable');
       }
       if (!mounted) return;
+      // A pending filter reload must not land on top of this fresh load.
+      _sampleGeneration++;
       setState(() {
         _allRows = rows;
         _subjects = subjects;
@@ -316,23 +318,53 @@ class _PracticeScreenState extends State<PracticeScreen> {
   }
 
   /// Re-samples after a filter change and rebuilds the run.
+  /// Only the newest sample may land.
+  ///
+  /// Two fast filter changes can resolve out of order, leaving [_allRows]
+  /// (and the restarted session) from the older chip state while the chips
+  /// show the newer one (r95 panel).
+  int _sampleGeneration = 0;
+
   Future<void> _reloadSample() async {
+    final generation = ++_sampleGeneration;
     final rows = await _sampleRows(_mastery);
-    if (!mounted) return;
+    // The distinct topic list of the selected chapter: the sample alone
+    // cannot promise every topic is selectable.
+    final chapter = _chapterFilter;
+    List<String>? topics;
+    if (chapter != null) {
+      try {
+        topics = await widget.questions.bankTopics(chapter);
+      } catch (_) {
+        // The sample-derived list still offers what is loaded.
+      }
+    }
+    if (!mounted || generation != _sampleGeneration) return;
     setState(() {
       _allRows = rows;
+      if (chapter != null && topics != null) {
+        _chapterTopicsCache = (chapter: chapter, topics: topics);
+      }
       _restartSession();
     });
   }
 
-  /// The distinct topics the selected chapter serves in the current sample,
-  /// sorted so the chip row is stable. Empty without a chapter.
+  /// Chapter -> its distinct topic ids from the last [bankTopics] read.
+  ({String chapter, List<String> topics})? _chapterTopicsCache;
+
+  /// The topics the selected chapter serves, sorted so the chip row is
+  /// stable. Empty without a chapter.
+  ///
+  /// The sample's topics are merged with the distinct SQL list: the bounded
+  /// sample alone left a chapter's rarer topics unselectable (r95 panel).
   List<String> get _chapterTopics {
     final chapter = _chapterFilter;
     if (chapter == null) return const <String>[];
+    final cached = _chapterTopicsCache;
     final topics = <String>{
       for (final row in _allRows)
         if (row.chapterId == chapter && row.topicId != null) row.topicId!,
+      if (cached != null && cached.chapter == chapter) ...cached.topics,
     };
     return topics.toList()..sort();
   }
@@ -836,7 +868,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
             // Only a chapter with something to narrow to gets a topic
             // row: one topic (or none) would be a chip that changes
             // nothing.
-            if (topics.length >= 2) ...[
+            if (topics.length >= 2 || _topicFilter != null) ...[
               const SizedBox(height: 8),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
@@ -1333,8 +1365,8 @@ class _UnanswerableKey extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'This type has no answer input here. The key is shown so you can '
-            'self-check, then skip.',
+            'This type has no answer input on this screen. The key is shown '
+            'so you can self-check, then skip.',
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
             ),

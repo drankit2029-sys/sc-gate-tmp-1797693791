@@ -33,7 +33,8 @@ final class ExamWeightTable {
   final Map<String, int> counts;
 }
 
-/// Weight tables per exam config id (`NEET`, `JEE_MAIN`, `JEE_ADV`).
+/// Weight tables per exam config id (`neet-2025/26`, `jee-main`,
+/// `jee-advanced` - the ids in [ExamConfigs], not the bare exam tags).
 final class ExamWeights {
   const ExamWeights(this.tables);
 

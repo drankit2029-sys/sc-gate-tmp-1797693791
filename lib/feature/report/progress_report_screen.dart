@@ -182,7 +182,8 @@ class _ExamProgressCard extends StatelessWidget {
               const SizedBox(height: FeatureMetrics.controlGap),
               Text(
                 '${progress.attempted} attempted · '
-                '${progress.correct} correct',
+                '${progress.correct} correct'
+                '${progress.partial == 0 ? '' : ' · ${progress.partial} partial'}',
                 key: ValueKey('progress-report-counts-$_bucketId'),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,

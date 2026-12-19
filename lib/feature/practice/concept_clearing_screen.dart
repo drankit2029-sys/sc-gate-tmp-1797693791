@@ -46,8 +46,12 @@ class _ConceptClearingScreenState extends State<ConceptClearingScreen> {
   QuestionGrade? _grade;
   bool _saving = false;
 
-  /// From the screen opening (the worked example) to the graded follow-up.
-  final Stopwatch _clock = Stopwatch()..start();
+  /// From the follow-up being shown to its grade.
+  ///
+  /// It used to start when the screen opened, so reading the worked example
+  /// was recorded as solve time and inflated the per-question average
+  /// (r95 panel).
+  Stopwatch? _followUpClock;
 
   Future<void> _checkFollowUp(Question question) async {
     final selected = _selected.toList()..sort();
@@ -64,7 +68,7 @@ class _ConceptClearingScreenState extends State<ConceptClearingScreen> {
         submitted: submitted,
         grade: grade,
         mode: 'concept',
-        timeSpentMs: _clock.elapsedMilliseconds,
+        timeSpentMs: _followUpClock?.elapsedMilliseconds ?? 0,
       );
     } catch (_) {
       if (mounted) {
@@ -84,6 +88,11 @@ class _ConceptClearingScreenState extends State<ConceptClearingScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final session = _session;
+    // The follow-up is the timed part: the clock starts the first frame it
+    // is on screen (idempotent, so a rebuild does not restart it).
+    if (session != null && session.stepsDone) {
+      _followUpClock ??= Stopwatch()..start();
+    }
     return Scaffold(
       appBar: AppBar(title: Text(widget.chapterTitle ?? 'Clear a concept')),
       body: session == null

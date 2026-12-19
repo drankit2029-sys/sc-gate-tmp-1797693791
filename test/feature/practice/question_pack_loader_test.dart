@@ -27,7 +27,7 @@ void main() {
     );
     final result = await loader.load();
     expect(result.inserted, 2);
-    expect(result.errors.keys, [2]);
+    expect(result.errors.keys, ['assets/question_bank/seed_questions.json#2']);
     expect(await repo.countQuestions(), 2);
 
     final mcq = await repo.getQuestion('t_phy_mcq_1');

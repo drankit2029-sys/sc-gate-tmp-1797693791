@@ -255,6 +255,25 @@ class QuestionRepository {
     ];
   }
 
+  /// The distinct topics a chapter serves, sorted.
+  ///
+  /// The topic chips used to be derived from the bounded random sample, so a
+  /// chapter's rarer topics were often not selectable at all (r95 panel).
+  Future<List<String>> bankTopics(String chapterId) async {
+    final topic = _db.questions.topicId;
+    final q = _db.selectOnly(_db.questions, distinct: true)
+      ..addColumns([topic])
+      ..where(_db.questions.status.equals('published'))
+      ..where(_db.questions.chapterId.equals(chapterId))
+      ..where(topic.isNotNull())
+      ..orderBy([OrderingTerm.asc(topic)]);
+    final rows = await q.get();
+    return <String>[
+      for (final row in rows)
+        if (row.read(topic) != null) row.read(topic)!,
+    ];
+  }
+
   /// Whether the bank holds at least one published question.
   ///
   /// EXISTS stops at the first row; [countQuestions] walks the whole index,
@@ -309,7 +328,15 @@ class QuestionRepository {
   Future<List<PracticeHistoryRow>> allAttempts() {
     final t = _db.questionAttempts;
     final query = _db.selectOnly(t)
-      ..addColumns([t.exam, t.subject, t.chapterId, t.correct, t.timeSpentMs])
+      ..addColumns([
+        t.exam,
+        t.subject,
+        t.chapterId,
+        t.correct,
+        t.score,
+        t.partialCredit,
+        t.timeSpentMs,
+      ])
       ..orderBy([OrderingTerm.asc(t.createdAt), OrderingTerm.asc(t.id)]);
     return query.get().then(
       (rows) => <PracticeHistoryRow>[
@@ -319,6 +346,8 @@ class QuestionRepository {
             subject: row.read(t.subject)!,
             chapterId: row.read(t.chapterId)!,
             correct: row.read(t.correct)!,
+            score: row.read(t.score)!,
+            partialCredit: row.read(t.partialCredit)!,
             timeSpentMs: row.read(t.timeSpentMs)!,
           ),
       ],

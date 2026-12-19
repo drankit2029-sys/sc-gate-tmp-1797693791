@@ -22,8 +22,13 @@ bool isMockGradeable(Question question) {
   if (answer is NumericAnswer) {
     final value = answer.value;
     // The JEE keypad has a sign key, so a negative numerical key is
-    // enterable (r93 panel); it must still be a whole number.
-    return value.isFinite && value == value.roundToDouble();
+    // enterable (r93 panel); it must still be a whole number. A meaningful
+    // tolerance is refused too: a PaperQuestion carries only the integer
+    // key, so the mock would mark 9.4 wrong for a key of 9 while Practice
+    // accepts it within the tolerance (r95 panel).
+    return value.isFinite &&
+        value == value.roundToDouble() &&
+        answer.tolerance == 0;
   }
   return false;
 }

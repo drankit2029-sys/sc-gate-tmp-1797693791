@@ -36,8 +36,9 @@ enum QuestionType {
 ///
 /// NEET (UG) is 100% single-correct MCQ (assertion-reason is asked in that
 /// same shape); JEE Main adds Section-B numeric integers; JEE Advanced adds
-/// multi-correct and decimal numeric answers. Matrix-match stays out: the
-/// attempt engine cannot grade it (see mock paper sections).
+/// multi-correct and decimal numeric answers. Matrix-match is listed for the
+/// exams whose practice UI can grade it - the CBT attempt shell still cannot
+/// render its input (see mock paper sections).
 const Set<String> neetQuestionTypeCodes = {'MCQ_SINGLE', 'ASSERTION_REASON'};
 const Set<String> jeeMainQuestionTypeCodes = {
   'MCQ_SINGLE',

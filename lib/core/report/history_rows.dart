@@ -13,6 +13,10 @@ typedef PracticeHistoryRow = ({
   String subject,
   String chapterId,
   bool correct,
+  /// 0..1 credit from the grader: a partial answer has 0 < score < 1.
+  double score,
+  /// Whether the row was a partially correct answer.
+  bool partialCredit,
   int timeSpentMs,
 });
 

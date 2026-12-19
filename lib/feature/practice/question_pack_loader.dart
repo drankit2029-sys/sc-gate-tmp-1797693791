@@ -31,8 +31,11 @@ final class QuestionPackLoadResult {
 
   final int inserted;
 
-  /// `entry index -> validation message` for skipped questions.
-  final Map<int, String> errors;
+  /// `asset path#entry index -> validation message` for skipped questions.
+  ///
+  /// Keyed by pack as well as index: four packs all start at entry 0, so a
+  /// plain index map silently overwrote earlier packs' errors (r95 panel).
+  final Map<String, String> errors;
 
   /// `asset path -> failure message` for packs that could not be read.
   final Map<String, String> packErrors;
@@ -101,7 +104,7 @@ class QuestionPackLoader {
 
   Future<QuestionPackLoadResult> load() async {
     var inserted = 0;
-    final errors = <int, String>{};
+    final errors = <String, String>{};
     final packErrors = <String, String>{};
     final now = DateTime.now().toUtc();
     for (final path in assetPaths) {
@@ -157,7 +160,10 @@ class QuestionPackLoader {
       final parsed = !kIsWeb && raw.length >= _offThreadParseBytes
           ? await Isolate.run(() => parseQuestionPack(raw))
           : parseQuestionPack(raw);
-      errors.addAll(parsed.errors);
+      errors.addAll(<String, String>{
+        for (final entry in parsed.errors.entries)
+          '$path#${entry.key}': entry.value,
+      });
       // Written in chunks of parsed questions: a single 31k-row batch held
       // every companion at once on a low-end phone (r89 panel). Each chunk
       // is its own batch, so a kill mid-pack leaves a partial pack - the

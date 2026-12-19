@@ -131,6 +131,14 @@ void main() {
   test('gradeable: single key with options and integral numerics', () {
     expect(isMockGradeable(_q('q1')), isTrue);
     expect(isMockGradeable(_q('q2', answer: const NumericAnswer(42))), isTrue);
+    // A meaningful tolerance cannot survive into the attempt engine's integer
+    // key, so such a question is refused rather than marked wrong.
+    expect(
+      isMockGradeable(
+        _q('q2t', answer: const NumericAnswer(42, tolerance: 0.5)),
+      ),
+      isFalse,
+    );
     // Not exactly gradeable by the OMR engine:
     expect(
       isMockGradeable(_q('q3', answer: const OptionAnswer(['A', 'B']))),

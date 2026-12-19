@@ -78,6 +78,7 @@ final class ExamProgress {
     required this.bucket,
     required this.attempted,
     required this.correct,
+    this.partial = 0,
     required this.averageTimePerQuestion,
     required this.wrongBySubject,
     required this.weakestChapters,
@@ -95,6 +96,11 @@ final class ExamProgress {
 
   /// Practice questions answered correctly.
   final int correct;
+
+  /// Practice questions answered partially correctly (a correct subset, a
+  /// partly matched grid). Neither correct nor wrong: they move mastery by
+  /// their score but must not mark a chapter as weak (r95 panel).
+  final int partial;
 
   /// [correct] / [attempted], or null with no practice attempts (0/0 is not
   /// 0% - there is no accuracy to report yet).
@@ -192,6 +198,7 @@ ExamProgressReport summarizeExamProgress({
           bucket: bucket,
           attempted: tally.attempted,
           correct: tally.correct,
+          partial: tally.partial,
           averageTimePerQuestion: tally.averageTime,
           wrongBySubject: _sortedCounts(tally.wrongBySubject),
           weakestChapters: _sortedCounts(tally.wrongByChapter),
@@ -211,6 +218,7 @@ final class _QuestionTally {
   int correct = 0;
   int timedCount = 0;
   int totalTimeMs = 0;
+  int partial = 0;
   final Map<String, int> wrongBySubject = <String, int>{};
   final Map<String, int> wrongByChapter = <String, int>{};
 
@@ -218,6 +226,11 @@ final class _QuestionTally {
     attempted++;
     if (row.correct) {
       correct++;
+    } else if (row.partialCredit) {
+      // The flag, not the score: the score column defaults to 1 for rows
+      // written before it existed, which would reclassify every old wrong
+      // answer as partial.
+      partial++;
     } else {
       wrongBySubject.update(
         row.subject,

@@ -10,12 +10,16 @@ PracticeHistoryRow _attempt({
   String subject = 'PHYSICS',
   String chapterId = 'P-11-02',
   bool correct = true,
+  double score = 1,
+  bool partialCredit = false,
   int timeSpentMs = 0,
 }) => (
   exam: exam,
   subject: subject,
   chapterId: chapterId,
   correct: correct,
+  score: score,
+  partialCredit: partialCredit,
   timeSpentMs: timeSpentMs,
 );
 
@@ -256,5 +260,28 @@ void main() {
     ]);
     // A zero maximum has no comparable fraction.
     expect(const MockScore(score: 10, maxScore: 0).fraction, isNull);
+  });
+
+  test('a partially correct answer is neither correct nor wrong', () {
+    final report = summarizeExamProgress(
+      questionAttempts: [
+        _attempt(
+          exam: 'NEET',
+          correct: false,
+          score: 0.75,
+          partialCredit: true,
+        ),
+        _attempt(exam: 'NEET', correct: false),
+      ],
+      mockAttempts: const <MockHistoryRow>[],
+    );
+    final neet = _bucket(report, ExamBucket.neet);
+    // A 3-of-4 grid answer used to land in wrongBySubject and drag its
+    // chapter into weakestChapters (r95 panel).
+    expect(neet.attempted, 2);
+    expect(neet.correct, 0);
+    expect(neet.partial, 1);
+    expect(neet.wrongBySubject, {'PHYSICS': 1});
+    expect(neet.weakestChapters, hasLength(1));
   });
 }
