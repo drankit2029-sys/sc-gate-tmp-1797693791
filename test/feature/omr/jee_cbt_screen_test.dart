@@ -913,6 +913,58 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
   });
+  testWidgets('JEE Advanced numeric accepts a decimal and grades it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final paper = PaperImport(
+      paperId: 'jee-adv-decimal',
+      sourceLabel: 'JEE Advanced',
+      examConfig: ExamConfigs.jeeAdvanced,
+      sittingLabel: 'Paper 1',
+      durationMin: 60,
+      marks: Marks.standard,
+      questions: <PaperQuestion>[
+        PaperQuestion(
+          stemText: 'Decimal key',
+          correctKey: -1,
+          correctKeyText: '0.25',
+          syllabusItemId: 'phy-04-laws-of-motion',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: JeeCbtScreen(
+          paper: paper,
+          attempts: AttemptRepository(db),
+          settings: SettingsRepository(db),
+          tickInterval: Duration.zero,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // The dot key exists only on Advanced; Main stays integer.
+    expect(find.byKey(const ValueKey('jee-key-dot')), findsOneWidget);
+    for (final key in <String>['0', 'dot', '2', '5']) {
+      await tapKey(tester, ValueKey('jee-key-$key'));
+    }
+    expect(numericValue(tester), '0.25');
+
+    await tester.tap(find.byKey(const ValueKey('jee-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('jee-submit-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('4 / 4'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
 }
 
 /// WCAG 2.x contrast ratio between two opaque colours.
@@ -922,4 +974,5 @@ double _contrast(Color a, Color b) {
   final hi = la > lb ? la : lb;
   final lo = la > lb ? lb : la;
   return (hi + 0.05) / (lo + 0.05);
+
 }

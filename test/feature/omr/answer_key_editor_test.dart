@@ -80,7 +80,7 @@ void main() {
     expect(edited[0].options, hasLength(4));
   });
 
-  testWidgets('a numeric key must be a whole number before saving', (
+  testWidgets('a numeric key must be a number before saving', (
     tester,
   ) async {
     final popped = await openEditor(tester);
@@ -104,6 +104,24 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Answer key'), findsNothing);
     expect(popped.single![1].correctKey, 7);
+  });
+
+  testWidgets('a decimal numeric key saves as two-decimal text', (
+    tester,
+  ) async {
+    // JEE Advanced numericals have decimals (official 2026 rule); the
+    // editor used to accept whole numbers only (r96 panel).
+    final popped = await openEditor(tester);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('answer-key-numeric-1')),
+      '0.25',
+    );
+    await tester.tap(find.byKey(const ValueKey('answer-key-save')));
+    await tester.pumpAndSettle();
+
+    expect(popped.single![1].correctKeyText, '0.25');
+    expect(popped.single![1].hasCorrectKey, isTrue);
   });
 
   testWidgets('leaving with edits asks before discarding them', (tester) async {

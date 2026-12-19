@@ -78,6 +78,8 @@ class PaperQuestion {
   const PaperQuestion({
     required this.correctKey,
     this.correctKeyIsSet = true,
+    this.correctKeyText,
+    this.marks,
     this.extraCorrectKeys = const <int>[],
     required this.syllabusItemId,
     this.stemText,
@@ -111,13 +113,32 @@ class PaperQuestion {
   /// numerical answer (r93 panel).
   final bool correctKeyIsSet;
 
+  /// The numeric key as exact decimal text ('0.25') when the source carried
+  /// a fractional value.
+  ///
+  /// JEE Advanced numerical answers may have TWO decimal places (official
+  /// 2026 Paper 1 instructions: "truncate/round-off the value to TWO decimal
+  /// places", exact match, +4/0). The int model could not hold that, so the
+  /// key was dropped and the paper could never start (r96 panel). When this
+  /// is set, [correctKey] is -1 and [answerKeySet] carries nothing: grading
+  /// compares this text.
+  final String? correctKeyText;
+
   /// True when the question has a usable key.
   ///
   /// For an MCQ a negative key is not usable (options are 0-3), so legacy
   /// papers that encode "no key" as -1 stay keyless; a numerical answer may
   /// legitimately be negative.
   bool get hasCorrectKey =>
-      correctKeyIsSet && (type == QuestionType.numeric || correctKey >= 0);
+      correctKeyIsSet &&
+      (correctKeyText != null || type == QuestionType.numeric || correctKey >= 0);
+
+  /// This question's marking scheme when it differs from the paper's.
+  ///
+  /// JEE Advanced marks sections differently in ONE paper (official 2026
+  /// Paper 1: single MCQ +3/-1, multi-correct +4 with partials, numerical
+  /// +4/0 with no negative). The paper-level scheme cannot express that.
+  final Marks? marks;
 
   /// The remaining correct option indexes (empty for a single-key question).
   ///
@@ -134,12 +155,18 @@ class PaperQuestion {
   final bool fractionalKeyDropped;
 
   /// The full key, primary first.
-  List<int> get answerKeys => extraCorrectKeys.isEmpty
+  ///
+  /// Empty when the key is decimal text: [correctKey] is a placeholder then.
+  List<int> get answerKeys => correctKeyText != null
+      ? const <int>[]
+      : extraCorrectKeys.isEmpty
       ? <int>[correctKey]
       : <int>[correctKey, ...extraCorrectKeys];
 
   /// The full key as a set, for exact-set grading.
-  Set<int> get answerKeySet => <int>{correctKey, ...extraCorrectKeys};
+  Set<int> get answerKeySet => correctKeyText != null
+      ? const <int>{}
+      : <int>{correctKey, ...extraCorrectKeys};
 
   /// True when more than one option is correct (JEE Advanced multi-correct):
   /// the attempt UI toggles options instead of replacing the choice.
@@ -159,6 +186,9 @@ class PaperQuestion {
   PaperQuestion withCorrectKey(int key) => PaperQuestion(
     correctKey: key,
     correctKeyIsSet: true,
+    // An explicit int edit replaces a decimal key.
+    correctKeyText: null,
+    marks: marks,
     extraCorrectKeys: <int>[
       for (final extra in extraCorrectKeys)
         if (extra != key) extra,
@@ -175,6 +205,24 @@ class PaperQuestion {
     imageAlt: imageAlt,
   );
 
+  /// This question with a decimal numeric key ('0.25', the JEE Advanced
+  /// editor path).
+  PaperQuestion withCorrectKeyText(String text) => PaperQuestion(
+    correctKey: -1,
+    correctKeyIsSet: true,
+    correctKeyText: text,
+    marks: marks,
+    syllabusItemId: syllabusItemId,
+    stemText: stemText,
+    options: options,
+    droppedOrMultiCorrect: droppedOrMultiCorrect,
+    explanation: explanation,
+    solutionSteps: solutionSteps,
+    imageAsset: imageAsset,
+    imageCaption: imageCaption,
+    imageAlt: imageAlt,
+  );
+
   /// This question with a corrected key SET (the multi-key editor).
   ///
   /// Sorted and de-duplicated; an empty set clears the key so a paper is
@@ -184,6 +232,9 @@ class PaperQuestion {
     return PaperQuestion(
       correctKey: sorted.isEmpty ? -1 : sorted.first,
       correctKeyIsSet: sorted.isNotEmpty,
+      // An explicit set edit replaces a decimal key.
+      correctKeyText: null,
+      marks: marks,
       extraCorrectKeys: sorted.skip(1).toList(),
       syllabusItemId: syllabusItemId,
       stemText: stemText,
@@ -208,9 +259,17 @@ class PaperQuestion {
     // The legacy int for one key; a list only when the question has more.
     // Absent when the source had no key, so a round trip stays keyless
     // instead of turning -1 into a "real" key (r93 panel).
-    if (correctKeyIsSet)
+    if (correctKeyText != null)
+      'correct_key': correctKeyText
+    else if (correctKeyIsSet)
       'correct_key': extraCorrectKeys.isEmpty ? correctKey : answerKeys,
     'syllabus_item_id': syllabusItemId,
+    if (marks case final scheme?)
+      'marks': <String, int>{
+        'correct': scheme.correct,
+        'wrong': scheme.wrong,
+        'unattempted': scheme.unattempted,
+      },
     'dropped_or_multi_correct': droppedOrMultiCorrect,
     if (explanation != null) 'explanation': explanation,
     if (solutionSteps.isNotEmpty) 'solution_steps': solutionSteps,
@@ -390,6 +449,21 @@ abstract final class PaperImportValidator {
     }
     if (paper.marks != Marks.standard) {
       errors.add(PaperImportCode.unsupportedMarkingScheme);
+    }
+    // Per-question overrides are the JEE Advanced shape (+3/-1 single,
+    // +4/0 numerical): they must be sane even though the paper-level scheme
+    // stays standard.
+    for (final question in paper.questions) {
+      final scheme = question.marks;
+      if (scheme == null) continue;
+      if (scheme.correct < 0 ||
+          scheme.correct > 10 ||
+          scheme.wrong > 0 ||
+          scheme.wrong < -10 ||
+          scheme.unattempted != 0) {
+        errors.add(PaperImportCode.unsupportedMarkingScheme);
+        break;
+      }
     }
     bool tooLong(String value) =>
         value.length > PaperImportLimits.maxIdentifierLength;
@@ -574,16 +648,22 @@ abstract final class PaperImportParser {
       }
       final rawKeys = entry['correct_key'] ?? entry['correct'];
       final keys = _parseCorrectKeys(rawKeys);
+      final keyText = keys.isEmpty ? _parseCorrectKeyText(rawKeys) : null;
       questions.add(
         PaperQuestion(
-          fractionalKeyDropped: keys.isEmpty && _hasFractionalKey(rawKeys),
+          // A decimal key is a real key now: the warning stays only for a
+          // value that is not a number at all.
+          fractionalKeyDropped: keys.isEmpty && keyText == null &&
+              _hasFractionalKey(rawKeys),
+          correctKeyText: keyText,
           stemText: entry['stem_text'] is String
               ? entry['stem_text'] as String
               : null,
           options: _parseOptions(entry['options']),
           correctKey: keys.isEmpty ? -1 : keys.first,
-          correctKeyIsSet: keys.isNotEmpty,
+          correctKeyIsSet: keys.isNotEmpty || keyText != null,
           extraCorrectKeys: keys.skip(1).toList(growable: false),
+          marks: _parseMarks(entry['marks']),
           syllabusItemId: asString(entry['syllabus_item_id']),
           droppedOrMultiCorrect: entry['dropped_or_multi_correct'] == true,
           explanation: _cappedText(entry['explanation']),
@@ -670,6 +750,39 @@ bool _hasNonIntegralStructuralNumber(Object? value) {
 }
 
 /// Whether [value] (a key or key list) contains a finite fractional number.
+/// A per-question marking scheme from the paper JSON, or null.
+///
+/// Missing fields fall back to the standard scheme; the validator bounds the
+/// values. A malformed map is ignored (the paper's scheme applies).
+Marks? _parseMarks(Object? value) {
+  if (value is! Map) return null;
+  int read(String key, int fallback) {
+    final raw = value[key];
+    return raw is int ? raw : fallback;
+  }
+
+  return Marks(
+    correct: read('correct', Marks.standard.correct),
+    wrong: read('wrong', Marks.standard.wrong),
+    unattempted: read('unattempted', Marks.standard.unattempted),
+  );
+}
+
+/// The first fractional numeric key as canonical decimal text, or null.
+///
+/// Only for a question without options (a numeric answer): an MCQ key must
+/// stay an option index. Two decimal places is the official entry rule; more
+/// places are rounded like the exam's own instruction.
+String? _parseCorrectKeyText(Object? value) {
+  final raw = value is List ? (value.isEmpty ? null : value.first) : value;
+  final num? number = raw is num
+      ? raw
+      : (raw is String ? num.tryParse(raw.trim()) : null);
+  if (number == null || !number.isFinite) return null;
+  if (number == number.truncateToDouble()) return null;
+  return (number.toDouble()).toStringAsFixed(2);
+}
+
 bool _hasFractionalKey(Object? value) {
   final raw = value is List ? value : <Object?>[value];
   return raw.any(

@@ -103,6 +103,58 @@ void main() {
     expect(NumericEntry.parse('1234567890123').text, '123456789');
   });
 
+  group('decimal mode (JEE Advanced)', () {
+    NumericEntry typed(String units) {
+      var entry = NumericEntry.decimal();
+      for (final unit in units.codeUnits) {
+        entry = unit == 0x2E
+            ? entry.appendDot()
+            : entry.appendDigit(unit - 0x30);
+      }
+      return entry;
+    }
+
+    test('a dot and two fraction digits are kept', () {
+      final entry = typed('0.25');
+      expect(entry.text, '0.25');
+      expect(entry.decimalValue, 0.25);
+      expect(entry.value, isNull, reason: 'not an int');
+    });
+
+    test('the fraction is capped at two digits', () {
+      expect(typed('1.234').text, '1.23');
+    });
+
+    test('one dot only', () {
+      expect(typed('1..5').text, '1.5');
+    });
+
+    test('a leading dot starts at zero', () {
+      expect(typed('.5').text, '0.5');
+    });
+
+    test('a dot after a lone sign is -0.', () {
+      var entry = NumericEntry.decimal().toggleSign();
+      entry = entry.appendDot();
+      expect(entry.text, '-0.');
+      expect(entry.decimalValue, -0.0);
+    });
+
+    test('integer mode ignores the dot', () {
+      expect(NumericEntry.empty.appendDot().text, '');
+    });
+
+    test('parse restores a decimal draft', () {
+      final entry = NumericEntry.parse('-1.50', fractionDigits: 2);
+      expect(entry.text, '-1.50');
+      expect(entry.decimalValue, -1.5);
+    });
+
+    test('canonical text drops a trailing dot', () {
+      expect(typed('3.').canonicalText, '3');
+    });
+  });
+
   test('negative leading zero is replaced', () {
     final e = NumericEntry.empty.toggleSign().appendDigit(0).appendDigit(7);
     expect(e.text, '-7');

@@ -71,6 +71,22 @@ void main() {
     expect(_keys(applyPaperKeys(_paper, stored)), [2, -1]);
   });
 
+  test('a decimal key edit survives the store', () {
+    // JEE Advanced numericals can be decimal (0.25): the int list could not
+    // hold it, so the edit was lost on resume (r96 panel).
+    final edited = _paper.withQuestions(<PaperQuestion>[
+      _paper.questions.first.withCorrectKeyText('0.25'),
+      _paper.questions.last,
+    ]);
+    final stored = encodePaperKeys(
+      edited,
+      identity: paperContentFingerprint(_paper),
+    );
+    final restored = applyPaperKeys(_paper, stored);
+    expect(restored.questions.first.correctKeyText, '0.25');
+    expect(restored.questions.first.hasCorrectKey, isTrue);
+  });
+
   test('a multi-correct key set survives the round trip', () {
     // JEE Advanced: the first key and the extras are stored and restored
     // together (keeping only the first made the extras uncorrectable -

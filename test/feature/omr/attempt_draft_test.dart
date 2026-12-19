@@ -190,7 +190,9 @@ void main() {
         'remainingMs': 60000,
         'answers': <Map<String, Object?>>[
           {'q': '3', 'o': 1},
-          {'q': 1, 'o': '2'},
+          // A string is a decimal answer now, not a wrong type.
+          {'q': 4, 'o': '0.25'},
+          {'q': 1, 'o': true},
           {'q': 9, 'o': 1},
           {'q': 2, 'o': 1, 'm': true},
         ],
@@ -199,8 +201,9 @@ void main() {
 
     expect(draft, isNotNull);
     final decoded = draft!.decodeAnswers(5);
-    expect(decoded.keys, [2]);
+    expect(decoded.keys, unorderedEquals(<int>[2, 4]));
     expect(decoded[2]!.isMarkedForReview, isTrue);
+    expect(decoded[4], const Answer.numericText('0.25'));
   });
 
   test('a save time in the future never credits extra time', () {

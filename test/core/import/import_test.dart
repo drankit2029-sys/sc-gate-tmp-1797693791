@@ -234,6 +234,50 @@ void main() {
     });
   });
 
+  group('decimal numerical keys', () {
+    test('a fractional numeric key is kept as two-decimal text', () {
+      // Official JEE Advanced 2026 rule: numerical answers may carry two
+      // decimals, exact match. The key used to be dropped, so the paper
+      // could never start (r96 panel).
+      final result = parsePaper(
+        paperJson(
+          examConfig: ExamConfigs.jeeAdvanced,
+          questions: <Map<String, dynamic>>[numericJson()..['correct_key'] = 0.25],
+        ),
+      );
+
+      expect(result.validation.errors, isEmpty);
+      final question = result.paper!.questions.single;
+      expect(question.correctKeyText, '0.25');
+      expect(question.hasCorrectKey, isTrue);
+      expect(question.fractionalKeyDropped, isFalse);
+      // The int field carries no option: grading reads the text.
+      expect(question.answerKeySet, isEmpty);
+    });
+
+    test('a string decimal key parses too', () {
+      final result = parsePaper(
+        paperJson(
+          examConfig: ExamConfigs.jeeAdvanced,
+          questions: <Map<String, dynamic>>[numericJson()..['correct_key'] = '-1.5'],
+        ),
+      );
+
+      expect(result.paper!.questions.single.correctKeyText, '-1.50');
+    });
+
+    test('an integer key keeps the int path', () {
+      final result = parsePaper(
+        paperJson(questions: <Map<String, dynamic>>[numericJson(correctKey: 7)]),
+      );
+
+      final question = result.paper!.questions.single;
+      expect(question.correctKeyText, isNull);
+      expect(question.correctKey, 7);
+      expect(question.answerKeySet, <int>{7});
+    });
+  });
+
   group('multi-key paper questions', () {
     test('an int correct_key stays the single-key case', () {
       final result = parsePaper(

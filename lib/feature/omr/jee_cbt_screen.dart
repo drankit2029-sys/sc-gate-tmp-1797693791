@@ -288,7 +288,10 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     final numeric = <int, NumericEntry>{};
     for (final entry in draft.numeric.entries) {
       // parse keeps a leading '-' (the old char replay dropped it).
-      final rebuilt = NumericEntry.parse(entry.value);
+      final rebuilt = NumericEntry.parse(
+        entry.value,
+        fractionDigits: _advanced ? 2 : 0,
+      );
       if (rebuilt.isNotEmpty) numeric[entry.key] = rebuilt;
     }
     setState(() {
@@ -340,34 +343,48 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     setState(() {});
   }
 
+  /// JEE Advanced numericals accept up to two decimals (official 2026
+  /// Paper 1 instructions); JEE Main stays integer.
+  bool get _advanced => widget.paper.examConfig == ExamConfigs.jeeAdvanced;
+
+  NumericEntry get _entry =>
+      _numeric[_index] ??
+      (_advanced ? NumericEntry.decimal() : NumericEntry.empty);
+
   void _enterDigit(int digit) {
-    final entry = (_numeric[_index] ?? NumericEntry.empty).appendDigit(digit);
+    final entry = _entry.appendDigit(digit);
+    _numeric[_index] = entry;
+    _applyNumeric(entry);
+  }
+
+  void _enterDot() {
+    final entry = _entry.appendDot();
     _numeric[_index] = entry;
     _applyNumeric(entry);
   }
 
   void _backspace() {
-    final entry = (_numeric[_index] ?? NumericEntry.empty).backspace();
+    final entry = _entry.backspace();
     _numeric[_index] = entry;
     _applyNumeric(entry);
   }
 
   void _toggleSign() {
-    final entry = (_numeric[_index] ?? NumericEntry.empty).toggleSign();
+    final entry = _entry.toggleSign();
     _numeric[_index] = entry;
     _applyNumeric(entry);
   }
 
   void _clearNumeric() {
-    _numeric[_index] = NumericEntry.empty;
-    _applyNumeric(NumericEntry.empty);
+    _numeric[_index] = _advanced ? NumericEntry.decimal() : NumericEntry.empty;
+    _applyNumeric(_numeric[_index]!);
   }
 
   /// Mirrors the keypad text into the answer sheet. An empty entry keeps a
   /// review flag (NTA clears the value, not the mark) and otherwise removes
   /// the answer.
   void _applyNumeric(NumericEntry entry) {
-    final value = entry.value;
+    final value = entry.decimalValue;
     final current = _answers[_index];
     final marked = current?.isMarkedForReview ?? false;
     if (value == null) {
@@ -377,9 +394,18 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
         _answers.remove(_index);
       }
     } else {
+      // A decimal entry keeps its exact text; an integer stays the legacy
+      // int answer so every stored payload and comparison is unchanged.
+      final text = entry.canonicalText;
+      final decimal = text.contains('.');
       _answers[_index] = marked
-          ? Answer.markedForReview(option: value)
-          : Answer.numeric(value);
+          ? Answer.markedForReview(
+              option: decimal ? null : value.toInt(),
+              numericText: decimal ? text : null,
+            )
+          : decimal
+          ? Answer.numericText(text)
+          : Answer.numeric(value.toInt());
     }
     scheduleDraftSave();
     setState(() {});
@@ -399,9 +425,12 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     final unmarking = _answers[_index]?.isMarkedForReview ?? false;
     AttemptMutations.toggleMark(_answers, _index);
     final option = _answers[_index]?.option;
+    final text = _answers[_index]?.numericText;
     // Unmarking a numeric answer must restore its numeric type, which the
     // shared algebra cannot know about.
-    if (unmarking && option != null && _isNumeric(_index)) {
+    if (unmarking && text != null && _isNumeric(_index)) {
+      _answers[_index] = Answer.numericText(text);
+    } else if (unmarking && option != null && _isNumeric(_index)) {
       _answers[_index] = Answer.numeric(option);
     }
     scheduleDraftSave();
@@ -778,7 +807,11 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
             borderRadius: BorderRadius.circular(FeatureMetrics.omrRadius),
           ),
           child: Text(
-            entry.isEmpty ? 'Enter an integer with the keypad' : entry.text,
+            entry.isEmpty
+                ? (_advanced
+                      ? 'Enter a number with the keypad (up to two decimals)'
+                      : 'Enter an integer with the keypad')
+                : entry.text,
             key: const ValueKey('jee-numeric-value'),
             style: entry.isEmpty
                 ? theme.textTheme.bodyMedium?.copyWith(
@@ -829,6 +862,18 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
                 ),
               ),
             ),
+            if (_advanced)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: _keypadButton(
+                    key: const ValueKey('jee-key-dot'),
+                    label: '.',
+                    semanticsLabel: 'Decimal point',
+                    onTap: _enterDot,
+                  ),
+                ),
+              ),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.all(4),

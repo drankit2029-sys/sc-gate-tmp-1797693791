@@ -18,12 +18,27 @@
 /// silently loses a digit.
 library;
 
-/// In-progress integer entry for one JEE Section-B question.
+/// In-progress numeric entry for one JEE Section-B question.
+///
+/// Integer by default (JEE Main). [decimal] allows one dot and a capped
+/// number of fraction digits: JEE Advanced numerical answers may carry TWO
+/// decimal places (official 2026 Paper 1 instructions).
 final class NumericEntry {
-  const NumericEntry._(this.text);
+  const NumericEntry._(this.text, {this.fractionDigits = 0});
 
-  /// Nothing entered (unanswered).
+  /// Nothing entered (unanswered), integer mode.
   static const NumericEntry empty = NumericEntry._('');
+
+  /// Nothing entered, decimal mode with at most [fractionDigits] after the
+  /// dot.
+  static NumericEntry decimal({int fractionDigits = 2}) =>
+      NumericEntry._('', fractionDigits: fractionDigits);
+
+  /// Fraction digits allowed after the dot; 0 is the integer entry.
+  final int fractionDigits;
+
+  /// True when a dot may be entered.
+  bool get allowsDecimal => fractionDigits > 0;
 
   /// Longest magnitude kept (digits only); a 9-digit integer always fits a
   /// 64-bit Dart int. The optional leading `-` does not count toward this.
@@ -47,18 +62,52 @@ final class NumericEntry {
     return int.tryParse(text);
   }
 
+  /// Entered value as a number (decimal mode included), or null.
+  num? get decimalValue {
+    if (text.isEmpty || text == '-') return null;
+    return num.tryParse(text);
+  }
+
+  /// Canonical text for a decimal answer: a trailing dot is dropped ('0.'
+  /// is 0).
+  String get canonicalText => text.endsWith('.')
+      ? text.substring(0, text.length - 1)
+      : text;
+
   /// Appends [digit] (0-9), replacing a leading zero first.
   NumericEntry appendDigit(int digit) {
     if (digit < 0 || digit > 9) {
       throw ArgumentError.value(digit, 'digit', 'must be 0-9');
     }
+    final dot = text.indexOf('.');
+    if (dot >= 0) {
+      // Past the dot only the fraction cap applies.
+      if (text.length - dot - 1 >= fractionDigits) return this;
+      return NumericEntry._('$text$digit', fractionDigits: fractionDigits);
+    }
     final digits = _digits;
     if (digits.length >= maxDigits) return this;
     if (digits == '0') {
       // Replace a lone zero (or "-0") with the digit.
-      return NumericEntry._('${_negative ? '-' : ''}$digit');
+      return NumericEntry._(
+        '${_negative ? '-' : ''}$digit',
+        fractionDigits: fractionDigits,
+      );
     }
-    return NumericEntry._('$text$digit');
+    return NumericEntry._('$text$digit', fractionDigits: fractionDigits);
+  }
+
+  /// Appends the decimal point in decimal mode; a no-op when there is one
+  /// already or the entry is an integer.
+  NumericEntry appendDot() {
+    if (fractionDigits <= 0 || text.contains('.')) return this;
+    if (text.isEmpty) {
+      return NumericEntry._('0.', fractionDigits: fractionDigits);
+    }
+    if (text == '-') {
+      return NumericEntry._('-0.', fractionDigits: fractionDigits);
+    }
+    return NumericEntry._('$text.', fractionDigits: fractionDigits);
   }
 
   /// Toggles the leading minus sign. '-' alone is shown but has no value.
@@ -67,11 +116,17 @@ final class NumericEntry {
   /// Draft resume used to replay characters through [appendDigit], which
   /// silently dropped a leading '-' (r92 panel); anything unparsable is
   /// treated as no entry.
-  static NumericEntry parse(String text) {
-    var entry = NumericEntry.empty;
+  static NumericEntry parse(String text, {int fractionDigits = 0}) {
+    var entry = fractionDigits > 0
+        ? NumericEntry.decimal(fractionDigits: fractionDigits)
+        : NumericEntry.empty;
     if (text.startsWith('-')) entry = entry.toggleSign();
     for (final unit in text.codeUnits) {
       if (unit == 0x2D) continue;
+      if (unit == 0x2E) {
+        entry = entry.appendDot();
+        continue;
+      }
       final digit = unit - 0x30;
       if (digit < 0 || digit > 9) return NumericEntry.empty;
       entry = entry.appendDigit(digit);
@@ -80,24 +135,35 @@ final class NumericEntry {
   }
 
   NumericEntry toggleSign() {
-    if (text.isEmpty) return const NumericEntry._('-');
-    if (text == '-') return empty;
-    if (_negative) return NumericEntry._(_digits);
-    return NumericEntry._('-$text');
+    if (text.isEmpty) {
+      return NumericEntry._('-', fractionDigits: fractionDigits);
+    }
+    if (text == '-') return NumericEntry._('', fractionDigits: fractionDigits);
+    if (_negative) {
+      return NumericEntry._(_digits, fractionDigits: fractionDigits);
+    }
+    return NumericEntry._('-$text', fractionDigits: fractionDigits);
   }
 
   /// Removes the last character; empty stays empty.
-  NumericEntry backspace() =>
-      text.isEmpty ? this : NumericEntry._(text.substring(0, text.length - 1));
+  NumericEntry backspace() => text.isEmpty
+      ? this
+      : NumericEntry._(
+          text.substring(0, text.length - 1),
+          fractionDigits: fractionDigits,
+        );
 
-  /// Clears the entry.
-  NumericEntry clear() => empty;
+  /// Clears the entry, keeping the mode.
+  NumericEntry clear() => NumericEntry._('', fractionDigits: fractionDigits);
 
   @override
-  bool operator ==(Object other) => other is NumericEntry && other.text == text;
+  bool operator ==(Object other) =>
+      other is NumericEntry &&
+      other.text == text &&
+      other.fractionDigits == fractionDigits;
 
   @override
-  int get hashCode => text.hashCode;
+  int get hashCode => Object.hash(text, fractionDigits);
 
   @override
   String toString() => 'NumericEntry($text)';

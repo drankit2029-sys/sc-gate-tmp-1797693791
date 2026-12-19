@@ -137,11 +137,15 @@ Future<bool> _insertWrongCard(
       // The card must be recallable: given and key used to sit on the
       // front together with an empty back, so grading it taught nothing
       // (round 30 panel). The front asks, the back answers.
-      front: givenKeys.isEmpty
+      front: question.givenText != null
+          ? 'OMR Q${question.index + 1}: I answered ${question.givenText}'
+          : givenKeys.isEmpty
           ? 'OMR Q${question.index + 1}: I skipped it'
           : 'OMR Q${question.index + 1}: I answered '
                 '${givenKeys.map(labelled).join(', ')}',
-      back: 'Correct answer: ${question.expectedKeys.map(labelled).join(', ')}',
+      back:
+          'Correct answer: '
+          '${question.expectedText ?? question.expectedKeys.map(labelled).join(', ')}',
       cause: cause.isEmpty ? null : cause,
       syllabusItemId: question.syllabusItemId.isEmpty
           ? null
@@ -160,11 +164,15 @@ Future<bool> _insertWrongCard(
 
 /// One wrong-answer row: every given option (or "nothing") and every key.
 String _wrongAnswerLine(QuestionResult question) {
-  final given = question.givenKeys.isEmpty
-      ? 'nothing'
-      : question.answerLabels(question.givenKeys);
-  return 'Q${question.index + 1}: answered $given'
-      ' · key ${question.answerLabels(question.expectedKeys)}';
+  // A decimal answer has no option keys: its text is the answer.
+  final given =
+      question.givenText ??
+      (question.givenKeys.isEmpty
+          ? 'nothing'
+          : question.answerLabels(question.givenKeys));
+  final key =
+      question.expectedText ?? question.answerLabels(question.expectedKeys);
+  return 'Q${question.index + 1}: answered $given · key $key';
 }
 
 /// How many full attempts the cross-attempt insight decodes.
@@ -776,7 +784,9 @@ class _AttemptCardState extends State<_AttemptCard> {
     if (question.dropped) return Icons.info_outline;
     if (question.correct == true) return Icons.check;
     if (question.partial > 0) return Icons.star_half;
-    if (question.givenKeys.isEmpty) return Icons.remove;
+    if (question.givenKeys.isEmpty && question.givenText == null) {
+      return Icons.remove;
+    }
     return Icons.close;
   }
 
@@ -785,7 +795,9 @@ class _AttemptCardState extends State<_AttemptCard> {
     if (question.correct == true || question.partial > 0) {
       return theme.colorScheme.primary;
     }
-    if (question.givenKeys.isEmpty) return theme.colorScheme.onSurfaceVariant;
+    if (question.givenKeys.isEmpty && question.givenText == null) {
+      return theme.colorScheme.onSurfaceVariant;
+    }
     return theme.colorScheme.error;
   }
 
@@ -795,12 +807,13 @@ class _AttemptCardState extends State<_AttemptCard> {
     if (question.dropped) {
       return '$index: dropped · +${question.marks} awarded';
     }
-    if (question.givenKeys.isEmpty) {
+    if (question.givenKeys.isEmpty && question.givenText == null) {
       return '$index: not answered · key '
-          '${question.answerLabels(question.expectedKeys)}';
+          '${question.expectedText ?? question.answerLabels(question.expectedKeys)}';
     }
-    final given = question.answerLabels(question.givenKeys);
-    final key = question.answerLabels(question.expectedKeys);
+    final given = question.givenText ?? question.answerLabels(question.givenKeys);
+    final key =
+        question.expectedText ?? question.answerLabels(question.expectedKeys);
     final partial = question.partial > 0 ? ' · +${question.marks} partial' : '';
     return '$index: answered $given · key $key$partial';
   }

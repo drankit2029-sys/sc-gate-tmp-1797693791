@@ -55,6 +55,43 @@ void main() {
     expect(row.correctKey, lessThan(row.extraCorrectKeys.single));
   });
 
+  test('JEE Advanced carries the official per-question marking', () {
+    // Official 2026 Paper 1: single MCQ +3/-1, multi-correct +4 with the
+    // partial table, numerical +4 with NO negative mark.
+    final single = _q('q_single');
+    final multi = _q(
+      'q_multi',
+      type: QuestionType.mcqMulti,
+      answer: const OptionAnswer(['A', 'C']),
+    );
+    final numeric = Question(
+      id: 'q_num',
+      exam: 'JEE_ADV',
+      examMask: 2,
+      subject: 'MATHS',
+      chapterId: 'math-01-sets-and-relations',
+      type: QuestionType.numInt,
+      difficulty: 3,
+      stem: 'n',
+      options: const [],
+      answer: const NumericAnswer(5),
+    );
+    final paper = MockPaper(
+      pattern: jeeAdvancedPattern,
+      seed: 1,
+      sections: [
+        MockSection(
+          spec: jeeAdvancedPattern.sections.first,
+          questions: [single, multi, numeric],
+        ),
+      ],
+    );
+    final rows = mockPaperToImport(paper).questions;
+    expect(rows[0].marks, const Marks(correct: 3, wrong: -1, unattempted: 0));
+    expect(rows[1].marks, const Marks(correct: 4, wrong: -1, unattempted: 0));
+    expect(rows[2].marks, const Marks(correct: 4, wrong: 0, unattempted: 0));
+  });
+
   test('a bank diagram survives the import', () {
     final question = Question(
       id: 'q_img',

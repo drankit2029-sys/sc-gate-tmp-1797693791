@@ -49,7 +49,9 @@ PaperImport mockPaperToImport(MockPaper paper, {String? paperId}) {
           'contains a question the attempt engine cannot grade',
         );
       }
-      questions.add(_paperQuestion(question));
+      questions.add(
+        _paperQuestion(question, advanced: paper.pattern.examConfig == ExamConfigs.jeeAdvanced),
+      );
     }
   }
   return PaperImport(
@@ -63,8 +65,23 @@ PaperImport mockPaperToImport(MockPaper paper, {String? paperId}) {
   );
 }
 
-PaperQuestion _paperQuestion(Question question) {
+/// The official JEE Advanced 2026 marking for one question, by its answer
+/// shape: a single MCQ +3/-1, a multi-correct +4 with the partial table, a
+/// numerical +4 with NO negative mark (official Paper 1 instructions).
+Marks _advancedMarks(QuestionAnswer answer) => switch (answer) {
+  OptionAnswer(keys: final keys) when keys.length > 1 => const Marks(
+    correct: 4,
+    wrong: -1,
+    unattempted: 0,
+  ),
+  OptionAnswer() => const Marks(correct: 3, wrong: -1, unattempted: 0),
+  NumericAnswer() => const Marks(correct: 4, wrong: 0, unattempted: 0),
+  _ => Marks.standard,
+};
+
+PaperQuestion _paperQuestion(Question question, {bool advanced = false}) {
   final answer = question.answer;
+  final marks = advanced ? _advancedMarks(answer) : null;
   if (answer is OptionAnswer) {
     // Same stable rotation Practice shows: the authored key is A-biased, and
     // a mock in stored order would teach "always pick A". The engine grades
@@ -83,6 +100,7 @@ PaperQuestion _paperQuestion(Question question) {
       stemText: question.stem,
       options: [for (final d in displayed) d.option.text],
       correctKey: correctIndex,
+      marks: marks,
       extraCorrectKeys: correctIndexes.skip(1).toList(),
       syllabusItemId: question.chapterId,
       explanation: question.explanation,
@@ -96,6 +114,7 @@ PaperQuestion _paperQuestion(Question question) {
   return PaperQuestion(
     stemText: question.stem,
     correctKey: numeric.value.round(),
+    marks: marks,
     syllabusItemId: question.chapterId,
     explanation: question.explanation,
     solutionSteps: question.solutionSteps,

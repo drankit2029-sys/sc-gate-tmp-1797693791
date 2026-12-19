@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/core/import/paper_import.dart';
+import 'package:study_companion/feature/omr/attempt_draft.dart';
 import 'package:study_companion/feature/omr/omr_engine.dart';
 
 PaperQuestion _mcq({
@@ -18,6 +19,15 @@ PaperQuestion _mcq({
     syllabusItemId: chapter,
     options: const <String>['A', 'B', 'C', 'D'],
     droppedOrMultiCorrect: dropped,
+  );
+}
+
+/// A numeric question whose key is decimal text (JEE Advanced).
+PaperQuestion _decimal({required String key}) {
+  return PaperQuestion(
+    correctKey: -1,
+    correctKeyText: key,
+    syllabusItemId: 'phy-chapter-1',
   );
 }
 
@@ -615,5 +625,135 @@ void main() {
     final cleared = sheet.withoutAnswer(0);
     expect(cleared.answerFor(0), isNull);
     expect(sheet.answerFor(0), isNotNull);
+  });
+  group('per-question marking schemes', () {
+    OmrResult gradeOne(PaperQuestion question, Answer answer) => grade(
+      _paper(<PaperQuestion>[question]),
+      AnswerSheet(<int, Answer>{0: answer}),
+    );
+
+    test('a numerical override with no negative mark scores 0 when wrong', () {
+      final result = gradeOne(
+        PaperQuestion(
+          correctKey: 5,
+          marks: const Marks(correct: 4, wrong: 0, unattempted: 0),
+          syllabusItemId: 'x',
+        ),
+        const Answer.numeric(3),
+      );
+      expect(result.rawScore, 0);
+      expect(result.wrong, 1);
+      expect(result.maxScore, 4);
+    });
+
+    test('a +3/-1 single MCQ override', () {
+      final question = PaperQuestion(
+        correctKey: 0,
+        options: const <String>['A', 'B', 'C', 'D'],
+        marks: const Marks(correct: 3, wrong: -1, unattempted: 0),
+        syllabusItemId: 'x',
+      );
+      expect(gradeOne(question, const Answer.mcq(0)).rawScore, 3);
+      expect(gradeOne(question, const Answer.mcq(1)).rawScore, -1);
+    });
+
+    test('maxScore sums the effective correct marks', () {
+      final result = grade(
+        _paper(<PaperQuestion>[
+          PaperQuestion(
+            correctKey: 0,
+            options: const <String>['A', 'B', 'C', 'D'],
+            marks: const Marks(correct: 3, wrong: -1, unattempted: 0),
+            syllabusItemId: 'x',
+          ),
+          PaperQuestion(
+            correctKey: 5,
+            marks: const Marks(correct: 4, wrong: 0, unattempted: 0),
+            syllabusItemId: 'y',
+          ),
+        ]),
+        AnswerSheet(const <int, Answer>{}),
+      );
+      expect(result.maxScore, 7);
+    });
+
+    test('the scheme round-trips through the paper JSON', () {
+      final paper = _paper(<PaperQuestion>[
+        PaperQuestion(
+          correctKey: 5,
+          correctKeyText: null,
+          marks: const Marks(correct: 4, wrong: 0, unattempted: 0),
+          syllabusItemId: 'x',
+        ),
+      ]);
+      final reparsed = PaperImportParser.parse(
+        jsonEncode(paper.toJson()),
+        knownSyllabusIds: const <String>{},
+      );
+      expect(reparsed.paper!.questions.single.marks, const Marks(correct: 4, wrong: 0, unattempted: 0));
+    });
+  });
+
+  group('decimal numerical answers', () {
+    OmrResult gradeOne(PaperQuestion question, Answer answer) =>
+        grade(_paper(<PaperQuestion>[question]), AnswerSheet(<int, Answer>{0: answer}));
+
+    test('the exact decimal key earns full marks', () {
+      final result = gradeOne(_decimal(key: '0.25'), const Answer.numericText('0.25'));
+      expect(result.rawScore, 4);
+      expect(result.correct, 1);
+      expect(result.perQuestion.single.correct, isTrue);
+      expect(result.perQuestion.single.givenText, '0.25');
+      expect(result.perQuestion.single.expectedText, '0.25');
+    });
+
+    test('trailing zeros compare equal', () {
+      final result = gradeOne(_decimal(key: '0.50'), const Answer.numericText('0.5'));
+      expect(result.rawScore, 4);
+    });
+
+    test('a different value is wrong, never unattempted', () {
+      final result = gradeOne(_decimal(key: '0.25'), const Answer.numericText('0.2'));
+      expect(result.rawScore, -1);
+      expect(result.wrong, 1);
+      expect(result.unattempted, 0);
+    });
+
+    test('an integer entry on a decimal key is graded, not skipped', () {
+      final result = gradeOne(_decimal(key: '0.25'), const Answer.numeric(0));
+      expect(result.rawScore, -1);
+      expect(result.wrong, 1);
+    });
+
+    test('a decimal entry on an integer key matches by value', () {
+      final result = gradeOne(_mcq(key: 5), const Answer.numericText('5'));
+      expect(result.rawScore, 4);
+    });
+
+    test('the text answer round-trips through the results JSON', () {
+      final result = gradeOne(_decimal(key: '0.25'), const Answer.numericText('0.25'));
+      final restored = OmrResult.fromJson(
+        jsonDecode(jsonEncode(result.toJson())) as Map<String, dynamic>,
+      );
+      expect(restored.perQuestion.single.givenText, '0.25');
+      expect(restored.perQuestion.single.expectedText, '0.25');
+    });
+
+    test('the draft keeps a decimal answer', () {
+      final encoded = AttemptDraft.encodeAnswers(<int, Answer>{
+        0: const Answer.numericText('0.25'),
+      });
+      expect(encoded.single['o'], '0.25');
+      final draft = AttemptDraft(
+        paperId: 'p',
+        paperFingerprint: 'f',
+        answers: encoded,
+        index: 0,
+        startedAt: DateTime.utc(2026, 1, 2),
+        savedAt: DateTime.utc(2026, 1, 2),
+        remainingMs: 60000,
+      );
+      expect(draft.decodeAnswers(1)[0], const Answer.numericText('0.25'));
+    });
   });
 }

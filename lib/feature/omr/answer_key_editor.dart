@@ -44,7 +44,8 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
           // A missing numeric key starts empty: the field asks for a
           // number instead of showing an invalid one. A negative key is a
           // real answer (r93 panel), so presence decides, not the sign.
-          text: question.hasCorrectKey ? '${question.correctKey}' : '',
+          text: question.correctKeyText ??
+              (question.hasCorrectKey ? '${question.correctKey}' : ''),
         ),
     ];
     _numericValid = [for (final _ in _questions) true];
@@ -77,8 +78,9 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
       final question = _questions[index];
       if (!_sameKeys(_selected[index], question)) return true;
       if (question.type == QuestionType.numeric &&
-          _numeric[index].text !=
-              (question.hasCorrectKey ? '${question.correctKey}' : '')) {
+          _numeric[index].text.trim() !=
+              (question.correctKeyText ??
+                  (question.hasCorrectKey ? '${question.correctKey}' : ''))) {
         return true;
       }
     }
@@ -118,18 +120,23 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
         edited.add(question.withCorrectKeys(_selected[index]));
         continue;
       }
-      // Negative integers are legitimate numeric answers (the importer
+      // Negative numbers are legitimate numeric answers (the importer
       // and the grading engine accept them); only a non-number is invalid
-      // (r92 panel).
-      final parsed = int.tryParse(_numeric[index].text.trim());
+      // (r92 panel). A decimal is a real JEE Advanced key (0.25), so it is
+      // accepted and canonicalised to two places (r96 panel).
+      final parsed = num.tryParse(_numeric[index].text.trim());
       if (parsed == null) {
         setState(() {
           _numericValid[index] = false;
-          _error = 'Question ${index + 1} needs a whole number.';
+          _error = 'Question ${index + 1} needs a number.';
         });
         return;
       }
-      edited.add(question.withCorrectKey(parsed));
+      edited.add(
+        parsed == parsed.truncateToDouble()
+            ? question.withCorrectKey(parsed.toInt())
+            : question.withCorrectKeyText(parsed.toStringAsFixed(2)),
+      );
     }
     Navigator.of(context).pop(edited);
   }

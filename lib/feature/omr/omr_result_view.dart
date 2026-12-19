@@ -314,6 +314,9 @@ class OmrResultView extends StatelessWidget {
         spent < const Duration(seconds: 20);
     final givenKeys = question.givenKeys;
     final expectedKeys = question.expectedKeys;
+    // A decimal answer has no keys: its text is the answer.
+    final givenText = question.givenText;
+    final expectedText = question.expectedText;
     // Numeric (JEE Section B) answers are raw integers, not 1-based options.
     final isNumeric =
         question.index < paper.questions.length &&
@@ -336,17 +339,19 @@ class OmrResultView extends StatelessWidget {
         ? scheme.primary
         : isPartial
         ? scheme.primary
-        : givenKeys.isEmpty
+        : givenKeys.isEmpty && givenText == null
         ? scheme.onSurfaceVariant
         : scheme.error;
+    final givenLabel = givenText ?? label(givenKeys);
+    final expectedLabel = expectedText ?? label(expectedKeys);
     final title = question.dropped
         ? 'Dropped · +${question.marks} awarded'
-        : givenKeys.isEmpty
+        : givenKeys.isEmpty && givenText == null
         ? 'Unattempted · 0'
         : isPartial
-        ? 'Your answer: ${label(givenKeys)} · Key: ${label(expectedKeys)} '
+        ? 'Your answer: $givenLabel · Key: $expectedLabel '
               '· +${question.marks} partial'
-        : 'Your answer: ${label(givenKeys)} · Key: ${label(expectedKeys)}';
+        : 'Your answer: $givenLabel · Key: $expectedLabel';
     // Bank mocks carry the bank's explanation and worked steps; a text paper
     // usually has none.
     final paperQuestion = question.index < paper.questions.length

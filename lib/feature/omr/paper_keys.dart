@@ -27,7 +27,11 @@ String encodePaperKeys(PaperImport paper, {String? identity}) => jsonEncode({
   'fingerprint': identity ?? paperContentFingerprint(paper),
   'keys': [
     for (final question in paper.questions)
-      if (!question.hasCorrectKey)
+      // A decimal numeric key is stored as its text: the int list cannot
+      // hold it, and dropping it lost the edit on resume (r96 panel).
+      if (question.correctKeyText != null)
+        question.correctKeyText
+      else if (!question.hasCorrectKey)
         null
       else if (question.extraCorrectKeys.isEmpty)
         // The single key keeps the old int shape.
@@ -43,8 +47,9 @@ String encodePaperKeys(PaperImport paper, {String? identity}) => jsonEncode({
 /// ignored (the paper stays as imported).
 PaperImport applyPaperKeys(PaperImport paper, String? stored) {
   if (stored == null) return paper;
-  // One key set per question; an empty set means "no key stored".
-  List<List<int>> keys;
+  // One key entry per question: a list of option keys, or the text of a
+  // decimal numeric key; an empty list means "no key stored".
+  List<Object> keys;
   try {
     final decoded = jsonDecode(stored);
     final Object? raw = decoded is Map ? decoded['keys'] : decoded;
@@ -65,6 +70,8 @@ PaperImport applyPaperKeys(PaperImport paper, String? stored) {
       for (final entry in raw as List)
         if (entry is int)
           <int>[entry]
+        else if (entry is String && double.tryParse(entry) != null)
+          entry
         else if (entry is List)
           [
             for (final key in entry)
@@ -79,16 +86,20 @@ PaperImport applyPaperKeys(PaperImport paper, String? stored) {
   if (keys.length != paper.questions.length) return paper;
   return paper.withQuestions([
     for (var index = 0; index < keys.length; index++)
+      if (keys[index] case final String text)
+        paper.questions[index].withCorrectKeyText(text)
       // An empty entry is a question that was keyless when stored; older
       // stores wrote -1 for that, and a question that is still keyless
       // keeps it (a negative numerical answer is only real once a key was
       // actually entered - r93 panel).
-      if (keys[index].isEmpty ||
-          (keys[index].length == 1 &&
-              keys[index].single == -1 &&
+      else if ((keys[index] as List<int>).isEmpty ||
+          ((keys[index] as List<int>).length == 1 &&
+              (keys[index] as List<int>).single == -1 &&
               !paper.questions[index].hasCorrectKey))
         paper.questions[index]
       else
-        paper.questions[index].withCorrectKeys(keys[index].toSet()),
+        paper.questions[index].withCorrectKeys(
+          (keys[index] as List<int>).toSet(),
+        ),
   ]);
 }

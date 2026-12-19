@@ -219,9 +219,12 @@ class AttemptDraft with DraftClock {
           if (entry.value.isAnswered || entry.value.isMarkedForReview)
             <String, Object?>{
               'q': entry.key,
-              'o': entry.value.extraOptions.isEmpty
-                  ? entry.value.option
-                  : (entry.value.selectedOptions.toList()..sort()),
+              // A decimal entry is stored as its text; the int paths keep
+              // the legacy shape.
+              'o': entry.value.numericText ??
+                  (entry.value.extraOptions.isEmpty
+                      ? entry.value.option
+                      : (entry.value.selectedOptions.toList()..sort())),
               'm': entry.value.isMarkedForReview,
             },
       ];
@@ -239,6 +242,11 @@ class AttemptDraft with DraftClock {
       final index = map['q'];
       if (index is! int || index < 0 || index >= questionCount) continue;
       final rawOption = map['o'];
+      if (rawOption is String) {
+        // A decimal numeric entry, canonical text.
+        restored[index] = Answer.numericText(rawOption);
+        continue;
+      }
       final options = <int>[];
       if (rawOption is int) {
         options.add(rawOption);

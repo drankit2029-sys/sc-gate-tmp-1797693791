@@ -32,7 +32,8 @@ final class Answer {
   // importer (0..3), while numeric answers legitimately share this field and
   // may be negative (e.g. -5) - the assert crashed on those in debug (r93
   // panel).
-  const Answer._(this.kind, this.option) : extraOptions = const <int>[];
+  const Answer._(this.kind, this.option, {this.numericText})
+    : extraOptions = const <int>[];
 
   /// A bubbled option. 0-3 for NEET MCQs; numeric questions reuse the same
   /// field for their entered integer value.
@@ -44,15 +45,23 @@ final class Answer {
   /// numericals too).
   const Answer.numeric(int value) : this._(AnswerKind.mcq, value);
 
+  /// A decimal numeric entry, canonical text ('0.25').
+  ///
+  /// JEE Advanced numericals may carry two decimal places (official 2026
+  /// Paper 1 instructions), which the int field cannot hold. The int paths
+  /// are unchanged: this lives beside [option].
+  const Answer.numericText(String text) : this._(AnswerKind.mcq, null, numericText: text);
+
   /// No bubble at all.
   const Answer.unanswered() : this._(AnswerKind.unanswered, null);
 
-  /// Flagged for review, optionally with a bubbled option.
-  const Answer.markedForReview({int? option})
-    : this._(AnswerKind.markedForReview, option);
+  /// Flagged for review, optionally with a bubbled option or decimal text.
+  const Answer.markedForReview({int? option, String? numericText})
+    : this._(AnswerKind.markedForReview, option, numericText: numericText);
 
   Answer._multi(this.kind, List<int> options)
     : option = options.isEmpty ? null : options.first,
+      numericText = null,
       extraOptions = List<int>.unmodifiable(options.skip(1));
 
   /// A multi-correct selection (JEE Advanced). Order does not matter:
@@ -80,10 +89,14 @@ final class Answer {
   /// single answer).
   final List<int> extraOptions;
 
+  /// Decimal numeric entry text, when this is a decimal answer.
+  final String? numericText;
+
   bool get isMarkedForReview => kind == AnswerKind.markedForReview;
 
   /// True when at least one option was bubbled, even on a marked question.
-  bool get isAnswered => selectedOptions.isNotEmpty;
+  bool get isAnswered =>
+      selectedOptions.isNotEmpty || (numericText?.isNotEmpty ?? false);
 
   /// Every selected option; one element for the existing single-answer paths.
   Set<int> get selectedOptions =>
@@ -94,15 +107,20 @@ final class Answer {
       other is Answer &&
       other.kind == kind &&
       other.option == option &&
+      other.numericText == numericText &&
       _sameOptions(other.extraOptions, extraOptions);
 
   @override
-  int get hashCode => Object.hash(kind, option, Object.hashAll(extraOptions));
+  int get hashCode =>
+      Object.hash(kind, option, numericText, Object.hashAll(extraOptions));
 
   @override
   String toString() {
     final keys = selectedOptions.toList()..sort();
     if (kind == AnswerKind.unanswered) return 'Answer.unanswered()';
+    if (numericText != null) {
+      return 'Answer.numericText($numericText)';
+    }
     final joined = keys.join(',');
     if (kind == AnswerKind.markedForReview) {
       return 'Answer.markedForReview(option: ${keys.isEmpty ? null : joined})';
@@ -111,6 +129,17 @@ final class Answer {
         ? 'Answer.mcq(${keys.single})'
         : 'Answer.multi($keys)';
   }
+}
+
+/// Exact numeric value as hundredths, for two-decimal answer comparison.
+///
+/// The official JEE Advanced entry rule is at most two decimal places, so
+/// hundredths is exact for every legal answer. Anything that is not a finite
+/// number is null and never matches.
+int? numericHundredths(String text) {
+  final value = double.tryParse(text.trim());
+  if (value == null || !value.isFinite) return null;
+  return (value * 100).round();
 }
 
 bool _sameOptions(List<int> a, List<int> b) {
@@ -170,6 +199,8 @@ class QuestionResult {
     this.timeSpentMs = 0,
     this.partial = 0,
     this.optionTexts = const <String>[],
+    this.givenText,
+    this.expectedText,
     List<int>? givenKeys,
     List<int>? expectedKeys,
     // ignore: prefer_initializing_formals
@@ -185,6 +216,12 @@ class QuestionResult {
       expected: asInt(json['expected']),
       givenKeys: _asIntList(json['given_keys']),
       expectedKeys: _asIntList(json['expected_keys']),
+      givenText: json['given_text'] is String
+          ? json['given_text'] as String
+          : null,
+      expectedText: json['expected_text'] is String
+          ? json['expected_text'] as String
+          : null,
       dropped: json['dropped'] == true,
       marks: asInt(json['marks']),
       syllabusItemId: json['syllabus_item_id'] is String
@@ -213,6 +250,11 @@ class QuestionResult {
 
   /// The paper's correct key (the first one for a multi-key question).
   final int expected;
+
+  /// Decimal numeric entry, when the answer was a decimal: [given] and
+  /// [expected] are -1/0 placeholders then.
+  final String? givenText;
+  final String? expectedText;
 
   /// The full selected set when it has more than one option; null for the
   /// legacy single value (see [givenKeys]).
@@ -273,6 +315,8 @@ class QuestionResult {
     if (givenKeys.length > 1) 'given_keys': givenKeys,
     'expected': expected,
     if (expectedKeys.length > 1) 'expected_keys': expectedKeys,
+    if (givenText != null) 'given_text': givenText,
+    if (expectedText != null) 'expected_text': expectedText,
     'dropped': dropped,
     'marks': marks,
     // Zero keeps the legacy payload byte-identical; a non-final award is
@@ -468,9 +512,11 @@ OmrResult grade(
     // The first option keeps the legacy single-value readers working; the
     // full set is what grading compares.
     final given = answer?.option;
+    final givenText = answer?.numericText;
     final selected = answer?.selectedOptions ?? const <int>{};
     final givenKeys = selected.toList()..sort();
     final expectedKeys = question.answerKeySet.toList()..sort();
+    final expectedText = question.correctKeyText;
     // `dropped_or_multi_correct` is the import format's single flag for
     // "dropped OR multi-correct". When the paper actually carries several
     // keys, the multi-key reading wins: grading it as dropped awarded full
@@ -478,6 +524,9 @@ OmrResult grade(
     final dropped =
         (question.droppedOrMultiCorrect && question.answerKeys.length <= 1) ||
         droppedIndexes.contains(index);
+    // The question's own scheme when it has one (JEE Advanced sections),
+    // else the paper's.
+    final scheme = question.marks ?? paper.marks;
     // A question whose every option is correct: NTA gives +4 only to those
     // who attempted (NEET), unlike a dropped question (+4 to all appeared).
     final allOptionsCorrect =
@@ -492,12 +541,32 @@ OmrResult grade(
     // panel): it gets its own bucket in the counts and the chapter rollup.
 
     if (dropped) {
-      marks = paper.marks.correct;
+      marks = scheme.correct;
       correct = true;
       droppedAwarded++;
       correctCount++;
+    } else if (givenText != null ||
+        (expectedText != null && (given != null || selected.isNotEmpty))) {
+      // A decimal numeric answer on either side: compare exact values.
+      // Legal entries have at most two decimals (official rule), so
+      // hundredths is exact; a non-number never matches.
+      final givenValue = givenText != null
+          ? numericHundredths(givenText)
+          : (given == null ? null : given * 100);
+      final expectedValue = expectedText != null
+          ? numericHundredths(expectedText)
+          : question.correctKey * 100;
+      if (givenValue != null && givenValue == expectedValue) {
+        marks = scheme.correct;
+        correct = true;
+        correctCount++;
+      } else {
+        marks = scheme.wrong;
+        correct = false;
+        wrongCount++;
+      }
     } else if (selected.isEmpty) {
-      marks = paper.marks.unattempted;
+      marks = scheme.unattempted;
       correct = null;
       unattemptedCount++;
     } else if (paper.examConfig != ExamConfigs.jeeAdvanced &&
@@ -507,11 +576,11 @@ OmrResult grade(
       // -1 for any wrong option. JEE Advanced keeps its partial scheme.
       final hasWrong = selected.any((k) => !question.answerKeySet.contains(k));
       if (hasWrong) {
-        marks = paper.marks.wrong;
+        marks = scheme.wrong;
         correct = false;
         wrongCount++;
       } else {
-        marks = paper.marks.correct;
+        marks = scheme.correct;
         correct = true;
         correctCount++;
       }
@@ -524,13 +593,13 @@ OmrResult grade(
       // maxScore is questions x marks.correct: only a standard paper keeps
       // an award from exceeding the maximum (the validator admits nothing
       // else - r96 panel).
-      assert(paper.marks.correct == Marks.standard.correct);
+      assert(scheme.correct == Marks.standard.correct);
       final awarded = gradeMultiKey(
         question.answerKeySet,
         selected,
         // The paper's own penalty: a non-standard scheme must not grade
         // with the 2026 default (r94 panel).
-        wrongOptionPenalty: paper.marks.wrong,
+        wrongOptionPenalty: scheme.wrong,
       );
       final fullyCorrect = awarded.outcome == MultiKeyOutcome.allCorrect;
       marks = awarded.marks;
@@ -544,11 +613,11 @@ OmrResult grade(
         wrongCount++;
       }
     } else if (_sameKeySet(selected, question.answerKeySet)) {
-      marks = paper.marks.correct;
+      marks = scheme.correct;
       correct = true;
       correctCount++;
     } else {
-      marks = paper.marks.wrong;
+      marks = scheme.wrong;
       correct = false;
       wrongCount++;
     }
@@ -562,6 +631,8 @@ OmrResult grade(
         expected: question.correctKey,
         givenKeys: givenKeys,
         expectedKeys: expectedKeys,
+        givenText: givenText,
+        expectedText: expectedText,
         dropped: dropped,
         marks: marks,
         partial: partial,
@@ -594,7 +665,10 @@ OmrResult grade(
 
   return OmrResult(
     rawScore: rawScore,
-    maxScore: paper.questions.length * paper.marks.correct,
+    maxScore: paper.questions.fold<int>(
+      0,
+      (sum, question) => sum + (question.marks ?? paper.marks).correct,
+    ),
     correct: correctCount,
     wrong: wrongCount,
     unattempted: unattemptedCount,
