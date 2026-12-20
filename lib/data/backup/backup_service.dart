@@ -743,7 +743,26 @@ class BackupService {
 
     final questionAttemptIds = <int>{};
     for (final row in questionAttemptRows) {
-      final attempt = QuestionAttemptRow.fromJson(row);
+      // Backups written before DB v6 predate the score columns and the
+      // format version was never bumped for them, so fromJson threw a bare
+      // TypeError instead of restoring or being rejected cleanly (r98
+      // panel). The v5->v6 migration's rule is the default here too.
+      final correct = row['correct'];
+      final filled = <String, Object?>{
+        'score': correct == true || correct == 1 ? 1 : 0,
+        'partial_credit': false,
+        ...row,
+      };
+      final QuestionAttemptRow attempt;
+      try {
+        attempt = QuestionAttemptRow.fromJson(filled);
+      } on TypeError catch (error) {
+        // A crafted or newer backup with a wrong field type must be a named
+        // format error, not an anonymous crash mid-restore.
+        throw FormatException(
+          'backup practice attempt row ${row['id']} is unreadable: $error',
+        );
+      }
       if (!questionAttemptIds.add(attempt.id)) {
         throw FormatException(
           'backup has a duplicate practice attempt id ${attempt.id}',

@@ -117,6 +117,91 @@ Future<Object?> _captureError(Future<void> Function() action) async {
 }
 
 void main() {
+  test('a pre-v6 practice attempt restores with derived scores', () async {
+    final dir = await Directory.systemTemp.createTemp('sc-backup-legacy');
+    addTearDown(() => dir.delete(recursive: true));
+    final filesDir = Directory('${dir.path}/files')..createSync();
+    final freshDb = AppDatabase(NativeDatabase.memory());
+    addTearDown(freshDb.close);
+
+    // A row as exported before DB v6: the score columns did not exist and
+    // the backup format version was never bumped for them.
+    final row = QuestionAttemptRow(
+      id: 1,
+      questionId: 'q1',
+      subject: 'PHYSICS',
+      chapterId: 'phy-01',
+      type: 'MCQ_SINGLE',
+      difficulty: 2,
+      correct: true,
+      score: 1,
+      partialCredit: false,
+      timeSpentMs: 10,
+      mode: 'practice',
+      createdAt: DateTime.utc(2026, 1, 2),
+    );
+    final legacy = Map<String, Object?>.from(row.toJson())
+      ..remove('score')
+      ..remove('partial_credit');
+    final zip = await _writePayloadZip(
+      dir,
+      'legacy.zip',
+      _payload(
+        extraTables: {
+          'question_attempts': <Object?>[legacy],
+        },
+      ),
+    );
+
+    await BackupService(freshDb).importAll(zipFile: zip, filesDir: filesDir);
+
+    final restored = (await freshDb.select(freshDb.questionAttempts).get())
+        .single;
+    // The migration's rule: a right answer scored 1, everything else 0.
+    expect(restored.score, 1);
+    expect(restored.partialCredit, isFalse);
+  });
+
+  test('an unreadable attempt row is a named format error', () async {
+    final dir = await Directory.systemTemp.createTemp('sc-backup-badrow');
+    addTearDown(() => dir.delete(recursive: true));
+    final filesDir = Directory('${dir.path}/files')..createSync();
+    final freshDb = AppDatabase(NativeDatabase.memory());
+    addTearDown(freshDb.close);
+
+    // score is present but not a number: fromJson cannot decode it.
+    final zip = await _writePayloadZip(
+      dir,
+      'bad.zip',
+      _payload(
+        extraTables: {
+          'question_attempts': <Object?>[
+            {
+              'id': 7,
+              'question_id': 'q1',
+              'subject': 'PHYSICS',
+              'chapter_id': 'phy-01',
+              'type': 'MCQ_SINGLE',
+              'difficulty': 2,
+              'correct': true,
+              'score': 'not a number',
+              'partial_credit': false,
+              'time_spent_ms': 10,
+              'mode': 'practice',
+              'created_at': 1000,
+            },
+          ],
+        },
+      ),
+    );
+
+    final error = await _captureError(
+      () => BackupService(freshDb).importAll(zipFile: zip, filesDir: filesDir),
+    );
+    expect(error, isA<FormatException>());
+    expect(error.toString(), contains('7'));
+  });
+
   test('the decoded content budget is enforced before rows materialize', () {
     final payload = {
       'rows': [for (var i = 0; i < 10; i++) 'x' * 10],
