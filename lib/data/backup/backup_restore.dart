@@ -32,7 +32,10 @@ extension BackupRestore on BackupService {
         '(limit ${BackupService.maxDataJsonBytes})',
       );
     }
-    final raw = BackupService._readCapped(dataEntry, BackupService.maxDataJsonBytes);
+    final raw = BackupService._readCapped(
+      dataEntry,
+      BackupService.maxDataJsonBytes,
+    );
     if (raw.isEmpty) {
       throw const FormatException('backup data.json is empty');
     }
@@ -47,7 +50,8 @@ extension BackupRestore on BackupService {
     final budgetError = BackupService.decodedBudgetError(decoded);
     if (budgetError != null) throw FormatException(budgetError);
     final version = decoded['schemaVersion'];
-    if (version is! int || !BackupService.supportedImportVersions.contains(version)) {
+    if (version is! int ||
+        !BackupService.supportedImportVersions.contains(version)) {
       throw FormatException(
         'unsupported backup schemaVersion: $version '
         '(supported: ${BackupService.supportedImportVersions.join(', ')})',

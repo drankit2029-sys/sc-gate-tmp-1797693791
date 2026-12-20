@@ -1,0 +1,295 @@
+/// Applying a validated backup, split out of the service.
+///
+/// A part extension of the same library: the insert order, failure cleanup
+/// and image rebinding keep the service's private helpers while the export
+/// and archive-reading halves live in their own parts (r98 panel: god class).
+part of 'backup_service.dart';
+
+extension BackupApply on BackupService {
+  Future<BackupImportCounts> _importArchive({
+    required Archive archive,
+    required Directory filesDir,
+  }) async {
+    final payload = await _readArchivePayload(archive, filesDir);
+    final version = payload.version;
+    final tables = payload.tables;
+    final files = payload.files;
+    final entryByName = payload.entryByName;
+    final restoredPaths = payload.restoredPaths;
+    final rows = _validateRows(tables, version);
+    final cardRows = rows.cards;
+    final reviewRows = rows.reviews;
+    final progressRows = rows.progress;
+    final attemptRows = rows.attempts;
+    final questionAttemptRows = rows.questionAttempts;
+    final testSessionRows = rows.testSessions;
+    final topicStatRows = rows.topicStats;
+    final settingRows = rows.settings;
+    final entitlementRows = rows.entitlement;
+    final hadFilesDir = await filesDir.exists();
+    // Snapshot what was on disk before this import: after a successful
+    // replace those files are swept if nothing references them (the UI
+    // promises the replaced data is not kept). Files written by this import
+    // are never candidates - they are referenced by definition.
+    final preExistingFiles = hadFilesDir
+        ? <String>{
+            await for (final entry in filesDir.list())
+              if (entry is File) entry.path,
+          }
+        : <String>{};
+    final writtenPaths = <String>[];
+    var restoredFiles = 0;
+    var restoredBytes = 0;
+    try {
+      if (restoredPaths.isNotEmpty) {
+        await filesDir.create(recursive: true);
+      }
+      // Write and flush the image payloads first: if this fails, the
+      // database was never touched. The transaction below only commits
+      // after every referenced file exists.
+      for (final entry in restoredPaths.entries) {
+        final fileEntry = entryByName[entry.key];
+        if (fileEntry == null) continue;
+        final bytes = BackupService._readCapped(fileEntry, BackupService.maxEntryBytes);
+        restoredBytes += bytes.length;
+        if (restoredBytes > BackupService.maxBackupBytes) {
+          throw FormatException(
+            'backup images are too large: more than ${BackupService.maxBackupBytes} bytes',
+          );
+        }
+        writtenPaths.add(entry.value);
+        await File(entry.value).writeAsBytes(bytes, flush: true);
+        // readBytes() caches the decompressed entry on the ArchiveFile:
+        // drop it so only one image is in memory at a time.
+        fileEntry.clear();
+        restoredFiles++;
+      }
+
+      // Zero freed pages as the replaced profile is deleted: the import
+      // dialog promises the old data is not kept, and without this its
+      // bytes stay readable in free pages (r91 panel). The VACUUM below
+      // rewrites the file anyway; the pragma covers a vacuum that cannot
+      // run.
+      await _db.customStatement('PRAGMA secure_delete = ON');
+      // Outside the transaction so the success record can report it.
+      var droppedImages = 0;
+      final counts = await _db.transaction(() async {
+        final localEntitlement = await (_db.select(
+          _db.entitlement,
+        )..where((t) => t.id.equals(1))).getSingleOrNull();
+
+        // Permission memory describes THIS install, not the student's data:
+        // the zip may not restore it (see _isDeviceLocalSetting), but the
+        // import must not erase it either (round 87).
+        final deviceLocalSettings = <SettingRow>[
+          for (final row in await _db.select(_db.settings).get())
+            if (_isDeviceLocalSetting(row.key)) row,
+        ];
+
+        // Children before parents: foreign keys may be enforced.
+        await _db.delete(_db.reviews).go();
+        await _db.delete(_db.cards).go();
+        await _db.delete(_db.progress).go();
+        await _db.delete(_db.attempts).go();
+        await _db.delete(_db.questionAttempts).go();
+        await _db.delete(_db.testSessions).go();
+        await _db.delete(_db.topicStats).go();
+        await _db.delete(_db.settings).go();
+        await _db.delete(_db.entitlement).go();
+
+        final restoredAttemptIds = <int>{
+          for (final row in attemptRows) AttemptRow.fromJson(row).id,
+        };
+        for (final row in cardRows) {
+          final card = _schedulableCard(CardRow.fromJson(row));
+          final imagePath = card.imagePath;
+          var toInsert = _withoutDanglingAttempt(card, restoredAttemptIds);
+          if (imagePath != null) {
+            // A path is kept only when its payload was actually restored. The
+            // exporting device's absolute path (including one listed in
+            // missingImages) is never carried over, so no card keeps a dangling
+            // image path.
+            final name = files[imagePath];
+            final entryName = name == null ? null : 'files/$name';
+            final restoredPath = entryName == null
+                ? null
+                : restoredPaths[entryName];
+            if (restoredPath == null) droppedImages++;
+            toInsert = toInsert.copyWith(imagePath: Value(restoredPath));
+          }
+          await _db.into(_db.cards).insert(toInsert);
+        }
+
+        for (final row in reviewRows) {
+          await _db.into(_db.reviews).insert(ReviewRow.fromJson(row));
+        }
+
+        for (final row in progressRows) {
+          await _db.into(_db.progress).insert(ProgressRow.fromJson(row));
+        }
+
+        for (final row in attemptRows) {
+          await _db.into(_db.attempts).insert(AttemptRow.fromJson(row));
+        }
+
+        for (final row in questionAttemptRows) {
+          await _db
+              .into(_db.questionAttempts)
+              .insert(QuestionAttemptRow.fromJson(row));
+        }
+
+        for (final row in testSessionRows) {
+          await _db.into(_db.testSessions).insert(TestSessionRow.fromJson(row));
+        }
+
+        for (final row in topicStatRows) {
+          await _db.into(_db.topicStats).insert(TopicStatRow.fromJson(row));
+        }
+
+        var restoredSettings = 0;
+        for (final row in settingRows) {
+          final setting = _sanitizedSetting(row);
+          if (setting == null) continue;
+          await _db.into(_db.settings).insert(setting);
+          restoredSettings++;
+        }
+        // The replace dropped this device's own permission memory; put it
+        // back exactly as it was.
+        for (final row in deviceLocalSettings) {
+          await _db.into(_db.settings).insertOnConflictUpdate(row);
+        }
+
+        final importedEntitlement = entitlementRows.isEmpty
+            ? null
+            : EntitlementRow.fromJson(entitlementRows.single);
+
+        EntitlementRow? storedEntitlement;
+        if (importedEntitlement == null) {
+          // No entitlement row in the backup: keep the local grandfather
+          // anchor and a purchase this device already owns - neither can come
+          // from the zip, so neither is discarded (round 34 panel).
+          if (localEntitlement != null) {
+            storedEntitlement = EntitlementRow(
+              id: 1,
+              premiumEnabled: false,
+              oneTimeUnlockOwned: localEntitlement.oneTimeUnlockOwned,
+              firstInstallAt: localEntitlement.firstInstallAt,
+              cohortFlag: localEntitlement.cohortFlag,
+              updatedAt: localEntitlement.updatedAt,
+            );
+          }
+        } else {
+          // The install anchor and grandfather cohort are LOCAL facts: a
+          // shareable backup could otherwise backdate a post-v1 install into
+          // the v1 cohort (round 21 panel). Never adopt them from the zip:
+          // keep the local row when present, else use what a fresh local
+          // install would have (the import runs after app init in practice;
+          // v1.0 is the schema default for a new install's cohort).
+          final baselineInstall =
+              localEntitlement?.firstInstallAt ?? DateTime.now().toUtc();
+          final baselineCohort = localEntitlement?.cohortFlag ?? 'v1.0';
+          storedEntitlement = EntitlementRow(
+            id: 1,
+            premiumEnabled: false,
+            // The zip's ownership is never adopted, but this device's own
+            // purchase is not the zip's to erase.
+            oneTimeUnlockOwned: localEntitlement?.oneTimeUnlockOwned ?? false,
+            firstInstallAt: baselineInstall,
+            cohortFlag: baselineCohort,
+            updatedAt: importedEntitlement.updatedAt,
+          );
+        }
+        if (storedEntitlement != null) {
+          // premiumEnabled is a legacy column: enablement is build-owned
+          // (kPremiumEnabled), so writing false here cannot disable the
+          // store surface any more (round 27 panel).
+          await _db.into(_db.entitlement).insert(storedEntitlement);
+        }
+
+        return (
+          cards: cardRows.length,
+          reviews: reviewRows.length,
+          progress: progressRows.length,
+          attempts: attemptRows.length,
+          questionAttempts: questionAttemptRows.length,
+          testSessions: testSessionRows.length,
+          topicStats: topicStatRows.length,
+          settings: restoredSettings,
+          entitlement: storedEntitlement == null ? 0 : 1,
+        );
+      });
+
+      // Import-replace is a replace: images that existed before it and are
+      // referenced by no card afterwards would otherwise linger forever
+      // (round 24 panel). Best effort - a leftover file is not worth failing
+      // an otherwise good import, and this runs AFTER the transaction
+      // committed: a failure here must never reach the catch below, which
+      // deletes the newly written images the committed rows reference
+      // (round 31 panel: a sweep error reported failure and left the DB
+      // replaced with dangling image paths).
+      if (preExistingFiles.isNotEmpty) {
+        try {
+          final referenced = <String>{
+            for (final row in await (_db.select(
+              _db.cards,
+            )..where((t) => t.imagePath.isNotNull())).get())
+              row.imagePath!,
+          };
+          for (final path in preExistingFiles.difference(referenced)) {
+            try {
+              await File(path).delete();
+            } catch (_) {
+              // Best effort.
+            }
+          }
+        } catch (_) {
+          // Best effort: the import itself succeeded.
+        }
+      }
+
+      // Compact the file so the replaced profile's pages are actually
+      // released, not just marked free (the erase path does the same).
+      // The import already committed, so a failure is a warning, not an
+      // error - but a silent one would hide old rows in free pages (r97).
+      String? warning;
+      try {
+        await _db.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
+        await _db.customStatement('VACUUM');
+      } catch (_) {
+        warning = 'the database file could not be compacted';
+      }
+
+      return (
+        cards: counts.cards,
+        reviews: counts.reviews,
+        progress: counts.progress,
+        attempts: counts.attempts,
+        questionAttempts: counts.questionAttempts,
+        testSessions: counts.testSessions,
+        topicStats: counts.topicStats,
+        settings: counts.settings,
+        entitlement: counts.entitlement,
+        files: restoredFiles,
+        droppedImages: droppedImages,
+        warning: warning,
+      );
+    } catch (_) {
+      for (final path in writtenPaths) {
+        try {
+          await File(path).delete();
+        } catch (_) {
+          // Best effort: the import failure is the error worth surfacing.
+        }
+      }
+      if (!hadFilesDir && await filesDir.exists()) {
+        try {
+          final empty = await filesDir.list().isEmpty;
+          if (empty) await filesDir.delete();
+        } catch (_) {
+          // Best effort cleanup; keep the original import error.
+        }
+      }
+      rethrow;
+    }
+  }
+}
