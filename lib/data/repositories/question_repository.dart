@@ -496,29 +496,27 @@ class QuestionRepository {
     ];
   }
 
-  /// How many published questions each subject holds, for one exam filter.
+  /// Published question counts per (subject, type), for one exam filter.
   ///
-  /// One GROUP BY instead of a COUNT per subject chip: the pre-start mock
-  /// sheet and the subject filters both need every subject's size, and a
-  /// per-subject call was a full index walk each.
-  Future<Map<String, int>> countQuestionsBySubject({
+  /// One GROUP BY for every consumer: the pre-start mock sheet needs a
+  /// tally per section, and a call per section was 4-12 full index walks of
+  /// the same rows (r99 panel). A section sums the types it accepts.
+  Future<Map<(String, String), int>> countQuestionsBySubjectAndType({
     Set<String>? exams,
-    Set<String>? types,
   }) async {
     final t = _db.questions;
     final count = t.id.count();
     final q = _db.selectOnly(t)
-      ..addColumns([t.subject, count])
+      ..addColumns([t.subject, t.type, count])
       ..where(t.status.equals('published'))
-      ..groupBy([t.subject]);
+      ..groupBy([t.subject, t.type]);
     final examFilter = _examFilter(t, exams);
     if (examFilter != null) q.where(examFilter);
-    if (types != null && types.isNotEmpty) q.where(t.type.isIn(types));
     final rows = await q.get();
-    return <String, int>{
+    return <(String, String), int>{
       for (final row in rows)
         if (row.read(t.subject) case final String subject)
-          subject: row.read(count) ?? 0,
+          (subject, row.read(t.type)!): row.read(count) ?? 0,
     };
   }
 

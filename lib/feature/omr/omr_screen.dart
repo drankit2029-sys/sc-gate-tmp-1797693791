@@ -622,17 +622,29 @@ class _OmrScreenState extends State<OmrScreen> {
       // The pre-start sheet needs the bank's per-section supply; a failure
       // here reads as an empty bank and the sheet says so instead of
       // pretending the paper is ready (full-mock brief §3).
+      // One grouped query for every section: a call per section re-walked
+      // the same rows (r99 panel).
       final coverage = <int>[];
+      var counts = const <(String, String), int>{};
+      try {
+        counts = await questions.countQuestionsBySubjectAndType(
+          exams: <String>{mockExamTag(pattern)},
+        );
+      } catch (_) {
+        // The sheet reads an empty bank and says so.
+      }
       for (final spec in pattern.sections) {
-        try {
-          final counts = await questions.countQuestionsBySubject(
-            exams: <String>{mockExamTag(pattern)},
-            types: spec.types?.map((type) => type.code).toSet(),
-          );
-          coverage.add(counts[spec.subject] ?? 0);
-        } catch (_) {
-          coverage.add(0);
+        var available = 0;
+        for (final entry in counts.entries) {
+          if (entry.key.$1 != spec.subject) continue;
+          final types = spec.types;
+          if (types != null &&
+              !types.any((type) => type.code == entry.key.$2)) {
+            continue;
+          }
+          available += entry.value;
         }
+        coverage.add(available);
       }
       if (!mounted) return;
       final seed = await showModalBottomSheet<int>(

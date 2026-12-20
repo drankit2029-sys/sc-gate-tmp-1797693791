@@ -220,23 +220,21 @@ void main() {
         ),
       );
 
-      expect(await repo.countQuestionsBySubject(), <String, int>{
-        'PHYSICS': 2,
-        'MATHEMATICS': 1,
-      });
+      final all = await repo.countQuestionsBySubjectAndType();
+      expect(all[('PHYSICS', 'MCQ_SINGLE')], 2);
+      expect(all[('MATHEMATICS', 'MCQ_SINGLE')], 1);
       // Membership is the mask: the NEET-only row is not in a Main count.
-      expect(
-        await repo.countQuestionsBySubject(exams: {'JEE_MAIN'}),
-        <String, int>{'PHYSICS': 1, 'MATHEMATICS': 1},
+      final main = await repo.countQuestionsBySubjectAndType(
+        exams: {'JEE_MAIN'},
       );
-      expect(await repo.countQuestionsBySubject(exams: {'NEET'}), <String, int>{
-        'PHYSICS': 1,
-      });
-      // Types narrow it too, and an empty match is an empty map, not an error.
-      expect(
-        await repo.countQuestionsBySubject(exams: {'NEET'}, types: {'NUMERIC'}),
-        isEmpty,
+      expect(main[('PHYSICS', 'MCQ_SINGLE')], 1);
+      expect(main[('MATHEMATICS', 'MCQ_SINGLE')], 1);
+      final neet = await repo.countQuestionsBySubjectAndType(
+        exams: {'NEET'},
       );
+      expect(neet[('PHYSICS', 'MCQ_SINGLE')], 1);
+      // A subject with no rows of a type is simply absent, never an error.
+      expect(neet[('MATHEMATICS', 'MCQ_SINGLE')], isNull);
     },
   );
 }
