@@ -25,7 +25,17 @@ Future<String?> eraseAllUserData(
 }) async {
   // Zero freed pages as they are released: without it the deleted rows stay
   // readable in the file's free pages long after erase (round 34 panel).
+  // Read it first: the pragma is connection-wide, and leaving it on made
+  // every later delete in the process pay page zeroing (r99 panel).
+  final priorSecureDelete = await db
+      .customSelect('PRAGMA secure_delete')
+      .getSingleOrNull();
+  final secureDeleteWasOn =
+      priorSecureDelete != null &&
+      priorSecureDelete.data.isNotEmpty &&
+      priorSecureDelete.data.values.first == 1;
   await db.customStatement('PRAGMA secure_delete = ON');
+  try {
   await db.transaction(() async {
     // Children before parents so foreign keys stay satisfied.
     await db.delete(db.reviews).go();
@@ -78,6 +88,17 @@ Future<String?> eraseAllUserData(
     warnings.add('the database file could not be compacted');
   }
   return warnings.isEmpty ? null : warnings.join('; ');
+  } finally {
+    // Put the connection-wide pragma back: erase is done, and the rest of
+    // the process should not keep zeroing every freed page (r99 panel).
+    if (!secureDeleteWasOn) {
+      try {
+        await db.customStatement('PRAGMA secure_delete = OFF');
+      } catch (_) {
+        // The wipe itself already finished; a stuck pragma is not its failure.
+      }
+    }
+  }
 }
 
 /// The leftover warning for a checkpoint result, or null when the WAL was

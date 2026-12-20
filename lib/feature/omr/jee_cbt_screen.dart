@@ -357,7 +357,9 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   /// The empty entry for question [index], in that question's mode.
   NumericEntry _emptyEntryFor(int index) {
     final digits = _fractionDigitsFor(index);
-    return digits > 0 ? NumericEntry.decimal(fractionDigits: digits) : NumericEntry.empty;
+    return digits > 0
+        ? NumericEntry.decimal(fractionDigits: digits)
+        : NumericEntry.empty;
   }
 
   NumericEntry get _entry => _numeric[_index] ?? _emptyEntryFor(_index);

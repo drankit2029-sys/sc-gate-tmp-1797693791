@@ -40,6 +40,16 @@ extension BackupApply on BackupService {
     final writtenPaths = <String>[];
     var restoredFiles = 0;
     var restoredBytes = 0;
+    // The secure_delete pragma below is connection-wide and is put back at
+    // both exits, or every later delete in the process pays page zeroing
+    // (r99 panel). Read it before the try so the catch can restore it.
+    final priorSecureDelete = await _db
+        .customSelect('PRAGMA secure_delete')
+        .getSingleOrNull();
+    final secureDeleteWasOn =
+        priorSecureDelete != null &&
+        priorSecureDelete.data.isNotEmpty &&
+        priorSecureDelete.data.values.first == 1;
     try {
       if (restoredPaths.isNotEmpty) {
         await filesDir.create(recursive: true);
@@ -276,6 +286,13 @@ extension BackupApply on BackupService {
         warning = 'the database file could not be compacted';
       }
 
+      if (!secureDeleteWasOn) {
+        try {
+          await _db.customStatement('PRAGMA secure_delete = OFF');
+        } catch (_) {
+          // The import itself succeeded; a stuck pragma is not its failure.
+        }
+      }
       return (
         cards: counts.cards,
         reviews: counts.reviews,
@@ -291,6 +308,13 @@ extension BackupApply on BackupService {
         warning: warning,
       );
     } catch (_) {
+      if (!secureDeleteWasOn) {
+        try {
+          await _db.customStatement('PRAGMA secure_delete = OFF');
+        } catch (_) {
+          // Keep the original import error.
+        }
+      }
       for (final path in writtenPaths) {
         try {
           await File(path).delete();
