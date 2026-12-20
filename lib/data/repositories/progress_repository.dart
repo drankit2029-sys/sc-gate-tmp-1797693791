@@ -23,6 +23,10 @@ class ProgressRepository {
     // each branch walk its time index instead of the whole table every
     // time the dashboard re-runs on an answer (r93 panel: 446 ms at
     // 100k reviews + 200k attempts).
+    // Each branch aggregates by day before the union: the old shape
+    // materialised every row into the temp table first (1.8 s at 1M
+    // reviews - r98 panel), while a grouped arm stays an index-only scan
+    // and emits at most one row per day.
     final now = DateTime.now();
     final cutoffSeconds =
         now.subtract(const Duration(days: 366 * 5)).millisecondsSinceEpoch ~/
@@ -35,21 +39,24 @@ class ProgressRepository {
         '${offsetSeconds < 0 ? '-' : '+'}${offsetSeconds.abs()} seconds';
     final query = _db.customSelect(
       '''
-SELECT day, COUNT(*) AS n FROM (
-  SELECT date(at, 'unixepoch', ?) AS day FROM (
-    SELECT reviewed_at AS at FROM reviews WHERE reviewed_at >= ?
-    UNION ALL
-    SELECT created_at AS at FROM question_attempts WHERE created_at >= ?
-    UNION ALL
-    SELECT finished_at AS at FROM attempts
-      WHERE finished_at IS NOT NULL AND finished_at >= ?
-  )
+SELECT day, SUM(n) AS n FROM (
+  SELECT date(reviewed_at, 'unixepoch', ?) AS day, COUNT(*) AS n
+    FROM reviews WHERE reviewed_at >= ? GROUP BY day
+  UNION ALL
+  SELECT date(created_at, 'unixepoch', ?) AS day, COUNT(*) AS n
+    FROM question_attempts WHERE created_at >= ? GROUP BY day
+  UNION ALL
+  SELECT date(finished_at, 'unixepoch', ?) AS day, COUNT(*) AS n
+    FROM attempts WHERE finished_at IS NOT NULL AND finished_at >= ?
+    GROUP BY day
 ) GROUP BY day ORDER BY day
 ''',
       variables: [
         Variable.withString(offsetModifier),
         Variable.withInt(cutoffSeconds),
+        Variable.withString(offsetModifier),
         Variable.withInt(cutoffSeconds),
+        Variable.withString(offsetModifier),
         Variable.withInt(cutoffSeconds),
       ],
       readsFrom: {_db.reviews, _db.questionAttempts, _db.attempts},

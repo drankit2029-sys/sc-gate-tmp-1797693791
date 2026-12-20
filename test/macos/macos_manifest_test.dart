@@ -11,24 +11,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xml/xml.dart';
 
-/// Top-level entries of a plist's root `<dict>`, keyed by their `<key>`.
-Map<String, XmlElement> _plistEntries(XmlDocument document) {
-  final dict = document.rootElement.findElements('dict').first;
-  final entries = <String, XmlElement>{};
-  String? key;
-  for (final child in dict.childElements) {
-    if (key == null) {
-      if (child.name.local == 'key') key = child.innerText;
-      continue;
-    }
-    entries[key] = child;
-    key = null;
-  }
-  return entries;
-}
+import '../support/privacy_manifest.dart';
 
 Map<String, XmlElement> _readPlist(String path) =>
-    _plistEntries(XmlDocument.parse(File(path).readAsStringSync()));
+    plistEntries(XmlDocument.parse(File(path).readAsStringSync()));
 
 void main() {
   test('the release entitlements keep the sandbox and file access', () {
@@ -82,6 +68,36 @@ void main() {
       );
     }
     expect(seen, greaterThanOrEqualTo(3), reason: 'Debug, Profile, Release');
+  });
+
+  test('the privacy manifest declares the same known API reasons', () {
+    final manifest = plistEntries(
+      XmlDocument.parse(
+        File('macos/Runner/PrivacyInfo.xcprivacy').readAsStringSync(),
+      ),
+    );
+    // The App Review contract, not just well-formed codes: a wrong but
+    // plausible reason stays green if only existence is checked (r98 panel).
+    // Shared with the iOS test through support/privacy_manifest.dart.
+    const verifiedReasons = <String, String>{
+      'NSPrivacyAccessedAPICategoryFileTimestamp': 'C617.1',
+      'NSPrivacyAccessedAPICategoryUserDefaults': 'CA92.1',
+    };
+    const unverifiedReasons = <String, String>{
+      'NSPrivacyAccessedAPICategoryDiskSpace': 'E174.1',
+      'NSPrivacyAccessedAPICategorySystemBootTime': '35F9.1',
+    };
+    const knownReasons = <String, String>{
+      ...verifiedReasons,
+      ...unverifiedReasons,
+    };
+    final declared = apiTypeReasons(manifest);
+    expect(declared.keys.toSet(), knownReasons.keys.toSet());
+    for (final entry in knownReasons.entries) {
+      expect(declared[entry.key], <String>[
+        entry.value,
+      ], reason: '${entry.key} must declare exactly its known reason');
+    }
   });
 
   test('the privacy manifest ships in the macOS bundle', () {

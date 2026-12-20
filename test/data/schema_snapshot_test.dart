@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/data/db/app_database.dart';
 
 /// Bump together with `schemaVersion` and a migration step.
-const int _version = 12;
+const int _version = 13;
 
 /// Table -> sorted SQL column names.
 const Map<String, List<String>> _shape = {

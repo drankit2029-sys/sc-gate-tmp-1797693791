@@ -244,7 +244,11 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
   /// a block or unlock restored after process death had a frozen countdown
   /// because only the start/unlock paths ever started it.
   void _syncTicker() {
-    if (_running || _unlockUntil != null) {
+    // Only a running session needs the one-second repaint: the unlock
+    // countdown is hidden while stopped (the native store keeps its expiry
+    // after a stop), so ticking on it rebuilt the screen every second for
+    // nothing (r98 panel).
+    if (_running) {
       _startTicker();
     } else {
       _stopTicker();
@@ -1034,6 +1038,10 @@ class _FocusTimerCardState extends State<_FocusTimerCard>
   bool get _running => _endsAt != null;
 
   Duration get _remaining {
+    // A completed session keeps 00:00: falling back to the full duration
+    // snapped the clock back to 25:00 next to "Session complete"
+    // (r98 panel).
+    if (_finished) return Duration.zero;
     final ends = _endsAt;
     if (ends == null) return Duration(minutes: _minutes);
     final left = ends.difference(_now);

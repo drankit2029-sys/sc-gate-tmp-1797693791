@@ -10,25 +10,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:xml/xml.dart';
 
-/// Top-level entries of a plist's root `<dict>`, keyed by their `<key>`.
-Map<String, XmlElement> _plistEntries(XmlDocument document) {
-  final dict = document.rootElement.findElements('dict').first;
-  final entries = <String, XmlElement>{};
-  String? key;
-  for (final child in dict.childElements) {
-    if (key == null) {
-      if (child.name.local == 'key') key = child.innerText;
-      continue;
-    }
-    entries[key] = child;
-    key = null;
-  }
-  return entries;
-}
+import '../support/privacy_manifest.dart';
 
 void main() {
   test('the privacy manifest declares no tracking and known API reasons', () {
-    final manifest = _plistEntries(
+    final manifest = plistEntries(
       XmlDocument.parse(
         File('ios/Runner/PrivacyInfo.xcprivacy').readAsStringSync(),
       ),
@@ -97,7 +83,7 @@ void main() {
   });
 
   test('the Info.plist parses and declares the purpose strings we use', () {
-    final info = _plistEntries(
+    final info = plistEntries(
       XmlDocument.parse(File('ios/Runner/Info.plist').readAsStringSync()),
     );
 

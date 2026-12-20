@@ -310,7 +310,7 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(openDatabaseFile(file));
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   /// Indexes for the queries every screen runs (review queue, Vault,
   /// attempt history, mastery, bank filtering).
@@ -387,6 +387,18 @@ class AppDatabase extends _$AppDatabase {
       // The reconciliation looks up every pack holding a candidate id.
       'CREATE INDEX IF NOT EXISTS idx_pack_questions_question '
           'ON pack_questions (question_id)',
+      // v13: combined filters. Each single-chip index above leaves the
+      // other filter columns outside the index, so a subject+chapter
+      // DISTINCT or an exam-mask+type COUNT did a table lookup per row -
+      // measured 2.1-7.5 s at 1M rows, 3-72 ms with these (r98 panel).
+      'CREATE INDEX IF NOT EXISTS idx_questions_status_subject_chapter '
+          'ON questions (status, subject, chapter_id)',
+      'CREATE INDEX IF NOT EXISTS idx_questions_status_chapter_topic '
+          'ON questions (status, chapter_id, topic_id)',
+      'CREATE INDEX IF NOT EXISTS idx_questions_status_subject_exam '
+          'ON questions (status, subject, exam_mask, random_key, id)',
+      'CREATE INDEX IF NOT EXISTS idx_questions_status_exam_type '
+          'ON questions (status, exam_mask, type, subject)',
     ];
     for (final statement in statements) {
       await customStatement(statement);
@@ -527,6 +539,11 @@ class AppDatabase extends _$AppDatabase {
         // questions). An upgrade starts with it empty; the loader then does
         // one full reload so it can record every pack before trusting it.
         await m.createTable(packQuestions);
+        await _createIndexes();
+      }
+      if (from < 13) {
+        // v12 -> v13: covering indexes for combined filters (r98 panel).
+        // Idempotent like every earlier index step.
         await _createIndexes();
       }
     },

@@ -37,6 +37,11 @@ const Set<String> _expected = {
   'idx_attempts_started_at',
   // v12: the pack ledger's reverse lookup.
   'idx_pack_questions_question',
+  // v13: covering indexes for combined filters.
+  'idx_questions_status_subject_chapter',
+  'idx_questions_status_chapter_topic',
+  'idx_questions_status_subject_exam',
+  'idx_questions_status_exam_type',
 };
 
 /// The columns each hot index actually covers.

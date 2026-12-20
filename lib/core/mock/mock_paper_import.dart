@@ -20,15 +20,13 @@ bool isMockGradeable(Question question) {
     return question.options.isNotEmpty && answer.keys.isNotEmpty;
   }
   if (answer is NumericAnswer) {
-    final value = answer.value;
-    // The JEE keypad has a sign key, so a negative numerical key is
-    // enterable (r93 panel); it must still be a whole number. A meaningful
-    // tolerance is refused too: a PaperQuestion carries only the integer
-    // key, so the mock would mark 9.4 wrong for a key of 9 while Practice
-    // accepts it within the tolerance (r95 panel).
-    return value.isFinite &&
-        value == value.roundToDouble() &&
-        answer.tolerance == 0;
+    // The JEE keypad has a sign key and takes up to two decimals, and a
+    // PaperQuestion carries a decimal key as exact text (correctKeyText),
+    // so any finite value is gradeable - including 9.4, which the mock used
+    // to refuse while Practice accepted it (r98 panel). A tolerance is
+    // still refused: the key is compared exactly, so a tolerant question
+    // would be marked wrong outside the band Practice allows (r95 panel).
+    return answer.value.isFinite && answer.tolerance == 0;
   }
   return false;
 }
@@ -114,9 +112,14 @@ PaperQuestion _paperQuestion(Question question, {bool advanced = false}) {
     );
   }
   final numeric = answer as NumericAnswer;
+  final value = numeric.value;
+  final decimal = value != value.roundToDouble();
   return PaperQuestion(
     stemText: question.stem,
-    correctKey: numeric.value.round(),
+    // A fractional key travels as exact text (the engine compares
+    // hundredths of both sides); the int field is unused then.
+    correctKey: decimal ? -1 : value.round(),
+    correctKeyText: decimal ? value.toStringAsFixed(2) : null,
     marks: marks,
     syllabusItemId: question.chapterId,
     explanation: question.explanation,

@@ -92,6 +92,37 @@ void main() {
     expect(rows[2].marks, const Marks(correct: 4, wrong: 0, unattempted: 0));
   });
 
+  test('a decimal numeric key travels as exact text', () {
+    final question = Question(
+      id: 'q_dec',
+      exam: 'JEE_ADV',
+      examMask: 2,
+      subject: 'PHYSICS',
+      chapterId: 'phy-01-units-and-measurements',
+      type: QuestionType.numDecimal,
+      difficulty: 3,
+      stem: 'charge?',
+      options: const [],
+      answer: const NumericAnswer(0.25),
+    );
+    final paper = MockPaper(
+      pattern: jeeAdvancedPattern,
+      seed: 1,
+      sections: [
+        MockSection(
+          spec: jeeAdvancedPattern.sections.first,
+          questions: [question],
+        ),
+      ],
+    );
+    final row = mockPaperToImport(paper).questions.single;
+    // The engine compares hundredths of the entered and expected text, so
+    // 0.25 stays exact instead of being refused or rounded to 0.
+    expect(row.correctKeyText, '0.25');
+    expect(row.correctKey, -1);
+    expect(row.hasCorrectKey, isTrue);
+  });
+
   test('a bank diagram survives the import', () {
     final question = Question(
       id: 'q_img',
@@ -184,8 +215,8 @@ void main() {
     );
     expect(
       isMockGradeable(_q('q4', answer: const NumericAnswer(2.5))),
-      isFalse,
-      reason: 'the numeric keypad takes an integer',
+      isTrue,
+      reason: 'the keypad takes two decimals and the key travels as text',
     );
     expect(
       isMockGradeable(_q('q4b', answer: const NumericAnswer(-2))),

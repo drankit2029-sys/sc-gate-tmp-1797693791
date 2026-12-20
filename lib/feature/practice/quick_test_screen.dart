@@ -165,6 +165,16 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
   late DateTime _startedAt;
   int _index = 0;
   Duration _remaining = Duration.zero;
+
+  /// The clock the header listens to.
+  ///
+  /// The one-second tick used to setState the whole screen, rebuilding the
+  /// question card, options and inputs every second for the whole sitting;
+  /// the OMR and CBT shells already rebuild only their timer header
+  /// (r98 panel).
+  final ValueNotifier<Duration> _remainingNotifier = ValueNotifier<Duration>(
+    Duration.zero,
+  );
   bool _loading = true;
   String? _error;
 
@@ -195,6 +205,7 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
     _ticker?.cancel();
     _numeric.dispose();
     _text.dispose();
+    _remainingNotifier.dispose();
     super.dispose();
   }
 
@@ -268,6 +279,7 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
         _session = session;
         _index = 0;
         _remaining = widget.duration;
+        _remainingNotifier.value = _remaining;
         _loading = false;
         _questionStartedAt = widget.clock();
         _mcq.clear();
@@ -307,7 +319,8 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
           // backgrounded isolate would otherwise let the shown time drift
           // behind reality and auto-submit late.
           final next = widget.duration - widget.clock().difference(_startedAt);
-          setState(() => _remaining = next.isNegative ? Duration.zero : next);
+          _remaining = next.isNegative ? Duration.zero : next;
+          _remainingNotifier.value = _remaining;
           if (_remaining == Duration.zero) _submit(auto: true);
         });
       }
@@ -474,6 +487,7 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
           ? cap
           : (kept > cap ? cap : kept);
       _remaining = Duration(milliseconds: remainingMs);
+      _remainingNotifier.value = _remaining;
       _startedAt = widget.clock().toUtc().subtract(
         widget.duration - _remaining,
       );
@@ -486,7 +500,8 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
       _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
         if (!mounted || _results != null) return;
         final next = widget.duration - widget.clock().difference(_startedAt);
-        setState(() => _remaining = next.isNegative ? Duration.zero : next);
+        _remaining = next.isNegative ? Duration.zero : next;
+        _remainingNotifier.value = _remaining;
         if (_remaining == Duration.zero) _submit(auto: true);
       });
     }
@@ -845,7 +860,11 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
           if (_results == null && _session.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: _TimerLabel(remaining: _remaining, total: widget.duration),
+              child: ValueListenableBuilder<Duration>(
+                valueListenable: _remainingNotifier,
+                builder: (_, left, _) =>
+                    _TimerLabel(remaining: left, total: widget.duration),
+              ),
             ),
         ],
       ),
