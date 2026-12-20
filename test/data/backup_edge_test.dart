@@ -342,6 +342,31 @@ void main() {
     },
   );
 
+  test('a malformed row is rejected with its table and row named', () async {
+    final zip = await _writePayloadZip(
+      tempDir,
+      'bad-card.zip',
+      _payload(
+        cards: <Map<String, dynamic>>[
+          <String, dynamic>{'id': 'not-an-int'},
+        ],
+      ),
+    );
+    await expectLater(
+      BackupService(freshDb).importAll(
+        zipFile: zip,
+        filesDir: Directory('${tempDir.path}/bad-card-files'),
+      ),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          allOf(contains('"cards"'), contains('row 0')),
+        ),
+      ),
+    );
+  });
+
   test('unknown table keys in data.json are ignored', () async {
     final row = await _insertCard(db, front: 'known card', cause: 'A');
     final zip = await _writePayloadZip(

@@ -19,7 +19,6 @@ import '../revision/memory_decks.dart';
 import '../revision/revision_model_store.dart';
 import '../../core/revision/revision_planner.dart';
 import '../../core/syllabus/syllabus_seed.dart';
-import '../../data/db/app_database.dart';
 import '../../data/repositories/study_repository.dart';
 import '../common/feature_metrics.dart';
 import '../common/page_width.dart';
@@ -134,7 +133,7 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
   int _budgetMinutes = 30;
   bool _loading = true;
   Object? _error;
-  List<CardRow> _cards = const <CardRow>[];
+  List<PlannerCard> _cards = const <PlannerCard>[];
   SyllabusSeed? _seed;
   MemoryDeckLibrary? _decks;
 
@@ -244,7 +243,7 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
 
   Future<void> _load() async {
     try {
-      final cards = await widget.cards.allCards();
+      final cards = await widget.cards.plannerCards();
       final seed = await widget.seedLoader();
       // A broken deck asset must not blank the planner: the FSRS plan does
       // not depend on the memory decks (r92 panel).
@@ -287,7 +286,7 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
   /// Best-effort personalisation: mastery snapshots and the lapse model.
   /// Any failure leaves the FSRS-only ranking in place - the planner never
   /// breaks because the optional model layer failed.
-  Future<void> _loadMasteryAndModel(List<CardRow> cards) async {
+  Future<void> _loadMasteryAndModel(List<PlannerCard> cards) async {
     try {
       final loader = widget.masteryLoader;
       final mastery = loader == null
@@ -311,7 +310,7 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       final distinctCards = reviews.map((review) => review.cardId).toSet();
       final data = revisionTrainingData(
         reviews: reviews,
-        cardsById: {for (final card in cards) card.id: card},
+        knownCardIds: {for (final card in cards) card.id},
       );
       // The holdout is only meaningful chronologically: train on the older
       // examples, score on the newer ones, and use the model only when it
@@ -342,14 +341,14 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
   /// Cached for the screen's own card list: the planner calls it from both the
   /// candidate list and the chapter covariates, and each pass allocates a map
   /// per chapter.
-  Map<String, Map<String, int>> _causeCounts(List<CardRow> cards) {
+  Map<String, Map<String, int>> _causeCounts(List<PlannerCard> cards) {
     if (identical(cards, _cards)) {
       return _causeCountCache ??= _countCauses(cards);
     }
     return _countCauses(cards);
   }
 
-  Map<String, Map<String, int>> _countCauses(List<CardRow> cards) {
+  Map<String, Map<String, int>> _countCauses(List<PlannerCard> cards) {
     final counts = <String, Map<String, int>>{};
     for (final card in cards) {
       final chapter = card.syllabusItemId;
@@ -433,13 +432,19 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
     // A chapterless card stores a null syllabus id but is shown under the
     // empty "Other" chapter, so match null there (r95 panel).
     final chapterId = risk.chapterId.isEmpty ? null : risk.chapterId;
-    final ids = <int>[
+    // Most overdue first: the old id order drilled the oldest cards even
+    // when other ones had been waiting far longer (r99 panel).
+    final drillable = <PlannerCard>[
       for (final card in _cards)
         if (card.syllabusItemId == chapterId &&
             card.phase != CardPhase.newCard.name &&
             (card.dueAt == null || !card.dueAt!.isAfter(now)))
-          card.id,
-    ].take(_drillLimit).toList();
+          card,
+    ]..sort((a, b) {
+      final byDue = (a.dueAt ?? now).compareTo(b.dueAt ?? now);
+      return byDue != 0 ? byDue : a.id.compareTo(b.id);
+    });
+    final ids = drillable.take(_drillLimit).map((card) => card.id).toList();
     if (ids.isEmpty) {
       // The button is shown for every chapter: say why nothing starts
       // instead of doing nothing (r90 panel).

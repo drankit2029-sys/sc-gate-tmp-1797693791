@@ -6,6 +6,30 @@
 part of 'backup_service.dart';
 
 extension BackupRestore on BackupService {
+  /// Parses every [rows] entry once, naming the table and row on failure.
+  ///
+  /// Generated `fromJson` throws a raw TypeError for a malformed row, with
+  /// no table or row named, halfway through a restore (r99 panel). The
+  /// real reads below still do the work; this pass only turns the error
+  /// into a named FormatException before anything is written.
+  void _checkRows<T>(
+    String table,
+    List<Map<String, dynamic>> rows,
+    T Function(Map<String, dynamic>) parse,
+  ) {
+    for (var i = 0; i < rows.length; i++) {
+      try {
+        parse(rows[i]);
+      } catch (error) {
+        final id = rows[i]['id'];
+        throw FormatException(
+          'backup table "$table" row $i${id == null ? '' : ' (id $id)'} '
+          'is malformed: $error',
+        );
+      }
+    }
+  }
+
   /// Reads and validates the archive's data.json, then plans where each
   /// referenced image will be restored.
   ///
@@ -205,6 +229,22 @@ extension BackupRestore on BackupService {
         throw const FormatException('backup entitlement row must have id 1');
       }
     }
+    // A malformed row used to abort with a raw TypeError from generated
+    // fromJson, with no table or row named (r99 panel).
+    _checkRows('settings', settingRows, SettingRow.fromJson);
+    _checkRows('entitlement', entitlementRows, EntitlementRow.fromJson);
+    _checkRows('attempts', attemptRows, AttemptRow.fromJson);
+    _checkRows('cards', cardRows, CardRow.fromJson);
+    _checkRows('reviews', reviewRows, ReviewRow.fromJson);
+    _checkRows('progress', progressRows, ProgressRow.fromJson);
+    _checkRows(
+      'question_attempts',
+      questionAttemptRows,
+      QuestionAttemptRow.fromJson,
+    );
+    _checkRows('test_sessions', testSessionRows, TestSessionRow.fromJson);
+    _checkRows('topic_stats', topicStatRows, TopicStatRow.fromJson);
+
     final attemptIds = <int>{};
     for (final row in attemptRows) {
       // A duplicated primary key used to pass validation and then die on a

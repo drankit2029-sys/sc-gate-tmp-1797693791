@@ -121,18 +121,26 @@ extension _JeeCbtParts on _JeeCbtScreenState {
             border: Border.all(color: theme.colorScheme.outline),
             borderRadius: BorderRadius.circular(FeatureMetrics.omrRadius),
           ),
-          child: Text(
-            entry.isEmpty
-                ? (_advanced
-                      ? 'Enter a number with the keypad (up to two decimals)'
-                      : 'Enter an integer with the keypad')
-                : entry.text,
-            key: const ValueKey('jee-numeric-value'),
-            style: entry.isEmpty
-                ? theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  )
-                : theme.textTheme.headlineSmall,
+          // A live region: each keypad tap changes the text, and without
+          // it a screen reader announced the button but never the value
+          // (r99 panel).
+          child: Semantics(
+            liveRegion: true,
+            excludeSemantics: true,
+            label: entry.isEmpty ? 'No answer entered' : 'Answer ${entry.text}',
+            child: Text(
+              entry.isEmpty
+                  ? (entry.allowsDecimal
+                        ? 'Enter a number with the keypad (up to two decimals)'
+                        : 'Enter an integer with the keypad')
+                  : entry.text,
+              key: const ValueKey('jee-numeric-value'),
+              style: entry.isEmpty
+                  ? theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    )
+                  : theme.textTheme.headlineSmall,
+            ),
           ),
         ),
         const SizedBox(height: FeatureMetrics.omrSectionGap),

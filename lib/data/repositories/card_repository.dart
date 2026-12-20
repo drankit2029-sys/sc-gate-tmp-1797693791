@@ -8,6 +8,21 @@ part of 'study_repository.dart';
 /// A card's chapter and cause, the only columns the attempt insight reads.
 typedef CardCause = ({String? syllabusItemId, String? cause});
 
+/// The planner's card fields: the FSRS plan, the cause tally, the drill and
+/// the front lookup, without the payload the planner never renders.
+typedef PlannerCard = ({
+  int id,
+  String front,
+  String? syllabusItemId,
+  String? cause,
+  String phase,
+  DateTime? dueAt,
+  DateTime? lastReview,
+  DateTime createdAt,
+  double? stability,
+  double? difficulty,
+});
+
 class CardRepository {
   CardRepository(
     this._db, {
@@ -270,6 +285,44 @@ WHERE NOT EXISTS (
   /// re-render on change.
   Future<List<CardRow>> allCards() =>
       (_db.select(_db.cards)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+
+  /// The planner's card fields only: enough for the FSRS plan, the cause
+  /// tally, the drill and the front lookup, without the back text, tags and
+  /// image payload it never shows. The full-row snapshot materialised every
+  /// card on the UI isolate at planner open (r99 panel).
+  Future<List<PlannerCard>> plannerCards() async {
+    final t = _db.cards;
+    final query = _db.selectOnly(t)
+      ..addColumns([
+        t.id,
+        t.front,
+        t.syllabusItemId,
+        t.cause,
+        t.phase,
+        t.dueAt,
+        t.lastReview,
+        t.createdAt,
+        t.stability,
+        t.difficulty,
+      ])
+      ..orderBy([OrderingTerm.asc(t.id)]);
+    final rows = await query.get();
+    return <PlannerCard>[
+      for (final row in rows)
+        (
+          id: row.read(t.id)!,
+          front: row.read(t.front)!,
+          syllabusItemId: row.read(t.syllabusItemId),
+          cause: row.read(t.cause),
+          phase: row.read(t.phase)!,
+          dueAt: row.read(t.dueAt),
+          lastReview: row.read(t.lastReview),
+          createdAt: row.read(t.createdAt)!,
+          stability: row.read(t.stability),
+          difficulty: row.read(t.difficulty),
+        ),
+    ];
+  }
 
   /// Only the two columns the attempt insight aggregates: reading every full
   /// card row (front/back text, FSRS state) for a cause tally is wasted work

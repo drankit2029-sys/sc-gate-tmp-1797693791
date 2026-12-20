@@ -310,7 +310,7 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(openDatabaseFile(file));
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   /// Indexes for the queries every screen runs (review queue, Vault,
   /// attempt history, mastery, bank filtering).
@@ -324,6 +324,12 @@ class AppDatabase extends _$AppDatabase {
       // Vault filters and chapter joins.
       'CREATE INDEX IF NOT EXISTS idx_cards_syllabus '
           'ON cards (syllabus_item_id)',
+      // The attempt link and the image sweep look up cards by these columns;
+      // without an index each is a full card scan (r99 panel).
+      'CREATE INDEX IF NOT EXISTS idx_cards_source_attempt '
+          'ON cards (source_attempt_id)',
+      'CREATE INDEX IF NOT EXISTS idx_cards_image_path '
+          'ON cards (image_path)',
       // Per-card review history (also speeds cascade deletes).
       'CREATE INDEX IF NOT EXISTS idx_reviews_card ON reviews (card_id)',
       // The daily new-card allowance groups reviews by card and takes the
@@ -557,6 +563,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 13) {
         // v12 -> v13: covering indexes for combined filters (r98 panel).
         // Idempotent like every earlier index step.
+        await _createIndexes();
+      }
+      if (from < 14) {
+        // v13 -> v14: two card lookups (attempt link, image sweep) had no
+        // index and scanned the whole table (r99 panel).
         await _createIndexes();
       }
     },

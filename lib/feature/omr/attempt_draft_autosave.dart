@@ -7,6 +7,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -52,6 +53,25 @@ AttemptDraft buildAttemptDraft({
   timeSpentMs: timeSpentMsFrom(timer),
   paperFingerprint: paperFingerprint,
 );
+
+/// Persists [draft] under [key], warning once through [onFailure].
+///
+/// Both shells' `writeDraft` had the same try/persist/warn body: a failed
+/// write must never interrupt the attempt (round 31 panel).
+Future<bool> persistAttemptDraft(
+  SettingsRepository settings,
+  String key,
+  AttemptDraft draft, {
+  required void Function() onFailure,
+}) async {
+  try {
+    await settings.setJson(key, jsonEncode(draft.toJson()));
+    return true;
+  } catch (_) {
+    onFailure();
+    return false;
+  }
+}
 
 /// How long after an attempt screen pops a debounced draft flush may still
 /// land: dispose (which flushes) runs after the exit animation, and the

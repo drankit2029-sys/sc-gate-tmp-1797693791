@@ -7,30 +7,6 @@ import 'package:study_companion/core/revision/revision_planner.dart';
 import 'package:study_companion/data/db/app_database.dart';
 import 'package:study_companion/data/repositories/study_repository.dart';
 
-CardRow _card({int id = 1, String chapter = 'phy-04-laws-of-motion'}) =>
-    CardRow(
-      id: id,
-      syllabusItemId: chapter,
-      front: 'f',
-      back: 'b',
-      cardType: 'mistake',
-      cause: null,
-      sourceAttemptId: null,
-      imagePath: null,
-      tagsJson: '[]',
-      stability: 2,
-      difficulty: 4,
-      dueAt: null,
-      phase: 'review',
-      step: 0,
-      scheduledDays: 10,
-      reps: 2,
-      lapses: 1,
-      lastReview: null,
-      algorithmVersion: 'FSRS-6',
-      createdAt: DateTime.utc(2026, 1, 1),
-      updatedAt: DateTime.utc(2026, 1, 1),
-    );
 
 ReviewRow _review({
   required int id,
@@ -72,7 +48,7 @@ void main() {
           difficultyAfter: 6,
         ),
       ],
-      cardsById: {1: _card()},
+      knownCardIds: {1},
     );
     expect(samples, hasLength(1));
     expect(samples.single.lapsed, isTrue);
@@ -104,7 +80,7 @@ void main() {
           stateAfter: 'review',
         ),
       ],
-      cardsById: {1: _card()},
+      knownCardIds: {1},
     );
     expect(samples, isEmpty);
   });

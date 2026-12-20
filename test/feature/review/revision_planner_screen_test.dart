@@ -38,6 +38,7 @@ void main() {
     WidgetTester tester, {
     MasteryLoader? masteryLoader,
     Future<MemoryDeckLibrary> Function()? deckLoader,
+    Future<void> Function(BuildContext context, List<int> ids)? onOpenReview,
   }) async {
     // Train on the test thread: a worker isolate is not deterministic under
     // the widget-test clock (the production path is exercised on device).
@@ -64,17 +65,18 @@ void main() {
           validator: (rows) async => ForgetRiskModel.beatsBaseline(rows),
           // The real host (ReviewScreen) owns the drill route; this test
           // supplies the same one to keep the cycle broken.
-          onOpenReview: (context, ids) => Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(
-              builder: (context) => ReviewScreen(
-                cards: CardRepository(db),
-                reviews: ReviewRepository(db, SettingsRepository(db)),
-                settings: SettingsRepository(db),
-                plannedCardIds: ids,
-                restrictToPlanned: true,
+          onOpenReview: onOpenReview ?? (context, ids) =>
+              Navigator.of(context).push<void>(
+                MaterialPageRoute<void>(
+                  builder: (context) => ReviewScreen(
+                    cards: CardRepository(db),
+                    reviews: ReviewRepository(db, SettingsRepository(db)),
+                    settings: SettingsRepository(db),
+                    plannedCardIds: ids,
+                    restrictToPlanned: true,
+                  ),
+                ),
               ),
-            ),
-          ),
         ),
       ),
     );
@@ -327,6 +329,45 @@ void main() {
     // 1 ms, not 0: drift's deferred stream close is a zero-duration timer
     // that a zero-elapse pump does not run.
     await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('the drill serves the most overdue cards first', (tester) async {
+    final cards = CardRepository(db);
+    final now = DateTime.now();
+    Future<int> seed(String front, Duration overdue) async {
+      final id = await cards.insertCard(
+        front: front,
+        back: 'Answer',
+        syllabusItemId: 'phy-04-laws-of-motion',
+      );
+      await (db.update(db.cards)..where((t) => t.id.equals(id))).write(
+        CardsCompanion(
+          phase: const Value('review'),
+          dueAt: Value(now.subtract(overdue)),
+          stability: const Value(1),
+          lastReview: Value(now.subtract(const Duration(days: 40))),
+        ),
+      );
+      return id;
+    }
+
+    // The lower id is less overdue: due order must win over id order.
+    final recent = await seed('Recently due', const Duration(hours: 1));
+    final overdue = await seed('Long overdue', const Duration(days: 3));
+
+    List<int>? served;
+    await pump(
+      tester,
+      onOpenReview: (context, ids) async => served = ids,
+    );
+    final drill = find.byKey(
+      const ValueKey('planner-drill-phy-04-laws-of-motion'),
+    );
+    await tester.ensureVisible(drill);
+    await tester.tap(drill);
+    await tester.pumpAndSettle();
+
+    expect(served, <int>[overdue, recent]);
   });
 
   testWidgets('budget chips change the selection', (tester) async {

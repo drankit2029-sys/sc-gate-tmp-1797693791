@@ -19,7 +19,6 @@
 library;
 
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -236,15 +235,14 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       },
       paperFingerprint: paperContentFingerprint(widget.paper),
     );
-    try {
-      await _settings.setJson(_draftKey, jsonEncode(draft.toJson()));
-      return true;
-    } catch (_) {
-      // A failed draft write must never interrupt the attempt, but the
-      // student should hear once that a crash would lose the answers.
-      showDraftSaveFailure();
-      return false;
-    }
+    // A failed draft write must never interrupt the attempt, but the
+    // student should hear once that a crash would lose the answers.
+    return persistAttemptDraft(
+      _settings,
+      _draftKey,
+      draft,
+      onFailure: showDraftSaveFailure,
+    );
   }
 
   // The draft wiring (clear, resume offer, expired salvage) is shared with

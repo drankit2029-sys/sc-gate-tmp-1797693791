@@ -67,7 +67,12 @@ class StatementGridInput extends StatelessWidget {
                   children: [
                     ChoiceChip(
                       key: ValueKey('$keyPrefix-statement-${option.key}-true'),
-                      label: const Text('True'),
+                      // The visible label is just True/False: by control the
+                      // statement it grades was unspoken (r99 panel).
+                      label: Text(
+                        'True',
+                        semanticsLabel: 'Statement ${option.key}: true',
+                      ),
                       selected: marks[option.key] == true,
                       onSelected: onMark == null
                           ? null
@@ -75,7 +80,10 @@ class StatementGridInput extends StatelessWidget {
                     ),
                     ChoiceChip(
                       key: ValueKey('$keyPrefix-statement-${option.key}-false'),
-                      label: const Text('False'),
+                      label: Text(
+                        'False',
+                        semanticsLabel: 'Statement ${option.key}: false',
+                      ),
                       selected: marks[option.key] == false,
                       onSelected: onMark == null
                           ? null

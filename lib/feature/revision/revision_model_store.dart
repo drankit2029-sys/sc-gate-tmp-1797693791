@@ -79,7 +79,7 @@ typedef RevisionSample = ({List<double> features, bool lapsed, DateTime at});
 /// used.
 List<RevisionSample> revisionTrainingData({
   required List<ReviewRow> reviews,
-  required Map<int, CardRow> cardsById,
+  required Set<int> knownCardIds,
   Scheduler? scheduler,
 }) {
   final s = scheduler ?? Scheduler();
@@ -89,8 +89,9 @@ List<RevisionSample> revisionTrainingData({
   }
   final samples = <RevisionSample>[];
   for (final entry in byCard.entries) {
-    final card = cardsById[entry.key];
-    if (card == null) continue;
+    // A review whose card is gone trains nothing: it only needs to know
+    // which cards still exist, not their full rows.
+    if (!knownCardIds.contains(entry.key)) continue;
 
     final rows = entry.value.toList()
       ..sort((a, b) {
@@ -106,7 +107,7 @@ List<RevisionSample> revisionTrainingData({
       final stability = previous.stabilityAfter;
       if (stability <= 0) continue;
       final state = CardState(
-        cardId: card.id,
+        cardId: entry.key,
         phase: CardPhase.review,
         stability: stability,
         lastReview: current.reviewedAt.subtract(

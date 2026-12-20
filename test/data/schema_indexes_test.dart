@@ -9,6 +9,9 @@ import 'package:study_companion/data/db/app_database.dart';
 const Set<String> _expected = {
   'idx_cards_due_at',
   'idx_cards_syllabus',
+  // v14: the attempt link and the image sweep look up cards by these.
+  'idx_cards_source_attempt',
+  'idx_cards_image_path',
   'idx_reviews_card',
   'idx_attempts_created',
   'idx_question_attempts_question',

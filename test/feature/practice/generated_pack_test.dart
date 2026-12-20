@@ -19,6 +19,13 @@ void main() {
       item.id,
   };
 
+  // A regression floor per pack, not the exact count (a regeneration may
+  // legitimately change it): before this, a generator/merge bug that kept
+  // one question still passed the isNotEmpty guard (r99 panel).
+  const floors = <String, int>{
+    'generated_v1.json': 150,
+    'generated_v2.json': 30000,
+  };
   // Every generated pack, the largest included: generated_v2 (31.6k
   // questions) had no Flutter-side guard at all (r94 panel).
   for (final path in const [
@@ -31,7 +38,10 @@ void main() {
       test('the generated pack parses and maps to the locked syllabus', () {
         final result = parseQuestionPack(packText);
         expect(result.errors, isEmpty);
-        expect(result.questions, isNotEmpty);
+        expect(
+          result.questions.length,
+          greaterThanOrEqualTo(floors[path.split('/').last]!),
+        );
         final ids = <String>{};
         for (final q in result.questions) {
           expect(ids.add(q.id), isTrue, reason: 'duplicate id ${q.id}');
