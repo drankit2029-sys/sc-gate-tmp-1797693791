@@ -36,58 +36,60 @@ Future<String?> eraseAllUserData(
       priorSecureDelete.data.values.first == 1;
   await db.customStatement('PRAGMA secure_delete = ON');
   try {
-  await db.transaction(() async {
-    // Children before parents so foreign keys stay satisfied.
-    await db.delete(db.reviews).go();
-    await db.delete(db.cards).go();
-    await db.delete(db.progress).go();
-    await db.delete(db.attempts).go();
-    await db.delete(db.questionAttempts).go();
-    await db.delete(db.testSessions).go();
-    await db.delete(db.topicStats).go();
-    await db.delete(db.settings).go();
-    // AUTOINCREMENT counters are metadata the VACUUM keeps: the highest id
-    // ever used would survive "Delete all my data" without this (r96 panel).
-    await db.customStatement('DELETE FROM sqlite_sequence');
-  });
-  // secure_delete covers freed pages, but a WAL still holds the pre-delete
-  // ones and the file keeps its old size: truncate the log and compact.
-  // Best effort: the rows and files are already gone, so a full disk must
-  // not report the wipe itself as failed (round 37 panel).
-  final warnings = <String>[];
-  // File clears get their own guard: a failure there used to skip the
-  // compaction below and the caller's post-erase refresh, even though the
-  // rows were already deleted (r95 panel). A failure is folded into the
-  // warnings instead.
-  try {
-    await clearFiles();
-  } catch (_) {
-    warnings.add('some captured files could not be deleted');
-  }
-  // Quarantined copies of the database are user data too (the opener keeps
-  // them for manual recovery, but an explicit erase removes them).
-  try {
-    await clearQuarantine?.call();
-  } catch (_) {
-    warnings.add('a quarantined database copy could not be deleted');
-  }
-  try {
-    // The pragma RETURNS a row (busy, log, checkpointed) instead of throwing
-    // when it cannot truncate, so the outcome must be read, not assumed.
-    final rows = await db.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
-    // Every failure is kept: a single `??=` slot reported only the first,
-    // so a second surviving copy went unmentioned (r97 panel).
-    final checkpoint = walCheckpointWarning(
-      rows.isEmpty ? null : rows.first.data['busy'] as int?,
-    );
-    if (checkpoint != null) warnings.add(checkpoint);
-    await db.customStatement('VACUUM');
-  } catch (_) {
-    // The rows and files are gone, but a failed compaction can leave old
-    // bytes in free pages: do not claim a complete wipe (r93 panel).
-    warnings.add('the database file could not be compacted');
-  }
-  return warnings.isEmpty ? null : warnings.join('; ');
+    await db.transaction(() async {
+      // Children before parents so foreign keys stay satisfied.
+      await db.delete(db.reviews).go();
+      await db.delete(db.cards).go();
+      await db.delete(db.progress).go();
+      await db.delete(db.attempts).go();
+      await db.delete(db.questionAttempts).go();
+      await db.delete(db.testSessions).go();
+      await db.delete(db.topicStats).go();
+      await db.delete(db.settings).go();
+      // AUTOINCREMENT counters are metadata the VACUUM keeps: the highest id
+      // ever used would survive "Delete all my data" without this (r96 panel).
+      await db.customStatement('DELETE FROM sqlite_sequence');
+    });
+    // secure_delete covers freed pages, but a WAL still holds the pre-delete
+    // ones and the file keeps its old size: truncate the log and compact.
+    // Best effort: the rows and files are already gone, so a full disk must
+    // not report the wipe itself as failed (round 37 panel).
+    final warnings = <String>[];
+    // File clears get their own guard: a failure there used to skip the
+    // compaction below and the caller's post-erase refresh, even though the
+    // rows were already deleted (r95 panel). A failure is folded into the
+    // warnings instead.
+    try {
+      await clearFiles();
+    } catch (_) {
+      warnings.add('some captured files could not be deleted');
+    }
+    // Quarantined copies of the database are user data too (the opener keeps
+    // them for manual recovery, but an explicit erase removes them).
+    try {
+      await clearQuarantine?.call();
+    } catch (_) {
+      warnings.add('a quarantined database copy could not be deleted');
+    }
+    try {
+      // The pragma RETURNS a row (busy, log, checkpointed) instead of throwing
+      // when it cannot truncate, so the outcome must be read, not assumed.
+      final rows = await db
+          .customSelect('PRAGMA wal_checkpoint(TRUNCATE)')
+          .get();
+      // Every failure is kept: a single `??=` slot reported only the first,
+      // so a second surviving copy went unmentioned (r97 panel).
+      final checkpoint = walCheckpointWarning(
+        rows.isEmpty ? null : rows.first.data['busy'] as int?,
+      );
+      if (checkpoint != null) warnings.add(checkpoint);
+      await db.customStatement('VACUUM');
+    } catch (_) {
+      // The rows and files are gone, but a failed compaction can leave old
+      // bytes in free pages: do not claim a complete wipe (r93 panel).
+      warnings.add('the database file could not be compacted');
+    }
+    return warnings.isEmpty ? null : warnings.join('; ');
   } finally {
     // Put the connection-wide pragma back: erase is done, and the rest of
     // the process should not keep zeroing every freed page (r99 panel).
