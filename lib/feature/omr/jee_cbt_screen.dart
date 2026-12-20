@@ -209,7 +209,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     });
   }
 
-  bool _isNumeric(int index) => _questions[index].type == QuestionType.numeric;
+  bool _isNumeric(int index) => _questions[index].type == PaperQuestionType.numeric;
 
   @override
   bool get draftWritable => !_submitted && _result == null;
@@ -628,7 +628,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     final question = _questions[index];
     final answer = _answers[index];
     final options = question.options ?? const <String>[];
-    final numeric = question.type == QuestionType.numeric;
+    final numeric = question.type == PaperQuestionType.numeric;
     final marked = answer?.isMarkedForReview ?? false;
     final subject = jeeSubjectFor(question.syllabusItemId);
     return AttemptQuestionCard(

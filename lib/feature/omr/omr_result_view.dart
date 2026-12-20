@@ -323,7 +323,7 @@ class OmrResultView extends StatelessWidget {
     // Numeric (JEE Section B) answers are raw integers, not 1-based options.
     final isNumeric =
         question.index < paper.questions.length &&
-        paper.questions[question.index].type == QuestionType.numeric;
+        paper.questions[question.index].type == PaperQuestionType.numeric;
     // The single-key text stays exactly as before; a multi key joins with
     // commas (one label per selected/correct option).
     String label(List<int> keys) =>

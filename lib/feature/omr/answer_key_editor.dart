@@ -78,7 +78,7 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
     for (var index = 0; index < _questions.length; index++) {
       final question = _questions[index];
       if (!_sameKeys(_selected[index], question)) return true;
-      if (question.type == QuestionType.numeric &&
+      if (question.type == PaperQuestionType.numeric &&
           _numeric[index].text.trim() !=
               (question.correctKeyText ??
                   (question.hasCorrectKey ? '${question.correctKey}' : ''))) {
@@ -117,7 +117,7 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
     final edited = <PaperQuestion>[];
     for (var index = 0; index < _questions.length; index++) {
       final question = _questions[index];
-      if (question.type != QuestionType.numeric) {
+      if (question.type != PaperQuestionType.numeric) {
         edited.add(question.withCorrectKeys(_selected[index]));
         continue;
       }
@@ -219,7 +219,7 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    subtitle: question.type == QuestionType.numeric
+                    subtitle: question.type == PaperQuestionType.numeric
                         ? TextField(
                             key: ValueKey('answer-key-numeric-$index'),
                             controller: _numeric[index],

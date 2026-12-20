@@ -65,7 +65,7 @@ class Marks {
 
 /// Question kind is derived from the payload: a non-empty `options` list is
 /// an MCQ, no options is a numeric (JEE Section B) question.
-enum QuestionType { mcq, numeric }
+enum PaperQuestionType { mcq, numeric }
 
 /// One imported question. `correctKey` is a zero-based option index for MCQs
 /// (JSON `A`-`D` is normalised to 0-3) and any integer for numeric questions:
@@ -132,7 +132,7 @@ class PaperQuestion {
   bool get hasCorrectKey =>
       correctKeyIsSet &&
       (correctKeyText != null ||
-          type == QuestionType.numeric ||
+          type == PaperQuestionType.numeric ||
           correctKey >= 0);
 
   /// This question's marking scheme when it differs from the paper's.
@@ -251,8 +251,8 @@ class PaperQuestion {
     );
   }
 
-  QuestionType get type =>
-      (options?.isNotEmpty ?? false) ? QuestionType.mcq : QuestionType.numeric;
+  PaperQuestionType get type =>
+      (options?.isNotEmpty ?? false) ? PaperQuestionType.mcq : PaperQuestionType.numeric;
 
   /// The import-format shape [PaperImportParser] reads back.
   Map<String, Object?> toJson() => <String, Object?>{
@@ -496,7 +496,7 @@ abstract final class PaperImportValidator {
       }
 
       final keys = question.answerKeys;
-      if (question.type == QuestionType.mcq) {
+      if (question.type == PaperQuestionType.mcq) {
         final options = question.options ?? const <String>[];
         if (options.length != 4) {
           errors.add(PaperImportCode.mcqOptionsNotFour);

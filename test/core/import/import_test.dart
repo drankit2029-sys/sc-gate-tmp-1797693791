@@ -176,7 +176,7 @@ void main() {
       final paper = result.paper!;
       expect(paper.examConfig, ExamConfigs.neet);
       expect(paper.questions.length, 180);
-      expect(paper.questions.every((q) => q.type == QuestionType.mcq), isTrue);
+      expect(paper.questions.every((q) => q.type == PaperQuestionType.mcq), isTrue);
       expect(paper.durationMin, 180);
       expect(paper.windowMin, 195);
       expect(paper.marks, Marks.standard);
@@ -196,7 +196,7 @@ void main() {
       expect(result.paper, isNotNull);
       expect(result.paper!.questions, hasLength(6));
       expect(
-        result.paper!.questions.every((q) => q.type == QuestionType.mcq),
+        result.paper!.questions.every((q) => q.type == PaperQuestionType.mcq),
         isTrue,
       );
     });
@@ -211,11 +211,11 @@ void main() {
 
       final questions = result.paper!.questions;
       expect(questions.length, 75);
-      expect(questions.where((q) => q.type == QuestionType.mcq).length, 60);
-      expect(questions.where((q) => q.type == QuestionType.numeric).length, 15);
+      expect(questions.where((q) => q.type == PaperQuestionType.mcq).length, 60);
+      expect(questions.where((q) => q.type == PaperQuestionType.numeric).length, 15);
       expect(
         questions
-            .where((q) => q.type == QuestionType.numeric)
+            .where((q) => q.type == PaperQuestionType.numeric)
             .every((q) => q.correctKey >= 0),
         isTrue,
       );

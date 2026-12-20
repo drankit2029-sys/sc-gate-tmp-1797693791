@@ -4,7 +4,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/core/import/paper_import.dart'
-    hide QuestionType;
+    hide PaperQuestionType;
 import 'package:study_companion/core/mock/mock_paper_builder.dart';
 import 'package:study_companion/core/mock/mock_paper_import.dart';
 import 'package:study_companion/core/question/question.dart';

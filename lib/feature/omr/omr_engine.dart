@@ -41,7 +41,6 @@ int? numericHundredths(String text) {
   return (value * 100).round();
 }
 
-
 /// The bubbled state of a paper, keyed by zero-based question index.
 class AnswerSheet {
   AnswerSheet([Map<int, Answer> answers = const <int, Answer>{}])
@@ -544,7 +543,7 @@ OmrResult grade(
         partial: partial,
         syllabusItemId: question.syllabusItemId,
         maxMarks: scheme.correct,
-        numeric: question.type == QuestionType.numeric,
+        numeric: question.type == PaperQuestionType.numeric,
         timeSpentMs: timeSpentMs[index] ?? 0,
         optionTexts: question.options ?? const <String>[],
       ),
