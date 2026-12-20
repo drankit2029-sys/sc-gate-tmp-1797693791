@@ -341,18 +341,12 @@ final class RevisionPlanEntry {
 final class RevisionPlan {
   const RevisionPlan({
     required this.entries,
-    required this.budgetMinutes,
-    required this.dueCount,
     required this.drillCount,
     required this.expectedRecallAfter,
     required this.leftOut,
   });
 
   final List<RevisionPlanEntry> entries;
-  final int budgetMinutes;
-
-  /// Due reviews available (may exceed what the budget fits).
-  final int dueCount;
   final int drillCount;
 
   /// Mean FSRS retrievability of the due items left out of the plan: what
@@ -462,8 +456,6 @@ RevisionPlan buildRevisionPlan({
 
   return RevisionPlan(
     entries: List<RevisionPlanEntry>.unmodifiable(entries),
-    budgetMinutes: budgetMinutes,
-    dueCount: due.length,
     drillCount: entries.where((e) => e.kind == RevisionKind.drill).length,
     expectedRecallAfter: expectedRecallAfter,
     leftOut: left.length,

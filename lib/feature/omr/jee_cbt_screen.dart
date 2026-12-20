@@ -305,8 +305,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     if (index < 0 || index >= _questions.length) return;
     _timer.enterQuestion(index);
     setState(() {
-      _run.index = index;
-      _run.visited.add(index);
+      _run.goTo(index);
     });
     scheduleDraftSave();
   }
