@@ -108,7 +108,7 @@ extension _JeeCbtParts on _JeeCbtScreenState {
 
   Widget _numericPanel(BuildContext context, int index) {
     final theme = Theme.of(context);
-    final entry = _numeric[index] ?? NumericEntry.empty;
+    final entry = _numeric[index] ?? _emptyEntryFor(index);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -177,7 +177,7 @@ extension _JeeCbtParts on _JeeCbtScreenState {
                 ),
               ),
             ),
-            if (_advanced)
+            if (_entry.allowsDecimal)
               Expanded(
                 child: Padding(
                   padding: const EdgeInsets.all(4),

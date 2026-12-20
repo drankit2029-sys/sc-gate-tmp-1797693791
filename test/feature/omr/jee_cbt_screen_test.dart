@@ -966,7 +966,7 @@ void main() {
     );
     await tester.pump();
 
-    // The dot key exists only on Advanced; Main stays integer.
+    // Advanced always allows the dot.
     expect(find.byKey(const ValueKey('jee-key-dot')), findsOneWidget);
     for (final key in <String>['0', 'dot', '2', '5']) {
       await tapKey(tester, ValueKey('jee-key-$key'));
@@ -979,6 +979,80 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('4 / 4'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('a JEE Main decimal key gets the dot and survives resume', (
+    tester,
+  ) async {
+    // Main is integer-only by default, but an imported paper can carry a
+    // decimal key: without the dot the question could never be answered
+    // correctly and a stored decimal was reparsed as an integer ('0.25' ->
+    // '25') on resume (r99 panel).
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final paper = PaperImport(
+      paperId: 'jee-main-decimal',
+      sourceLabel: 'JEE Main',
+      examConfig: ExamConfigs.jeeMain,
+      sittingLabel: 'Session 1',
+      durationMin: 60,
+      marks: Marks.standard,
+      questions: <PaperQuestion>[
+        PaperQuestion(
+          stemText: 'Decimal key on Main',
+          correctKey: -1,
+          correctKeyText: '0.25',
+          syllabusItemId: 'phy-04-laws-of-motion',
+        ),
+        PaperQuestion(
+          stemText: 'Plain integer',
+          correctKey: 5,
+          syllabusItemId: 'math-01-sets-and-relations',
+        ),
+      ],
+    );
+    Future<void> open() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: JeeCbtScreen(
+            paper: paper,
+            attempts: AttemptRepository(db),
+            settings: SettingsRepository(db),
+            tickInterval: Duration.zero,
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await open();
+    expect(find.byKey(const ValueKey('jee-key-dot')), findsOneWidget);
+    for (final key in <String>['0', 'dot', '2', '5']) {
+      await tapKey(tester, ValueKey('jee-key-$key'));
+    }
+    expect(numericValue(tester), '0.25');
+
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+
+    await open();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('jee-draft-resume')));
+    await tester.pumpAndSettle();
+    expect(numericValue(tester), '0.25');
+
+    // The next question keeps the integer keypad: the mode is per question.
+    await tapKey(tester, const ValueKey('jee-palette-1'));
+    // The switcher animates the old card out; let it finish first.
+    await tester.pumpAndSettle();
+    expect(find.text('Question 2 of 2'), findsOneWidget);
+    expect(find.byKey(const ValueKey('jee-key-dot')), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));

@@ -285,9 +285,11 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     final numeric = <int, NumericEntry>{};
     for (final entry in draft.numeric.entries) {
       // parse keeps a leading '-' (the old char replay dropped it).
+      // The question's own mode, not the exam's: a decimal answer on a
+      // Main paper was reparsed as an integer (r99 panel).
       final rebuilt = NumericEntry.parse(
         entry.value,
-        fractionDigits: _advanced ? 2 : 0,
+        fractionDigits: _fractionDigitsFor(entry.key),
       );
       if (rebuilt.isNotEmpty) numeric[entry.key] = rebuilt;
     }
@@ -339,9 +341,26 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   /// Paper 1 instructions); JEE Main stays integer.
   bool get _advanced => widget.paper.examConfig == ExamConfigs.jeeAdvanced;
 
-  NumericEntry get _entry =>
-      _numeric[_index] ??
-      (_advanced ? NumericEntry.decimal() : NumericEntry.empty);
+  /// Fraction digits for question [index].
+  ///
+  /// Advanced numericals allow two (official instructions). On any exam a
+  /// question whose key carries a decimal needs the dot too: without it the
+  /// question can never be answered correctly and a stored decimal is
+  /// reparsed as an integer on resume ('0.25' -> '25') - r99 panel.
+  int _fractionDigitsFor(int index) {
+    if (_advanced) return 2;
+    if (index < 0 || index >= _questions.length) return 0;
+    final text = _questions[index].correctKeyText;
+    return text != null && text.contains('.') ? 2 : 0;
+  }
+
+  /// The empty entry for question [index], in that question's mode.
+  NumericEntry _emptyEntryFor(int index) {
+    final digits = _fractionDigitsFor(index);
+    return digits > 0 ? NumericEntry.decimal(fractionDigits: digits) : NumericEntry.empty;
+  }
+
+  NumericEntry get _entry => _numeric[_index] ?? _emptyEntryFor(_index);
 
   void _enterDigit(int digit) {
     final entry = _entry.appendDigit(digit);
@@ -368,7 +387,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   }
 
   void _clearNumeric() {
-    _numeric[_index] = _advanced ? NumericEntry.decimal() : NumericEntry.empty;
+    _numeric[_index] = _emptyEntryFor(_index);
     _applyNumeric(_numeric[_index]!);
   }
 
@@ -409,9 +428,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       // Keep the paper's numeric mode: an Advanced question accepts two
       // decimals, and an integer-mode entry silently disabled the dot key
       // after Clear (r97 panel).
-      _numeric[_index] = _advanced
-          ? NumericEntry.decimal()
-          : NumericEntry.empty;
+      _numeric[_index] = _emptyEntryFor(_index);
     }
     AttemptMutations.clearAnswer(_answers, _index);
     scheduleDraftSave();
