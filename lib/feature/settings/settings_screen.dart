@@ -761,8 +761,11 @@ class _MonetizationSection extends StatelessWidget {
         leading: Icon(Icons.hourglass_bottom),
         title: Text('Payment pending'),
         subtitle: Text(
-          'Your payment is not confirmed yet. When the store confirms it, '
-          'reopen this screen or tap Restore to pick it up.',
+          // Reopening this screen does not re-query the store (init() is a
+          // no-op once initialized): only a store event or Restore can
+          // change the state, so do not promise a reopen (r97 panel).
+          'Your payment is not confirmed yet. The store will confirm it '
+          'automatically; tap Restore to check now.',
         ),
       );
     } else if (current is PurchasePurchasing) {

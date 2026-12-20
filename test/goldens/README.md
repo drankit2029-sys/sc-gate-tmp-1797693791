@@ -2,7 +2,8 @@
 
 These renders exist **only** for the UI/UX *static design* critique loop
 (Loop B): information hierarchy, spacing rhythm, colour, typography,
-touch-target sizing and empty/loading states.
+touch-target sizing and the empty/no-match states (loading and error states
+are not captured - every screen is pumped to a settled state; r97 panel).
 
 They are **never** used to pass or fail motion or transition quality. Loop C
 has its own owner rule forbidding animation-scale tricks, and these static
@@ -56,8 +57,10 @@ shell's bottom navigation is not part of these goldens.
 - Fonts: `flutter test` normally draws text with the synthetic test font. The
   harness best-effort loads Roboto/MaterialIcons from
   `$FLUTTER_ROOT/bin/cache/artifacts/material_fonts` (falling back to a system
-  sans font for text). If no font files are found the goldens still render, just
-  with box glyphs. Regenerate and compare on the same machine.
+  sans font for text). Box glyphs are NOT acceptable: the guard fails the run
+  when the SDK fonts are absent, because a golden compared or regenerated
+  against fallback metrics proves nothing (r97 panel). Regenerate and compare
+  on the same machine.
 
 ## Generate / verify (VM)
 

@@ -28,6 +28,13 @@ const Set<String> _expected = {
   'idx_reviews_reviewed_at',
   'idx_question_attempts_created',
   'idx_attempts_finished_at',
+  // v11: covering indexes for the topic/type/difficulty chips, the exam
+  // mask filter and attempt history by start time.
+  'idx_questions_status_topic',
+  'idx_questions_status_type',
+  'idx_questions_status_difficulty',
+  'idx_questions_status_exam_mask',
+  'idx_attempts_started_at',
 };
 
 /// The columns each hot index actually covers.
@@ -39,6 +46,20 @@ const Map<String, List<String>> _expectedColumns = {
   'idx_questions_status_subject': ['status', 'subject', 'random_key', 'id'],
   'idx_questions_status_exam': ['status', 'exam', 'random_key', 'id'],
   'idx_questions_status_random_key_id': ['status', 'random_key', 'id'],
+  'idx_questions_status_topic': ['status', 'topic_id', 'random_key', 'id'],
+  'idx_questions_status_type': ['status', 'type', 'random_key', 'id'],
+  'idx_questions_status_difficulty': [
+    'status',
+    'difficulty',
+    'random_key',
+    'id',
+  ],
+  'idx_questions_status_exam_mask': [
+    'status',
+    'exam_mask',
+    'random_key',
+    'id',
+  ],
   'idx_reviews_card_reviewed': ['card_id', 'reviewed_at'],
 };
 

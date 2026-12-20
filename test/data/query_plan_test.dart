@@ -60,8 +60,13 @@ void main() {
     return rows.map((row) => row['detail']).join('\n');
   }
 
-  _Captured lastWhere(List<_Captured> sql, String fragment) =>
-      sql.lastWhere((statement) => statement.sql.contains(fragment));
+  _Captured lastWhere(List<_Captured> sql, String fragment) => sql.lastWhere(
+    // The plan() calls themselves run EXPLAIN statements through the same
+    // capture: never match those.
+    (statement) =>
+        statement.sql.contains(fragment) &&
+        !statement.sql.trimLeft().startsWith('EXPLAIN'),
+  );
 
   test('the sampler walks the covering random-key index', () async {
     final questions = QuestionRepository(db);
@@ -76,6 +81,55 @@ void main() {
 
     final planText = await plan(lastWhere(capture.selects, 'random_key'));
     expect(planText, contains('idx_questions_status_random_key_id'));
+  });
+
+  test('every filter chip stays inside its covering index', () async {
+    final questions = QuestionRepository(db);
+    await QuestionPackLoader(
+      repository: questions,
+      assetPaths: const ['assets/question_bank/seed_questions.json'],
+      bundle: FakePackBundle(),
+    ).load();
+
+    Future<String> planFor(Future<void> Function() query) async {
+      await query();
+      return plan(lastWhere(capture.selects, 'random_key'));
+    }
+
+    // Each chip must lead its own covering index: a filter column outside
+    // the chosen index was a full bank scan at 1M rows (r97 panel).
+    expect(
+      await planFor(
+        () => questions.sampleQuestions(limit: 1, types: {'MCQ_SINGLE'}),
+      ),
+      contains('idx_questions_status_type'),
+    );
+    expect(
+      await planFor(
+        () => questions.sampleQuestions(limit: 1, difficulties: {2}),
+      ),
+      contains('idx_questions_status_difficulty'),
+    );
+    expect(
+      await planFor(
+        () => questions.sampleQuestions(limit: 1, topicIds: {'kinematics'}),
+      ),
+      contains('idx_questions_status_topic'),
+    );
+    // The exam filter is an IN list over mask values, so the mask index can
+    // serve it (a bitwise AND could not). Asserted on the COUNT: the ordered
+    // slice may legitimately keep the order-by index on a small table.
+    await questions.sampleQuestions(limit: 1, exams: {'JEE_MAIN'});
+    expect(
+      await plan(
+        capture.selects.lastWhere(
+          (statement) =>
+              statement.sql.contains('exam_mask') &&
+              statement.sql.contains('COUNT'),
+        ),
+      ),
+      contains('idx_questions_status_exam_mask'),
+    );
   });
 
   test(

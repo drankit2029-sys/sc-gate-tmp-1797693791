@@ -34,11 +34,14 @@ void main() {
   test('a dot-dot path cannot escape the cache check', () async {
     // The raw string starts with the cache path; only the normalized one
     // shows it points outside (r97 panel).
-    final outside = Directory('${cache.parent.path}/sc-outside-${cache.path.hashCode}')
-      ..createSync();
+    final outside = Directory(
+      '${cache.parent.path}/sc-outside-${cache.path.hashCode}',
+    )..createSync();
     addTearDown(() => outside.delete(recursive: true));
     final file = File('${outside.path}/backup.zip')..createSync();
-    final sneaky = File('${cache.path}/../${outside.path.split('/').last}/backup.zip');
+    final sneaky = File(
+      '${cache.path}/../${outside.path.split('/').last}/backup.zip',
+    );
     expect(await deleteIfInCache(sneaky, cache), isFalse);
     expect(file.existsSync(), isTrue);
   });

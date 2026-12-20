@@ -246,8 +246,9 @@ class ReviewSession {
     // card the student already graded from being forced back (r91 panel),
     // and the suppression set keeps a STALE snapshot of the just-graded card
     // from restarting the sitting - only an emission with a new due date
-    // ("Again") re-admits it (r95 panel). Both are pruned as cards leave the
-    // snapshot.
+    // ("Again") re-admits it (r95 panel). Only the suppression set is pruned
+    // as cards leave the snapshot; the ever-set intentionally lives for the
+    // whole screen (pruning it would break the stale-emission guard).
   }
 
   /// Earliest due time strictly after [now] among [items], for the empty

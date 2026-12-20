@@ -155,9 +155,14 @@ class QuestionRepository {
         }
         Expression<bool>? byMask;
         if (mask != 0) {
-          byMask = t.examMask
-              .bitwiseAnd(Constant(mask))
-              .isBiggerThan(Constant(0));
+          // An IN list over the defined mask values, not a bitwise AND: the
+          // AND cannot use the (status, exam_mask, random_key, id) index and
+          // made every exam filter a full bank scan at 1M rows (r97 panel).
+          // Stored masks are 0..knownExamMask (parse normalizes stale bits).
+          byMask = t.examMask.isIn(<int>[
+            for (var value = 0; value <= knownExamMask; value++)
+              if (value & mask != 0) value,
+          ]);
         }
         Expression<bool>? byTag;
         if (unknown.isNotEmpty) byTag = t.exam.isIn(unknown);

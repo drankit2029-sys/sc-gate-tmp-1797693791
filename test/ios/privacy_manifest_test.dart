@@ -143,4 +143,32 @@ void main() {
       reason: 'the manifest is not in the Runner target',
     );
   });
+
+  test('the Podfile defines every permission_handler macro the app uses', () {
+    // permission_handler_apple compiles each handler out unless its macro is
+    // 1: request() then returns permanentlyDenied without an OS prompt
+    // (r97 panel). The Podfile is committed for exactly this.
+    final podfile = File('ios/Podfile');
+    expect(podfile.existsSync(), isTrue, reason: 'ios/Podfile is missing');
+    final text = podfile.readAsStringSync();
+    final used = <String, String>{
+      'Permission.camera': 'PERMISSION_CAMERA=1',
+      'Permission.notification': 'PERMISSION_NOTIFICATIONS=1',
+      'Permission.photos': 'PERMISSION_PHOTOS=1',
+    };
+    final lib = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((file) => file.path.endsWith('.dart'))
+        .map((file) => file.readAsStringSync())
+        .join('\n');
+    for (final entry in used.entries) {
+      if (!lib.contains(entry.key)) continue;
+      expect(
+        text,
+        contains(entry.value),
+        reason: '${entry.key} is requested but ${entry.value} is not set',
+      );
+    }
+  });
 }

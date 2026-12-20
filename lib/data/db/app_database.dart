@@ -293,7 +293,7 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(openDatabaseFile(file));
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   /// Indexes for the queries every screen runs (review queue, Vault,
   /// attempt history, mastery, bank filtering).
@@ -338,6 +338,17 @@ class AppDatabase extends _$AppDatabase {
           'ON questions (status, subject, random_key, id)',
       'CREATE INDEX IF NOT EXISTS idx_questions_status_exam '
           'ON questions (status, exam, random_key, id)',
+      // The other filter chips (topic, type, difficulty) and the exam MASK
+      // filter: each selector is a full bank scan without its own covering
+      // lead - measured 2.6-10.8 s COUNTs at 1M rows (r97 panel).
+      'CREATE INDEX IF NOT EXISTS idx_questions_status_topic '
+          'ON questions (status, topic_id, random_key, id)',
+      'CREATE INDEX IF NOT EXISTS idx_questions_status_type '
+          'ON questions (status, type, random_key, id)',
+      'CREATE INDEX IF NOT EXISTS idx_questions_status_difficulty '
+          'ON questions (status, difficulty, random_key, id)',
+      'CREATE INDEX IF NOT EXISTS idx_questions_status_exam_mask '
+          'ON questions (status, exam_mask, random_key, id)',
       // The sampler orders by (random_key, id): without id in the index the
       // plan falls back to a full sort of the filtered bank (r91 panel:
       // 19.5-27.6 s per slice at 1M rows, 46-100 ms with this index).
@@ -353,6 +364,9 @@ class AppDatabase extends _$AppDatabase {
       // Attempt history orders and the streak filters by finish time.
       'CREATE INDEX IF NOT EXISTS idx_attempts_finished_at '
           'ON attempts (finished_at)',
+      // The history list and the progress report order by start time too.
+      'CREATE INDEX IF NOT EXISTS idx_attempts_started_at '
+          'ON attempts (started_at)',
     ];
     for (final statement in statements) {
       await customStatement(statement);
@@ -480,6 +494,12 @@ class AppDatabase extends _$AppDatabase {
           'DROP INDEX IF EXISTS idx_questions_status_subject',
         );
         await customStatement('DROP INDEX IF EXISTS idx_questions_status_exam');
+        await _createIndexes();
+      }
+      if (from < 11) {
+        // v10 -> v11: covering indexes for the topic/type/difficulty chips
+        // and the exam mask filter (r97 panel). Idempotent like every
+        // earlier index step.
         await _createIndexes();
       }
     },

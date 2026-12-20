@@ -78,6 +78,19 @@ void main() {
       containsAll(<String>['Roboto', 'MaterialIcons']),
       reason: 'goldens need the real text and icon fonts',
     );
+    // A family name is not enough: the loader registers a system fallback
+    // under "Roboto" when the SDK fonts are missing, and a golden compared
+    // or regenerated against wrong metrics proves nothing (r97 panel).
+    if (Platform.environment['FLUTTER_ROOT'] != null) {
+      expect(
+        _loadedFontPaths['Roboto']?.any(
+              (path) => path.contains('material_fonts'),
+            ) ??
+            false,
+        isTrue,
+        reason: 'goldens need the SDK Roboto, not a system fallback',
+      );
+    }
     seed = await _loadSeed();
   });
 
@@ -533,6 +546,9 @@ Future<void> _loadDesignFonts() async {
 /// of silent box glyphs.
 final Set<String> _loadedFontFamilies = <String>{};
 
+/// The exact files each family was loaded from (see the SDK-font guard).
+final Map<String, List<String>> _loadedFontPaths = <String, List<String>>{};
+
 Future<void> _loadFontFamily(String family, List<String> paths) async {
   final existing = <String>[
     for (final path in paths)
@@ -547,6 +563,7 @@ Future<void> _loadFontFamily(String family, List<String> paths) async {
   }
   await loader.load();
   _loadedFontFamilies.add(family);
+  _loadedFontPaths[family] = existing;
 }
 
 // ---------------------------------------------------------------------------

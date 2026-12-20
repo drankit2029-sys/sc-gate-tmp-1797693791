@@ -24,9 +24,9 @@ import 'backup_service.dart';
 Future<bool> deleteIfInCache(File file, Directory cache) async {
   // Normalized: a raw prefix compare let `cache/../elsewhere.zip` pass as
   // "inside the cache" and delete a file outside it (r97 panel).
-  final cachePath = Uri.directory(
-    cache.absolute.path,
-  ).normalizePath().toFilePath();
+  final cachePath = Uri.directory(cache.absolute.path)
+      .normalizePath()
+      .toFilePath();
   final filePath = Uri.file(file.absolute.path).normalizePath().toFilePath();
   if (!filePath.startsWith(cachePath)) return false;
   if (!await file.exists()) return false;

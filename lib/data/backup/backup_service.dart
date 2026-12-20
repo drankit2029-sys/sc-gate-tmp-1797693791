@@ -50,9 +50,11 @@ typedef BackupImportCounts = ({
   int settings,
   int entitlement,
   int files,
+
   /// Card photo links dropped because their image was not in the archive:
   /// the card imports, but its picture does not.
   int droppedImages,
+
   /// A non-fatal problem after the import committed (the replaced
   /// profile's old bytes could not be compacted away), or null.
   String? warning,
