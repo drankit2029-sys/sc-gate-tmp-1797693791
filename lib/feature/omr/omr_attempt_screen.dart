@@ -674,133 +674,71 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   // second run and changes the palette card height.
 
   Widget _questionCard(BuildContext context, PaperQuestion question) {
-    final theme = Theme.of(context);
     final answer = _answers[_index];
     final options = question.options ?? const <String>[];
     final marked = answer?.isMarkedForReview ?? false;
-    final stem = question.stemText?.trim() ?? '';
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(FeatureMetrics.cardPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return AttemptQuestionCard(
+      index: _index,
+      total: _questions.length,
+      marked: marked,
+      stem: question.stemText?.trim() ?? '',
+      stemKey: const ValueKey('omr-stem'),
+      imageAsset: question.imageAsset,
+      imageCaption: question.imageCaption,
+      imageAlt: question.imageAlt,
+      diagramKey: const ValueKey('omr-diagram'),
+      body: [
+        if (options.isEmpty)
+          Text(
+            'This question has no options (numeric). NEET bubbling expects '
+            'four options, so it grades as unattempted here.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ...attemptOptionTiles(
+          index: _index,
+          options: options,
+          answer: answer,
+          onSelect: _selectOption,
+          style: AttemptOptionStyle.neet,
+        ),
+        const SizedBox(height: FeatureMetrics.controlGap),
+        Wrap(
+          spacing: FeatureMetrics.omrOptionGap,
+          runSpacing: FeatureMetrics.omrOptionGap,
           children: [
-            Row(
-              children: [
-                Text(
-                  'Question ${_index + 1} of ${_questions.length}',
-                  style: theme.textTheme.labelLarge,
-                ),
-                const Spacer(),
-                if (marked)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: FeatureMetrics.controlGap,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.tertiaryContainer,
-                      borderRadius: BorderRadius.circular(
-                        FeatureMetrics.omrRadius,
-                      ),
-                    ),
-                    child: Text(
-                      'Marked for review',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onTertiaryContainer,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: FeatureMetrics.omrSectionGap),
-            Semantics(
-              // The switcher swaps the question silently: a screen reader
-              // stayed on the old node (r96 panel).
-              liveRegion: true,
-              child: Text(
-                stem.isEmpty
-                    ? 'Question ${_index + 1} (no stem text in this imported paper)'
-                    : stem,
-                key: const ValueKey('omr-stem'),
-                // Hierarchy: the stem is the question, the rows below are its
-                // answers. Both are 16 sp, and the option label sits on the
-                // darker row fill (11.61:1) while the stem sits on the card
-                // (8.70:1), so contrast alone ranks the answers above the
-                // question (round-54 census: stem 536 exact #F5F3F9 px in a
-                // 14-row band, each option label 91-101 px in an 11-12 row
-                // band). One weight step (w600 over bodyLarge w400) restores
-                // the reading order without changing size, line box or the
-                // option rows' geometry.
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
+            // Round-58 re-check of the "disabled Clear icon keeps the M3
+            // 38% wash" report (light omr_attempt/answered goldens): the
+            // icon follows the button foreground in both states. Exact
+            // counts in the 24 px icon box (x45-75, y795-818): disabled
+            // core #55555F 21 px, AA fringe #8A8A92 30 px; enabled core
+            // #444E7C 21 px, fringe #7F85A6 30 px. #8A8A92 is a ~67%
+            // coverage blend of #55555F over the card, not the 38%
+            // onSurface wash (#A6A5AB): the backspace stroke is thin, so
+            // its fringe outnumbers its core. No IconTheme override is
+            // needed; a regression test asserts the icon ink equals the
+            // resolved foreground in both states.
+            OutlinedButton.icon(
+              key: const ValueKey('omr-clear'),
+              onPressed: answer == null ? null : _clearAnswer,
+              style: attemptOutlinedActionStyle(
+                context,
+                overrideDisabledOutline: true,
               ),
+              icon: const Icon(Icons.backspace_outlined),
+              label: const Text('Clear'),
             ),
-            if (question.imageAsset != null) ...[
-              const SizedBox(height: FeatureMetrics.controlGap),
-              QuestionDiagram(
-                asset: question.imageAsset!,
-                caption: question.imageCaption,
-                alt: question.imageAlt,
-                imageKey: const ValueKey('omr-diagram'),
-                radius: FeatureMetrics.omrRadius,
+            OutlinedButton.icon(
+              key: const ValueKey('omr-mark'),
+              onPressed: _toggleMark,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, FeatureMetrics.controlHeight),
               ),
-            ],
-            const SizedBox(height: FeatureMetrics.pageGap),
-            if (options.isEmpty)
-              Text(
-                'This question has no options (numeric). NEET bubbling expects '
-                'four options, so it grades as unattempted here.',
-                style: theme.textTheme.bodySmall,
-              ),
-            ...attemptOptionTiles(
-              index: _index,
-              options: options,
-              answer: answer,
-              onSelect: _selectOption,
-              style: AttemptOptionStyle.neet,
-            ),
-            const SizedBox(height: FeatureMetrics.controlGap),
-            Wrap(
-              spacing: FeatureMetrics.omrOptionGap,
-              runSpacing: FeatureMetrics.omrOptionGap,
-              children: [
-                // Round-58 re-check of the "disabled Clear icon keeps the M3
-                // 38% wash" report (light omr_attempt/answered goldens): the
-                // icon follows the button foreground in both states. Exact
-                // counts in the 24 px icon box (x45-75, y795-818): disabled
-                // core #55555F 21 px, AA fringe #8A8A92 30 px; enabled core
-                // #444E7C 21 px, fringe #7F85A6 30 px. #8A8A92 is a ~67%
-                // coverage blend of #55555F over the card, not the 38%
-                // onSurface wash (#A6A5AB): the backspace stroke is thin, so
-                // its fringe outnumbers its core. No IconTheme override is
-                // needed; a regression test asserts the icon ink equals the
-                // resolved foreground in both states.
-                OutlinedButton.icon(
-                  key: const ValueKey('omr-clear'),
-                  onPressed: answer == null ? null : _clearAnswer,
-                  style: attemptOutlinedActionStyle(
-                    context,
-                    overrideDisabledOutline: true,
-                  ),
-                  icon: const Icon(Icons.backspace_outlined),
-                  label: const Text('Clear'),
-                ),
-                OutlinedButton.icon(
-                  key: const ValueKey('omr-mark'),
-                  onPressed: _toggleMark,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, FeatureMetrics.controlHeight),
-                  ),
-                  icon: Icon(marked ? Icons.flag : Icons.flag_outlined),
-                  label: Text(marked ? 'Unmark' : 'Mark'),
-                ),
-              ],
+              icon: Icon(marked ? Icons.flag : Icons.flag_outlined),
+              label: Text(marked ? 'Unmark' : 'Mark'),
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 

@@ -29,8 +29,8 @@ import '../../data/repositories/question_repository.dart';
 import '../../data/repositories/study_repository.dart';
 import '../common/attempt_nav_bar.dart';
 import '../common/attempt_option_tile.dart';
+import '../common/attempt_question_card.dart';
 import '../common/feature_metrics.dart';
-import '../common/question_diagram.dart';
 import '../common/motion.dart';
 import '../common/omr_timer.dart';
 import '../syllabus/chapter_titles.dart';
@@ -620,131 +620,80 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   }
 
   Widget _questionCard(BuildContext context, int index) {
-    final theme = Theme.of(context);
     final question = _questions[index];
     final answer = _answers[index];
     final options = question.options ?? const <String>[];
     final numeric = question.type == QuestionType.numeric;
     final marked = answer?.isMarkedForReview ?? false;
     final subject = jeeSubjectFor(question.syllabusItemId);
-    final stem = question.stemText?.trim() ?? '';
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(FeatureMetrics.cardPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return AttemptQuestionCard(
+      index: index,
+      total: _questions.length,
+      marked: marked,
+      stem: question.stemText?.trim() ?? '',
+      stemKey: const ValueKey('jee-stem'),
+      imageAsset: question.imageAsset,
+      imageCaption: question.imageCaption,
+      imageAlt: question.imageAlt,
+      diagramKey: const ValueKey('jee-diagram'),
+      middle: [
+        const SizedBox(height: FeatureMetrics.controlGap),
+        Wrap(
+          spacing: FeatureMetrics.omrOptionGap,
+          runSpacing: 4,
           children: [
-            Row(
-              children: [
-                Text(
-                  'Question ${index + 1} of ${_questions.length}',
-                  style: theme.textTheme.labelLarge,
-                ),
-                const Spacer(),
-                if (marked)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.tertiaryContainer,
-                      borderRadius: BorderRadius.circular(
-                        FeatureMetrics.omrRadius,
-                      ),
-                    ),
-                    child: Text(
-                      'Marked for review',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onTertiaryContainer,
-                      ),
-                    ),
-                  ),
-              ],
+            Chip(
+              key: const ValueKey('jee-subject-chip'),
+              label: Text(subject.label),
+              visualDensity: VisualDensity.compact,
             ),
-            const SizedBox(height: FeatureMetrics.controlGap),
-            Wrap(
-              spacing: FeatureMetrics.omrOptionGap,
-              runSpacing: 4,
-              children: [
-                Chip(
-                  key: const ValueKey('jee-subject-chip'),
-                  label: Text(subject.label),
-                  visualDensity: VisualDensity.compact,
-                ),
-                Chip(
-                  key: const ValueKey('jee-section-chip'),
-                  label: Text(
-                    numeric ? 'Section B · Integer' : 'Section A · MCQ',
-                  ),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-            const SizedBox(height: FeatureMetrics.omrSectionGap),
-            Text(
-              stem.isEmpty
-                  ? 'Question ${index + 1} (no stem text in this imported paper)'
-                  : stem,
-              key: const ValueKey('jee-stem'),
-              // Same hierarchy rule as the NEET OMR card: 16 sp stem one
-              // weight step above the 16 sp bodyLarge option labels, so the
-              // question out-ranks its answers without a size change or a
-              // reflow of the option rows.
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+            Chip(
+              key: const ValueKey('jee-section-chip'),
+              label: Text(
+                numeric ? 'Section B \u00b7 Integer' : 'Section A \u00b7 MCQ',
               ),
-            ),
-            if (question.imageAsset != null) ...[
-              const SizedBox(height: FeatureMetrics.controlGap),
-              QuestionDiagram(
-                asset: question.imageAsset!,
-                caption: question.imageCaption,
-                alt: question.imageAlt,
-                imageKey: const ValueKey('jee-diagram'),
-                radius: FeatureMetrics.omrRadius,
-              ),
-            ],
-            const SizedBox(height: FeatureMetrics.pageGap),
-            if (numeric)
-              _numericPanel(context, index)
-            else
-              ...attemptOptionTiles(
-                index: index,
-                options: options,
-                answer: answer,
-                onSelect: _selectOption,
-                style: AttemptOptionStyle.jee,
-              ),
-            const SizedBox(height: FeatureMetrics.controlGap),
-            Wrap(
-              spacing: FeatureMetrics.omrOptionGap,
-              runSpacing: FeatureMetrics.omrOptionGap,
-              children: [
-                OutlinedButton.icon(
-                  key: const ValueKey('jee-clear'),
-                  onPressed: answer == null ? null : _clearAnswer,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, FeatureMetrics.controlHeight),
-                  ),
-                  icon: const Icon(Icons.backspace_outlined),
-                  label: const Text('Clear'),
-                ),
-                OutlinedButton.icon(
-                  key: const ValueKey('jee-mark'),
-                  onPressed: _toggleMark,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, FeatureMetrics.controlHeight),
-                  ),
-                  icon: Icon(marked ? Icons.flag : Icons.flag_outlined),
-                  label: Text(marked ? 'Unmark' : 'Mark for review'),
-                ),
-              ],
+              visualDensity: VisualDensity.compact,
             ),
           ],
         ),
-      ),
+      ],
+      body: [
+        if (numeric)
+          _numericPanel(context, index)
+        else
+          ...attemptOptionTiles(
+            index: index,
+            options: options,
+            answer: answer,
+            onSelect: _selectOption,
+            style: AttemptOptionStyle.jee,
+          ),
+        const SizedBox(height: FeatureMetrics.controlGap),
+        Wrap(
+          spacing: FeatureMetrics.omrOptionGap,
+          runSpacing: FeatureMetrics.omrOptionGap,
+          children: [
+            OutlinedButton.icon(
+              key: const ValueKey('jee-clear'),
+              onPressed: answer == null ? null : _clearAnswer,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, FeatureMetrics.controlHeight),
+              ),
+              icon: const Icon(Icons.backspace_outlined),
+              label: const Text('Clear'),
+            ),
+            OutlinedButton.icon(
+              key: const ValueKey('jee-mark'),
+              onPressed: _toggleMark,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, FeatureMetrics.controlHeight),
+              ),
+              icon: Icon(marked ? Icons.flag : Icons.flag_outlined),
+              label: Text(marked ? 'Unmark' : 'Mark for review'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
