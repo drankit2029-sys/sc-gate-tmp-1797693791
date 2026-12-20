@@ -156,6 +156,9 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   bool get attemptRunning => _attemptRunning;
 
   @override
+  bool get attemptResumePending => resumePromptOpen;
+
+  @override
   void restartAttemptTicker() => _startTicker();
 
   @override
@@ -201,7 +204,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     if (widget.tickInterval <= Duration.zero) return;
     _ticker = Timer.periodic(widget.tickInterval, (_) {
       if (!mounted || _result != null) return;
-      if (_timer.isExpired) {
+      if (_timer.isExpired && !resumePromptOpen) {
         unawaited(_finishAttempt());
         return;
       }

@@ -204,6 +204,9 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   bool get attemptRunning => _attemptRunning;
 
   @override
+  bool get attemptResumePending => resumePromptOpen;
+
+  @override
   void restartAttemptTicker() => _startTimers();
 
   @override
@@ -224,7 +227,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
     _ticker = Timer.periodic(widget.tickInterval, (_) {
       if (!mounted || _result != null) return;
-      if (_timer.isExpired) {
+      if (_timer.isExpired && !resumePromptOpen) {
         unawaited(_finishAttempt());
         return;
       }

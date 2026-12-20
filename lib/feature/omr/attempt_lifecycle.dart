@@ -34,10 +34,19 @@ mixin AttemptLifecycle<T extends StatefulWidget>
   /// Grades and archives the sitting.
   Future<void> finishAttempt();
 
+  /// Whether the stored-draft prompt is open (expiry is deferred then).
+  bool get attemptResumePending => false;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!attemptRunning) return;
     if (state == AppLifecycleState.resumed) {
+      if (attemptResumePending) {
+        // The stored answers are not applied yet; the ticker finishes the
+        // sitting on its next tick once the prompt closes (r98 panel).
+        restartAttemptTicker();
+        return;
+      }
       if (attemptTimer.isExpired) {
         unawaited(finishAttempt());
       } else {

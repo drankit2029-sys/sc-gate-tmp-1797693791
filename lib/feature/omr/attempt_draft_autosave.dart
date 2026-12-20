@@ -76,19 +76,35 @@ mixin AttemptDraftAutosave<T extends StatefulWidget> on State<T> {
     }
   }
 
+  bool _resumePromptOpen = false;
+
+  /// True while the stored-draft prompt is on screen.
+  ///
+  /// The shells defer expiry while it is open: the stored answers are not
+  /// applied yet, so grading now archived an empty attempt and deleted the
+  /// draft the student was about to restore (r98 panel).
+  bool get resumePromptOpen => _resumePromptOpen;
+
   /// Offers to restore this sitting's unfinished draft.
   ///
   /// The shells had near-verbatim copies of this wiring (r95 panel).
-  Future<void> offerResume() => offerStoredDraft(
-    read: () => AttemptDraft.read(draftSettings, draftKey),
-    matches: draftBelongsTo,
-    dialogPrefix: draftDialogPrefix,
-    apply: applyDraft,
-    clear: clearStoredDraft,
-    // An expired draft is graded and archived, exactly like the on-screen
-    // expiry path - never silently deleted (r94 panel).
-    salvageExpired: salvageExpiredDraft,
-  );
+  Future<void> offerResume() async {
+    _resumePromptOpen = true;
+    try {
+      await offerStoredDraft(
+        read: () => AttemptDraft.read(draftSettings, draftKey),
+        matches: draftBelongsTo,
+        dialogPrefix: draftDialogPrefix,
+        apply: applyDraft,
+        clear: clearStoredDraft,
+        // An expired draft is graded and archived, exactly like the
+        // on-screen expiry path - never silently deleted (r94 panel).
+        salvageExpired: salvageExpiredDraft,
+      );
+    } finally {
+      _resumePromptOpen = false;
+    }
+  }
 
   /// Persists the current session, returning whether it reached storage.
   /// A failure never interrupts the attempt.

@@ -23,6 +23,7 @@ class _HarnessState extends State<_Harness>
   int restarts = 0;
   int pauses = 0;
   int finishes = 0;
+  bool resumePending = false;
 
   @override
   void initState() {
@@ -41,6 +42,9 @@ class _HarnessState extends State<_Harness>
 
   @override
   bool get attemptRunning => true;
+
+  @override
+  bool get attemptResumePending => resumePending;
 
   @override
   void restartAttemptTicker() => restarts++;
@@ -100,6 +104,20 @@ void main() {
     await tester.pump();
     expect(key.currentState!.restarts, 1);
     expect(key.currentState!.finishes, 0);
+  });
+
+  testWidgets('expiry waits while the resume prompt is open', (tester) async {
+    await pumpHarness(tester);
+    send(AppLifecycleState.paused);
+    now = now.add(const Duration(minutes: 11));
+    // The stored answers are not applied yet: finishing now would archive
+    // an empty attempt and delete the draft (r98 panel).
+    key.currentState!.resumePending = true;
+    send(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(key.currentState!.finishes, 0);
+    expect(key.currentState!.restarts, 1);
+    key.currentState!.resumePending = false;
   });
 
   testWidgets('resuming an expired attempt finishes it at once', (

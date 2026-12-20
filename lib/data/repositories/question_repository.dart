@@ -58,12 +58,10 @@ class QuestionRepository {
     // ledger holds more than one row - i.e. exactly after the first pack
     // load - and the caller swallowed that, leaving the backfill guard
     // dead when a partial ledger needed it (r98 panel).
-    final exists = await _db
-        .selectOnly(_db.packQuestions)
-        .addColumns([_db.packQuestions.packId])
-        .limit(1)
-        .getSingleOrNull();
-    return exists != null;
+    final query = _db.selectOnly(_db.packQuestions)
+      ..addColumns([_db.packQuestions.packId]);
+    query.limit(1);
+    return await query.getSingleOrNull() != null;
   }
 
   /// Adds [ids] to one pack's ledger without retiring anything.
