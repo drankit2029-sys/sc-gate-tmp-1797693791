@@ -74,6 +74,20 @@ void main() {
     );
     expect(kinds(plan), <CoachActionKind>[CoachActionKind.practice]);
     expect(plan.single.title, 'Practise Thermodynamics');
+    // Without a reason the old copy stays.
+    expect(plan.single.detail, contains('most costly chapter'));
+  });
+
+  test('the priority score explains why a weak chapter won', () {
+    final plan = buildCoachPlan(
+      now: now,
+      profile: const ExamProfile(),
+      dueReviews: 0,
+      streak: 1,
+      weakChapterTitle: 'Thermodynamics',
+      weakChapterReason: 'high forgetting risk',
+    );
+    expect(plan.single.detail, 'Top priority: high forgetting risk.');
   });
 
   test('a mock when nothing is due and no weak chapter is known', () {

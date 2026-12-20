@@ -8,7 +8,9 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/coach/topic_priority.dart';
 import '../../core/lifecycle/tab_visibility.dart';
+import '../../core/question/mastery.dart';
 import '../../core/syllabus/syllabus_seed.dart';
 import '../../data/db/app_database.dart';
 import '../../core/question/question.dart';
@@ -270,6 +272,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             settings: widget.settings,
             cards: widget.cards,
             attempts: widget.attempts,
+            questions: widget.questions,
             seedFuture: _seedFuture,
             dueCount: _dueStream,
             activityDates: _activityStream,
@@ -582,6 +585,7 @@ class _StreakCardState extends State<_StreakCard> {
 class _CoachCard extends StatefulWidget {
   const _CoachCard({
     required this.settings,
+    this.questions,
     required this.cards,
     required this.attempts,
     required this.seedFuture,
@@ -595,6 +599,9 @@ class _CoachCard extends StatefulWidget {
   final SettingsRepository settings;
   final CardRepository cards;
   final AttemptRepository attempts;
+
+  /// Bank repository for mastery; null in hosts without one.
+  final QuestionRepository? questions;
   final Future<SyllabusSeed> seedFuture;
 
   /// Shared ticking due count (see [_DashboardScreenState._dueStream]).
@@ -617,11 +624,11 @@ class _CoachCardState extends State<_CoachCard> {
 
   /// The chapter losing the most marks in recent attempts, named - the
   /// plan's targeted-practice action. Null when there is no history.
-  late final Future<({String id, String title})?> _weakChapter =
+  late final Future<({String id, String title, String reason})?> _weakChapter =
       _loadWeakChapter();
 
   /// Last resolved weak chapter (the future feeds it through setState).
-  ({String id, String title})? _weak;
+  ({String id, String title, String reason})? _weak;
 
   @override
   void initState() {
@@ -635,7 +642,7 @@ class _CoachCardState extends State<_CoachCard> {
     });
   }
 
-  Future<({String id, String title})?> _loadWeakChapter() async {
+  Future<({String id, String title, String reason})?> _loadWeakChapter() async {
     try {
       final attempts = await widget.attempts.recentAttempts(limit: 50);
       if (attempts.isEmpty) return null;
@@ -643,13 +650,42 @@ class _CoachCardState extends State<_CoachCard> {
       final seed = await widget.seedFuture;
       final stats = summarizeChapterCausesFrom(attempts, causes);
       if (stats.isEmpty) return null;
-      final weakest = stats.first;
+      // The researched priority score picks the topic, not just lost-marks
+      // order: mastery and confidence, coverage, recency and the exam
+      // countdown all count (r97 panel; see core/coach/topic_priority).
+      Map<String, MasteryState> mastery = const <String, MasteryState>{};
+      try {
+        mastery = await widget.questions?.masteryByTopic() ??
+            const <String, MasteryState>{};
+      } catch (_) {
+        // Without mastery the score still ranks by error evidence.
+      }
+      // Read the profile here, not from the state field: this future starts
+      // in the same frame as the profile load and would usually see null.
+      final profile = await loadExamProfile(widget.settings);
+      final daysToExam = profile.daysLeft(DateTime.now());
+      final ranked = rankTopics([
+        for (final stat in stats)
+          TopicPriorityInput(
+            topicId: stat.syllabusItemId,
+            // Wrong answers out of a damped count: an honest error share
+            // without a per-chapter attempt total here.
+            errorRate: stat.wrongCount / (stat.wrongCount + 3),
+            mastery: mastery[stat.syllabusItemId]?.mastery ?? 0,
+            confidence: mastery[stat.syllabusItemId]?.confidence ?? 0,
+            attempts: mastery[stat.syllabusItemId]?.attempts ?? 0,
+            mastered: (mastery[stat.syllabusItemId]?.mastery ?? 0) >= 0.9,
+            daysToExam: daysToExam,
+          ),
+      ]);
+      final weakest = ranked.first;
       final titles = <String, String>{
         for (final item in seed.items) item.id: item.title,
       };
       return (
-        id: weakest.syllabusItemId,
-        title: titles[weakest.syllabusItemId] ?? weakest.syllabusItemId,
+        id: weakest.topicId,
+        title: titles[weakest.topicId] ?? weakest.topicId,
+        reason: weakest.reason,
       );
     } catch (_) {
       // A missing seed or unreadable attempts just drops the suggestion.
@@ -709,6 +745,7 @@ class _CoachCardState extends State<_CoachCard> {
               // Unknown is not zero: an unloaded streak must not nag.
               streak: streak ?? 1,
               weakChapterTitle: _weak?.title,
+              weakChapterReason: _weak?.reason,
             );
             final date = profile.examDate;
             return Card(

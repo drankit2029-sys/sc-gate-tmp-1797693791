@@ -39,6 +39,7 @@ List<CoachAction> buildCoachPlan({
   required int dueReviews,
   required int streak,
   String? weakChapterTitle,
+  String? weakChapterReason,
 }) {
   final actions = <CoachAction>[];
   final daysLeft = profile.daysLeft(now);
@@ -71,7 +72,11 @@ List<CoachAction> buildCoachPlan({
       CoachAction(
         kind: CoachActionKind.practice,
         title: 'Practise $weak',
-        detail: 'Your most costly chapter in recent attempts.',
+        // The priority score's own reason: a coach that cannot explain why
+        // is not trusted (PLAN-coaching-replacement-v2 §4).
+        detail: weakChapterReason == null
+            ? 'Your most costly chapter in recent attempts.'
+            : 'Top priority: $weakChapterReason.',
       ),
     );
   } else if (dueReviews == 0 && (weak == null || weak.isEmpty)) {
