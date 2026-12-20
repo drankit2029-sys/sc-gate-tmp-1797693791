@@ -251,8 +251,9 @@ class PaperQuestion {
     );
   }
 
-  PaperQuestionType get type =>
-      (options?.isNotEmpty ?? false) ? PaperQuestionType.mcq : PaperQuestionType.numeric;
+  PaperQuestionType get type => (options?.isNotEmpty ?? false)
+      ? PaperQuestionType.mcq
+      : PaperQuestionType.numeric;
 
   /// The import-format shape [PaperImportParser] reads back.
   Map<String, Object?> toJson() => <String, Object?>{

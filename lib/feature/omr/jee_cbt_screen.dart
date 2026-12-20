@@ -209,7 +209,8 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     });
   }
 
-  bool _isNumeric(int index) => _questions[index].type == PaperQuestionType.numeric;
+  bool _isNumeric(int index) =>
+      _questions[index].type == PaperQuestionType.numeric;
 
   @override
   bool get draftWritable => !_submitted && _result == null;
