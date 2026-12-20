@@ -183,8 +183,9 @@ sections above describe the Android build only.
 
 Study Companion is intended for an audience aged **13 and over** and is not
 directed at children under 13. We do not knowingly collect information from
-children under 13. India's DPDP Act treats anyone under 18 as a child: if you
-are under 18, use the app only with a parent or guardian's consent. If a
+children under 13. The app does not ask for or verify your age. India's
+DPDP Act treats anyone under 18 as a child: if you are under 18, use the app
+only with a parent or guardian's consent. If a
 parent or guardian believes a child has provided information, contact us and
 we will help you delete it (uninstalling the app removes the local data).
 
