@@ -41,10 +41,7 @@ AnswerInputs _in({
 void main() {
   test('option answers keep the key set, sorted, and need one', () {
     final q = _q(const OptionAnswer(['C', 'A']));
-    final built = buildSubmittedAnswer(
-      q,
-      _in(selected: {'C', 'A'}),
-    )!;
+    final built = buildSubmittedAnswer(q, _in(selected: {'C', 'A'}))!;
     expect(built.optionKeys, <String>['A', 'C']);
     expect(isAnswerComplete(q, _in()), isFalse);
     expect(isAnswerComplete(q, _in(selected: {'B'})), isTrue);
@@ -52,10 +49,7 @@ void main() {
 
   test('ordering keeps insertion order and needs every item', () {
     final q = _q(const OrderedAnswer(['A', 'B', 'C']));
-    final built = buildSubmittedAnswer(
-      q,
-      _in(selected: {'C', 'A'}),
-    )!;
+    final built = buildSubmittedAnswer(q, _in(selected: {'C', 'A'}))!;
     expect(built.order, <String>['C', 'A']);
     expect(isAnswerComplete(q, _in(selected: {'C', 'A'})), isFalse);
     expect(isAnswerComplete(q, _in(selected: {'C', 'A', 'B'})), isTrue);
@@ -76,7 +70,9 @@ void main() {
 
   test('matrix drops empty rows and needs one selection', () {
     final q = _q(
-      const MatrixAnswer({'A': ['B']}),
+      const MatrixAnswer({
+        'A': ['B'],
+      }),
       options: const [
         QuestionOption(key: 'A', text: 'a'),
         QuestionOption(key: 'B', text: 'b'),
