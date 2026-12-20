@@ -371,6 +371,13 @@ class PurchaseService implements PurchaseController {
   /// a definitive answer revoke (round 31/33 panel).
   bool _restoreWasOwned = false;
 
+  /// Whether a payment for our SKU is still settling (UPI, cash, slow card).
+  ///
+  /// A pending purchase must never turn back into the buy card: restore and
+  /// timeout outcomes used to re-init to Available while the payment could
+  /// still settle, inviting a second purchase (r99 panel).
+  bool _pendingPurchase = false;
+
   /// Confirms an empty restore answer before revoking: the billing stream
   /// also forwards unrelated batches, so one empty list is not proof.
   Timer? _revokeConfirm;
@@ -592,6 +599,10 @@ class PurchaseService implements PurchaseController {
       _set(
         wasOwned
             ? const PurchaseOwned()
+            // A payment that is still settling outranks the timeout: the
+            // buy card must not reappear while it may yet complete.
+            : _pendingPurchase
+            ? const PurchasePending()
             : _product == null
             ? const PurchaseError(
                 'The unlock is not ready yet. Try again shortly.',
@@ -666,15 +677,21 @@ class PurchaseService implements PurchaseController {
       switch (purchase.status) {
         case StorePurchaseStatus.purchased:
         case StorePurchaseStatus.restored:
+          _pendingPurchase = false;
           await _grant(purchase);
           break;
         case StorePurchaseStatus.pending:
+          _pendingPurchase = true;
           _clearRestoreTimer();
           if (_current is! PurchaseOwned) _set(const PurchasePending());
           break;
         case StorePurchaseStatus.canceled:
+          // Captured before the clear: _clearRestoreTimer resets the flag,
+          // which made this owner-preserving branch dead (r99 panel).
+          final wasOwned = _restoreWasOwned;
+          _pendingPurchase = false;
           _clearRestoreTimer();
-          if (restoring && _restoreWasOwned) {
+          if (restoring && wasOwned) {
             // A cancel/error during restore is not proof the unlock is
             // gone: keep the local grant (r94 panel).
             _set(const PurchaseOwned());
@@ -685,8 +702,10 @@ class PurchaseService implements PurchaseController {
           }
           break;
         case StorePurchaseStatus.error:
+          final wasOwned = _restoreWasOwned;
+          _pendingPurchase = false;
           _clearRestoreTimer();
-          if (restoring && _restoreWasOwned) {
+          if (restoring && wasOwned) {
             _set(const PurchaseOwned());
           } else if (_current is! PurchaseOwned) {
             _set(
@@ -707,6 +726,7 @@ class PurchaseService implements PurchaseController {
           // waiting out the timeout (round 33 panel).
           _initialized = false;
           await init();
+          if (_pendingPurchase) _set(const PurchasePending());
         } else {
           // The store may have answered with everything the account owns and
           // ours is not in it (refunded, revoked, or a different account),
@@ -763,7 +783,11 @@ class PurchaseService implements PurchaseController {
     }
     if (purchase.pendingCompletePurchase) {
       try {
-        await _store.completePurchase(purchase);
+        // Bounded: a hung Play Billing call latched the UI in "Completing
+        // purchase..." forever and blocked the serialized event chain
+        // (r99 panel). A timeout takes the same not-confirmed path as an
+        // error - the grant stays, Play redelivers.
+        await _store.completePurchase(purchase).timeout(_storeTimeout);
       } catch (error) {
         // The unlock IS recorded locally but unacknowledged: Play refunds
         // unacknowledged purchases after ~3 days and redelivers them on the
