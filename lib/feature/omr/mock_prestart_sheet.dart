@@ -98,11 +98,7 @@ class _MockPrestartSheetState extends State<MockPrestartSheet> {
             const SizedBox(height: FeatureMetrics.pageGap),
             Row(
               children: [
-                Icon(
-                  Icons.shuffle,
-                  size: 18,
-                  color: scheme.onSurfaceVariant,
-                ),
+                Icon(Icons.shuffle, size: 18, color: scheme.onSurfaceVariant),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -125,7 +121,9 @@ class _MockPrestartSheetState extends State<MockPrestartSheet> {
                   ? null
                   : () => Navigator.of(context).pop(_seed),
               style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(FeatureMetrics.controlHeight),
+                minimumSize: const Size.fromHeight(
+                  FeatureMetrics.controlHeight,
+                ),
               ),
               child: const Text('Start mock'),
             ),
@@ -134,9 +132,7 @@ class _MockPrestartSheetState extends State<MockPrestartSheet> {
               Text(
                 'The bank has no questions this paper can use yet. '
                 'Load a pack in Practice first.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: scheme.error,
-                ),
+                style: theme.textTheme.bodySmall?.copyWith(color: scheme.error),
                 textAlign: TextAlign.center,
               ),
             ],
