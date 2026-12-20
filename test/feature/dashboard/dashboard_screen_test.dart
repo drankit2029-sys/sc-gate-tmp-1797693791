@@ -69,11 +69,14 @@ Future<void> _pumpDashboard(
   VoidCallback? onOpenSyllabus,
   QuestionRepository? questions,
   ThemeData? theme,
+  double textScale = 1,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: theme ?? ThemeData(useMaterial3: true),
-      home: DashboardScreen(
+      home: MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+        child: DashboardScreen(
         reviews: ReviewRepository(db, SettingsRepository(db)),
         attempts: AttemptRepository(db),
         settings: SettingsRepository(db),
@@ -84,6 +87,7 @@ Future<void> _pumpDashboard(
         onAddMistake: onAddMistake,
         onOpenSyllabus: onOpenSyllabus,
         loadSeed: _realSeed,
+        ),
       ),
     ),
   );
@@ -298,6 +302,21 @@ void main() {
       expect(find.byType(OmrScreen), findsOneWidget);
       await tester.pageBack();
       await tester.pumpAndSettle();
+
+      await _unmount(tester);
+    });
+
+    testWidgets('renders at 200% text without overflow', (tester) async {
+      tester.view.physicalSize = const Size(411, 891);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await _insertCard(db, cause: 'SILLY', dueAt: DateTime(2025, 12, 1));
+      await _pumpDashboard(tester, db, textScale: 2);
+      // A RenderFlex overflow reports through FlutterError.onError and fails
+      // the test on its own; this asserts the screen really built.
+      expect(find.byType(DashboardScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
 
       await _unmount(tester);
     });
