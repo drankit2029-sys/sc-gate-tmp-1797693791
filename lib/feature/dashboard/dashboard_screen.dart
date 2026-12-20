@@ -612,7 +612,6 @@ class _StreakCardState extends State<_StreakCard> {
 /// the plan below recomputes from the same streams the other cards watch.
 class _CoachCard extends StatefulWidget {
   const _CoachCard({
-    super.key,
     required this.settings,
     this.externalProfile,
     this.questions,
