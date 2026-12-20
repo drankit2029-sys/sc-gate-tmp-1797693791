@@ -41,6 +41,30 @@ void main() {
     await db.close();
   });
 
+  test('retiring a dropped pack keeps questions a live pack shares', () async {
+    final shared = jsonDecode(testPackJson) as Map<String, Object?>;
+    final packA = jsonEncode(shared);
+    final packB = jsonEncode(<String, Object?>{
+      ...shared,
+      'pack_id': 'other_v1',
+    });
+    await QuestionPackLoader(
+      repository: repo,
+      bundle: _MapBundle(<String, String>{'a.json': packA, 'b.json': packB}),
+      assetPaths: const <String>['a.json', 'b.json'],
+    ).load();
+    expect(await repo.countQuestions(), 2);
+
+    // Only pack b is bundled now: pack a's ledger rows retire, but every
+    // question it listed is still shared by b and must survive.
+    await QuestionPackLoader(
+      repository: repo,
+      bundle: _MapBundle(<String, String>{'b.json': packB}),
+      assetPaths: const <String>['b.json'],
+    ).load();
+    expect(await repo.countQuestions(), 2);
+  });
+
   test('a pack dropped from the bundle is retired from the bank', () async {
     await QuestionPackLoader(repository: repo, bundle: FakePackBundle()).load();
     expect(await repo.countQuestions(), 2);
