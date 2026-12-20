@@ -320,10 +320,10 @@ void main() {
     expect(
       (payload['tables'] as Map<String, dynamic>).keys.toSet(),
       {for (final table in db.allTables) table.entityName}
-          // The bundled bank, its per-pack ledger and the install anchor are
-          // not user content: the bank is rebuilt from assets and the ledger
-          // with it.
-          .difference({'questions', 'pack_questions', 'entitlement'}),
+      // The bundled bank, its per-pack ledger and the install anchor are
+      // not user content: the bank is rebuilt from assets and the ledger
+      // with it.
+      .difference({'questions', 'pack_questions', 'entitlement'}),
     );
     (payload['tables'] as Map<String, dynamic>)['entitlement'] = [
       EntitlementRow(

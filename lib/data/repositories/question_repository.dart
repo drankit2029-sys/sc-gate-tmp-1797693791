@@ -52,9 +52,7 @@ class QuestionRepository {
   /// full: the loader must do one full reload before reconciliation can
   /// trust the ledger (r97 panel).
   Future<bool> hasPackQuestions() async {
-    final row = await _db
-        .select(_db.packQuestions)
-        .getSingleOrNull();
+    final row = await _db.select(_db.packQuestions).getSingleOrNull();
     return row != null;
   }
 
@@ -67,14 +65,10 @@ class QuestionRepository {
     for (var start = 0; start < ids.length; start += chunk) {
       final end = start + chunk > ids.length ? ids.length : start + chunk;
       await _db.batch((b) {
-        b.insertAll(
-          _db.packQuestions,
-          [
-            for (final id in ids.sublist(start, end))
-              PackQuestionsCompanion.insert(packId: packId, questionId: id),
-          ],
-          mode: InsertMode.insertOrIgnore,
-        );
+        b.insertAll(_db.packQuestions, [
+          for (final id in ids.sublist(start, end))
+            PackQuestionsCompanion.insert(packId: packId, questionId: id),
+        ], mode: InsertMode.insertOrIgnore);
       });
     }
   }
@@ -106,17 +100,10 @@ class QuestionRepository {
       for (var start = 0; start < all.length; start += chunk) {
         final end = start + chunk > all.length ? all.length : start + chunk;
         await _db.batch((b) {
-          b.insertAll(
-            _db.packQuestions,
-            [
-              for (final id in all.sublist(start, end))
-                PackQuestionsCompanion.insert(
-                  packId: packId,
-                  questionId: id,
-                ),
-            ],
-            mode: InsertMode.insertOrIgnore,
-          );
+          b.insertAll(_db.packQuestions, [
+            for (final id in all.sublist(start, end))
+              PackQuestionsCompanion.insert(packId: packId, questionId: id),
+          ], mode: InsertMode.insertOrIgnore);
         });
       }
       if (removed.isNotEmpty) {
@@ -124,9 +111,9 @@ class QuestionRepository {
         // deleted. The ledger was already replaced above, so this read sees
         // the current state.
         final stillReferenced = {
-          for (final row in await (_db.select(_db.packQuestions)
-                ..where((t) => t.questionId.isIn(removed)))
-              .get())
+          for (final row in await (_db.select(
+            _db.packQuestions,
+          )..where((t) => t.questionId.isIn(removed))).get())
             row.questionId,
         };
         final orphans = [
@@ -137,9 +124,9 @@ class QuestionRepository {
           final end = start + chunk > orphans.length
               ? orphans.length
               : start + chunk;
-          await (_db.delete(_db.questions)
-                ..where((t) => t.id.isIn(orphans.sublist(start, end))))
-              .go();
+          await (_db.delete(
+            _db.questions,
+          )..where((t) => t.id.isIn(orphans.sublist(start, end)))).go();
         }
       }
     });
