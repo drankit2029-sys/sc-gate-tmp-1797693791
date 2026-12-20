@@ -622,5 +622,4 @@ class _PracticeScreenState extends State<PracticeScreen> {
     }
     return _questionView(context);
   }
-
 }
