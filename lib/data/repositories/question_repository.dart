@@ -138,41 +138,8 @@ class QuestionRepository {
       if (topicIds != null && topicIds.isNotEmpty) {
         clause = clause & t.topicId.isIn(topicIds);
       }
-      if (exams != null && exams.isNotEmpty) {
-        // The mask is the canonical exam membership: a question authored for
-        // one exam but marked as fitting another (mask 3 = JEE Main and
-        // Advanced) is served under both chips. The tag alone hid those
-        // rows; an unknown tag keeps the tag filter.
-        var mask = 0;
-        final unknown = <String>{};
-        for (final exam in exams) {
-          final bit = examMaskFor(exam);
-          if (bit == 0) {
-            unknown.add(exam);
-          } else {
-            mask |= bit;
-          }
-        }
-        Expression<bool>? byMask;
-        if (mask != 0) {
-          // An IN list over the defined mask values, not a bitwise AND: the
-          // AND cannot use the (status, exam_mask, random_key, id) index and
-          // made every exam filter a full bank scan at 1M rows (r97 panel).
-          // Stored masks are 0..knownExamMask (parse normalizes stale bits).
-          byMask = t.examMask.isIn(<int>[
-            for (var value = 0; value <= knownExamMask; value++)
-              if (value & mask != 0) value,
-          ]);
-        }
-        Expression<bool>? byTag;
-        if (unknown.isNotEmpty) byTag = t.exam.isIn(unknown);
-        final combined = byMask == null
-            ? byTag
-            : byTag == null
-            ? byMask
-            : byMask | byTag;
-        if (combined != null) clause = clause & combined;
-      }
+      final examClause = _examFilter(t, exams);
+      if (examClause != null) clause = clause & examClause;
       if (types != null && types.isNotEmpty) {
         clause = clause & t.type.isIn(types);
       }
@@ -252,6 +219,40 @@ class QuestionRepository {
   /// so a rare chapter stays reachable when a popular one holds thousands.
   /// The old fixed window claimed that but could not deliver it.
   ///
+  /// The exam filter shared by the sampler and the spread top-up.
+  ///
+  /// The mask is the canonical exam membership: a question authored for one
+  /// exam but marked as fitting another (mask 3 = JEE Main and Advanced) is
+  /// served under both chips. The tag alone hid those rows; an unknown tag
+  /// keeps the tag filter. Null when no exam is chosen.
+  static Expression<bool>? _examFilter(Questions t, Set<String>? exams) {
+    if (exams == null || exams.isEmpty) return null;
+    var mask = 0;
+    final unknown = <String>{};
+    for (final exam in exams) {
+      final bit = examMaskFor(exam);
+      if (bit == 0) {
+        unknown.add(exam);
+      } else {
+        mask |= bit;
+      }
+    }
+    Expression<bool>? byMask;
+    if (mask != 0) {
+      // An IN list over the defined mask values, not a bitwise AND: the AND
+      // cannot use the (status, exam_mask, random_key, id) index and made
+      // every exam filter a full bank scan at 1M rows (r97 panel). Stored
+      // masks are 0..knownExamMask (parse normalizes stale bits).
+      byMask = t.examMask.isIn(<int>[
+        for (var value = 0; value <= knownExamMask; value++)
+          if (value & mask != 0) value,
+      ]);
+    }
+    Expression<bool>? byTag;
+    if (unknown.isNotEmpty) byTag = t.exam.isIn(unknown);
+    return byMask == null ? byTag : byTag == null ? byMask : byMask | byTag;
+  }
+
   /// The result can exceed [limit] by up to two rows per chapter the window
   /// missed - that is the point of the guarantee, so callers must accept a
   /// little more than they asked for (r93 panel: the limit was undocumented).
@@ -300,15 +301,20 @@ class QuestionRepository {
     }
     for (final chapter in missing) {
       if (perChapter.containsKey(chapter)) continue;
+      // Reachability, not uniformity: a plain LIMIT over the chapter index
+      // is one cheap statement, where a full sample was a COUNT plus ordered
+      // slices (122-235 ms each at 1M) for every missed chapter (r97).
       extra.addAll(
-        await sampleQuestions(
-          limit: 2,
-          seed: seed,
-          subject: subject,
-          chapterIds: {chapter},
-          exams: exams,
-          types: types,
-        ),
+        await (_db.select(_db.questions)
+              ..where((t) => t.status.equals('published'))
+              ..where((t) => t.chapterId.equals(chapter))
+              ..where((t) => _examFilter(t, exams) ?? const Constant(true))
+              ..where(
+                (t) =>
+                    types == null ? const Constant(true) : t.type.isIn(types),
+              )
+              ..limit(2))
+            .get(),
       );
     }
     return <QuestionRow>[...rows, ...extra];

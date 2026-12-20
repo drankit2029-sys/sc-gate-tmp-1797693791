@@ -54,12 +54,7 @@ const Map<String, List<String>> _expectedColumns = {
     'random_key',
     'id',
   ],
-  'idx_questions_status_exam_mask': [
-    'status',
-    'exam_mask',
-    'random_key',
-    'id',
-  ],
+  'idx_questions_status_exam_mask': ['status', 'exam_mask', 'random_key', 'id'],
   'idx_reviews_card_reviewed': ['card_id', 'reviewed_at'],
 };
 

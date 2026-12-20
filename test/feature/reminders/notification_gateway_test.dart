@@ -145,10 +145,13 @@ void main() {
     expect(plugin.schedules.single['repeat'], isNull);
   });
 
-  test('cancelAll clears pending only, never the blocker notification', () async {
-    await notifier().cancelAll();
-    expect(plugin.calls, contains('cancelAllPending'));
-  });
+  test(
+    'cancelAll clears pending only, never the blocker notification',
+    () async {
+      await notifier().cancelAll();
+      expect(plugin.calls, contains('cancelAllPending'));
+    },
+  );
 
   test('pendingCount is the plugin pending count', () async {
     plugin.pending = <PendingNotificationRequest>[
@@ -190,8 +193,7 @@ void main() {
     final payload = const ReminderPayload.dueReminder(3).encode();
     plugin.onResponse!(
       NotificationResponse(
-        notificationResponseType:
-            NotificationResponseType.selectedNotification,
+        notificationResponseType: NotificationResponseType.selectedNotification,
         payload: payload,
       ),
     );
