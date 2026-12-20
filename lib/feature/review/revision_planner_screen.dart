@@ -19,6 +19,7 @@ import '../revision/memory_decks.dart';
 import '../revision/revision_model_store.dart';
 import '../../core/revision/revision_planner.dart';
 import '../../core/syllabus/syllabus_seed.dart';
+import '../../core/vault/cause_taxonomy.dart';
 import '../../data/repositories/study_repository.dart';
 import '../common/feature_metrics.dart';
 import '../common/page_width.dart';
@@ -1032,13 +1033,6 @@ final Map<Object, bool> _validationMemo = <Object, bool>{};
 /// Names the dominant tagged cause when it clearly dominates, a wrong
 /// streak worth a drill, or today's due count - never a fabricated pattern.
 String revisionCoachLine(ChapterRevisionRisk risk) {
-  const causeWords = <String, String>{
-    'A': 'application mistakes',
-    'R': 'recall gaps',
-    'W': 'misreading the question',
-    'S': 'silly mistakes',
-    'T': 'time pressure',
-  };
   final fragments = <String>[];
   String? topCode;
   var topCount = 0;
@@ -1053,7 +1047,7 @@ String revisionCoachLine(ChapterRevisionRisk risk) {
   // A strict majority: at exactly half the causes tie and "Mostly" would
   // name one of them arbitrarily (r95 panel).
   if (topCode != null && total >= 2 && topCount * 2 > total) {
-    fragments.add('Mostly ${causeWords[topCode] ?? topCode} here.');
+    fragments.add('Mostly ${CauseCodes.hints[topCode] ?? topCode} here.');
   }
   final driver = risk.topDriver;
   if (driver != null && fragments.length < 2) {

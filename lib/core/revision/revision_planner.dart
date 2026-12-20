@@ -65,16 +65,6 @@ final class RevisionCandidate {
   final int estimatedSeconds;
 
   bool isDue(DateTime now) => dueAt != null && !dueAt!.isAfter(now);
-
-  /// Share of this chapter's tagged mistakes carrying [code].
-  double causeRate(String code) {
-    var total = 0;
-    for (final count in causeCounts.values) {
-      total += count;
-    }
-    if (total == 0) return 0;
-    return (causeCounts[code] ?? 0) / total;
-  }
 }
 
 /// FSRS-6 retrievability of [candidate] at [at] (0 when never remembered).

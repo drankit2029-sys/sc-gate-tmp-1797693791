@@ -40,4 +40,16 @@ abstract final class CauseCodes {
     silly: 'Silly mistake',
     time: 'Time pressure',
   };
+
+  /// Phrases for a coach sentence ("Mostly recall gaps here.").
+  ///
+  /// The planner used to keep its own map, which is exactly the per-surface
+  /// drift this taxonomy exists to prevent (r99 panel).
+  static const Map<String, String> hints = <String, String>{
+    application: 'application mistakes',
+    recall: 'recall gaps',
+    wording: 'misreading the question',
+    silly: 'silly mistakes',
+    time: 'time pressure',
+  };
 }
