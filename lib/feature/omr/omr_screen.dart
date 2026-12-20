@@ -62,6 +62,7 @@ import 'omr_result_view.dart';
 import 'paper_keys.dart';
 import 'quick_log_screen.dart';
 
+part 'bank_mock_builder.dart';
 part 'omr_attempt_screen.dart';
 
 /// True when an imported paper opens the JEE CBT instead of NEET bubbling.
@@ -254,7 +255,6 @@ class _OmrScreenState extends State<OmrScreen> {
 
   /// Bank rows fetched per subject when building a full mock: enough to fill
   /// any section with a difficulty spread, bounded for the million-row bank.
-  static const int _bankMockSamplePerSubject = 400;
 
   /// Mode marker for a JEE draft (the JEE screen has no [OmrMode]).
   static const String _jeeMode = 'jee';
@@ -606,106 +606,29 @@ class _OmrScreenState extends State<OmrScreen> {
   Future<void> _buildBankMock(MockPattern pattern) async {
     final questions = widget.questions;
     if (questions == null) return;
-    // Fresh install: Practice normally loads the bundled packs, but a mock
-    // started here first used to read an empty bank and fail the build.
-    try {
-      final preload = widget.ensureBankLoaded;
-      if (preload != null) {
-        await preload();
-      } else {
-        await ensureBundledQuestionsLoaded(
-          questions,
-          loader: QuestionPackLoader(
-            repository: questions,
-            settings: widget.settings,
-          ),
-        );
-      }
-    } catch (_) {
-      // The shortfall message below stays honest if the load fails.
-    }
-    // The stored bank rows are mapped to the pure domain type; the row type
-    // itself stays out of this file (its generated name shadows Question).
-    // Sampled per subject in SQL: a full paper needs at most ~200 questions,
-    // and loading the whole bank first was minutes of decode at a million
-    // rows. The spread sampler tops up any chapter the 400-row window missed,
-    // so every chapter is reachable (a fixed window alone could not promise
-    // that). Difficulty spread is reported on the built paper (offBand).
-    // Each pattern draws only from its own exam's questions: a JEE Main
-    // item inside a JEE Advanced paper (or the reverse) measures the wrong
-    // marking scheme (r93 panel).
-    final examTag = switch (pattern.examConfig) {
-      ExamConfigs.neet => 'NEET',
-      ExamConfigs.jeeMain => 'JEE_MAIN',
-      _ => 'JEE_ADV',
-    };
-    // Every type some section can take, so a section is not starved by the
-    // small SQL window (a section with no type restriction accepts all).
-    final patternTypes = <String>{
-      for (final spec in pattern.sections)
-        if (spec.types != null)
-          for (final type in spec.types!) type.code,
-    };
-    final bank = <Question>[];
-    try {
-      for (final subject in await questions.bankSubjects()) {
-        // Filtered in SQL, not after the sample: the window is small, and a
-        // subject dominated by another exam could otherwise starve this one
-        // (r93 panel).
-        final rows = await questions.sampleQuestionsSpread(
-          limit: _bankMockSamplePerSubject,
-          subject: subject,
-          exams: <String>{examTag},
-          types: patternTypes.isEmpty ? null : patternTypes,
-        );
-        bank.addAll([for (final row in rows) ?questionFromRow(row)]);
-      }
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('The question bank could not be read: $error')),
-      );
-      return;
-    }
-    final paper = buildMockPaper(
-      bank: bank,
+    final build = await buildBankMockPaper(
+      questions: questions,
       pattern: pattern,
-      seed: DateTime.now().millisecondsSinceEpoch & 0x7fffffff,
       weights: _weights,
-      accepts: (question) =>
-          isMockGradeable(question) && question.exam == examTag,
+      ensureBankLoaded: widget.ensureBankLoaded,
+      settings: widget.settings,
     );
     if (!mounted) return;
-    if (paper.questionCount == 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('The bank has no questions this paper can use yet.'),
-        ),
-      );
+    final error = build.error;
+    if (error != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error)));
       return;
     }
-    final short = paper.shortfall;
-    if (short == 0 && paper.offBand > 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'The bank is thin at this paper\'s difficulty mix: '
-            '${paper.offBand} of ${paper.questionCount} questions came '
-            'from other levels.',
-          ),
-        ),
-      );
+    final notice = build.notice;
+    if (notice != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(notice)));
     }
-    if (short > 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'The bank is short by $short question${short == 1 ? '' : 's'} '
-            'for a full paper - this mock uses ${paper.questionCount}.',
-          ),
-        ),
-      );
-    }
+    final paper = build.paper;
+    if (paper == null) return;
     final imported = mockPaperToImport(paper);
     // No original body exists for a generated paper; and a stale one from a
     // previously imported paper must never be stored under this paperId.
