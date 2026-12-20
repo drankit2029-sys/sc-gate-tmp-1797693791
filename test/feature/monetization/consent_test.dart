@@ -37,6 +37,12 @@ class _FakeConsentGateway implements AdsConsentGateway {
   @override
   Future<bool> canRequestAds() async => canRequest;
 
+  /// Whether the student has a consent decision; required means none yet.
+  bool decisionMissing = false;
+
+  @override
+  Future<bool> consentDecisionMissing() async => decisionMissing;
+
   int privacyCalls = 0;
   bool privacyRequired = true;
   Object? privacyFailure;
@@ -63,6 +69,9 @@ class _SlowFormConsentGateway extends _FakeConsentGateway {
 class _HangingConsentGateway implements AdsConsentGateway {
   @override
   Future<void> resetConsent() async {}
+
+  @override
+  Future<bool> consentDecisionMissing() async => false;
 
   final Completer<void> _never = Completer<void>();
 
@@ -193,6 +202,22 @@ void main() {
       expect(await controller.ensureConsent(), isTrue);
       expect(gateway.updateCalls, 2);
       expect(gateway.formCalls, 1);
+    });
+
+    test('a dismissed form with no decision is not memoized', () async {
+      // The form was shown and dismissed: canRequestAds() is false but the
+      // SDK still reports the decision as required (r97 panel).
+      gateway.canRequest = false;
+      gateway.decisionMissing = true;
+      expect(await controller.ensureConsent(), isFalse);
+      expect(gateway.formCalls, 1);
+
+      // The student can still answer: the next surface re-offers the form.
+      gateway.decisionMissing = false;
+      gateway.canRequest = true;
+      expect(await controller.ensureConsent(), isTrue);
+      expect(gateway.updateCalls, 2);
+      expect(gateway.formCalls, 2);
     });
 
     test('denied consent returns false and stays memoized', () async {

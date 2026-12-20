@@ -34,6 +34,11 @@ abstract interface class AdsConsentGateway {
   /// Whether ads may be requested with the consent currently on record.
   Future<bool> canRequestAds();
 
+  /// Whether a consent decision exists: `required` means none yet (the
+  /// form was never answered), so a `false` from [canRequestAds] is not a
+  /// denial.
+  Future<bool> consentDecisionMissing();
+
   /// Whether UMP says the privacy options form is available to this user
   /// (it is not in every region, and only after consent info was refreshed).
   Future<bool> privacyOptionsRequired();
@@ -81,6 +86,11 @@ class UmpAdsConsentGateway implements AdsConsentGateway {
 
   @override
   Future<bool> canRequestAds() => ConsentInformation.instance.canRequestAds();
+
+  @override
+  Future<bool> consentDecisionMissing() async =>
+      await ConsentInformation.instance.getConsentStatus() ==
+      ConsentStatus.required;
 
   @override
   Future<bool> privacyOptionsRequired() async {
@@ -211,11 +221,19 @@ class AdsConsentController {
         formSkipped = true;
       }
       final granted = await _gateway.canRequestAds().timeout(gatewayTimeout);
-      // A false produced with the form skipped is not a decision: memoizing
-      // it would hide the form for the whole session even after the student
-      // returns to an ad surface (round 35 panel). A granted result is a
-      // decision (consent may already be settled) and is kept.
-      if (formSkipped && !granted) _consent = null;
+      // A false with no decision behind it is not a denial: memoizing it
+      // would hide the form for the whole session even after the student
+      // returns to an ad surface. That covers the skipped form (round 35
+      // panel) and a form the student dismissed without answering (r97
+      // panel: the SDK still reports the decision as required). A granted
+      // result is a decision and is kept.
+      if (!granted &&
+          (formSkipped ||
+              await _gateway.consentDecisionMissing().timeout(
+                gatewayTimeout,
+              ))) {
+        _consent = null;
+      }
       return granted;
     } catch (_) {
       // A consent-platform failure must never break the study app - and it

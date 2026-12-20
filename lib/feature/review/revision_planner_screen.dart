@@ -45,8 +45,9 @@ typedef ForgetRiskTrainer = Future<ForgetRiskModel> Function(
 
 /// Checks the holdout; injectable for the same reason as the trainer (a
 /// widget test's fake-async zone cannot complete a real isolate).
-typedef ForgetRiskValidator =
-    Future<bool> Function(List<({List<double> features, bool lapsed})> rows);
+typedef ForgetRiskValidator = Future<bool> Function(
+  List<({List<double> features, bool lapsed})> rows,
+);
 
 /// The production fit: 400 epochs over a year of review history would jank
 /// the planner's first frame, so it runs on a worker isolate (records and
