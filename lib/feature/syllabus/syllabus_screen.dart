@@ -782,7 +782,19 @@ class _SyllabusItemTile extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: InkWell(
+                // The row is the screen's primary control (tap advances the
+                // persisted stage, long-press opens the stage sheet), but a
+                // screen reader heard only the title and got no announcement
+                // of what changed (r97 panel). The stage value and the hints
+                // name both actions; the stage text beside the row stays a
+                // separate node for sighted scanning.
+                child: Semantics(
+                  button: true,
+                  value: '$stage/$syllabusStageCount stages',
+                  hint: 'Advances one stage; long press to choose',
+                  onTapHint: 'Advance stage',
+                  onLongPressHint: 'Choose stage',
+                  child: InkWell(
                   key: ValueKey('syllabus-item-${item.id}'),
                   onTap: onAdvance,
                   onLongPress: onLongPress,
@@ -820,6 +832,7 @@ class _SyllabusItemTile extends StatelessWidget {
                         ],
                       ),
                     ),
+                  ),
                   ),
                 ),
               ),

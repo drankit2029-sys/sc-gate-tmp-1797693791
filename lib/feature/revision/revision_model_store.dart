@@ -61,8 +61,13 @@ Future<void> saveRevisionModel(
 ) => settings.setJson(revisionModelKey, jsonEncode(model.toJson()));
 
 /// One labelled example: [features] as seen at review time, [lapsed] when
-/// the answer was forgotten (FSRS grade 1, "Again").
-typedef RevisionSample = ({List<double> features, bool lapsed});
+/// the answer was forgotten (FSRS grade 1, "Again"), and when it happened so
+/// a chronological holdout can split it.
+typedef RevisionSample = ({
+  List<double> features,
+  bool lapsed,
+  DateTime at,
+});
 
 /// Rebuilds training samples from stored review history.
 ///
@@ -119,6 +124,7 @@ List<RevisionSample> revisionTrainingData({
       samples.add((
         features: <double>[(1 - retrievability).clamp(0.0, 1.0), difficulty],
         lapsed: current.rating == 1,
+        at: current.reviewedAt,
       ));
     }
   }

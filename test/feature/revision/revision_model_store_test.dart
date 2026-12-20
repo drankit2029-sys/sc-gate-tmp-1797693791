@@ -76,6 +76,8 @@ void main() {
     );
     expect(samples, hasLength(1));
     expect(samples.single.lapsed, isTrue);
+    // The sample carries the review time: the holdout split is chronological.
+    expect(samples.single.at, t0.add(const Duration(days: 10)));
     final features = samples.single.features;
     // Only review-recorded values: no current chapter snapshot is applied
     // to a past event (r95 panel).

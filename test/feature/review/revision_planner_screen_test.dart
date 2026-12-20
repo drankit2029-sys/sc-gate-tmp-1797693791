@@ -57,7 +57,10 @@ void main() {
             File('assets/syllabus_seed.json').readAsStringSync(),
           ),
           deckLoader: deckLoader ?? oneDeck,
-          trainer: (data) async => ForgetRiskModel.train(data),
+          trainer: (data) async => ForgetRiskModel.train([
+            for (final sample in data)
+              (features: sample.features, lapsed: sample.lapsed),
+          ]),
         ),
       ),
     );
@@ -232,23 +235,32 @@ void main() {
   testWidgets('enough reviews train the model and the plan says so', (
     tester,
   ) async {
-    final cardId = await seedDueCard();
+    final firstCard = await seedDueCard();
     final t0 = DateTime.utc(2026, 1, 1);
-    for (var i = 0; i < 32; i++) {
-      await db
-          .into(db.reviews)
-          .insert(
-            ReviewsCompanion.insert(
-              cardId: cardId,
-              reviewedAt: t0.add(Duration(days: 5 * i)),
-              rating: i.isEven ? 1 : 3,
-              elapsedDays: i == 0 ? 0 : 5,
-              scheduledDaysBefore: 5,
-              stabilityAfter: 10,
-              difficultyAfter: 5,
-              stateAfter: 'review',
-            ),
-          );
+    // Twelve distinct cards: samples are per review, so one heavily
+    // reviewed card must not satisfy the training minimum alone (r96 panel).
+    // Lapses follow difficulty, so the model beats the flat baseline and the
+    // chronological holdout accepts it.
+    for (var card = firstCard; card < firstCard + 12; card++) {
+      if (card > firstCard) {
+        await CardRepository(db).insertCard(front: 'Card $card', back: 'A');
+      }
+      for (var j = 0; j < 6; j++) {
+        await db
+            .into(db.reviews)
+            .insert(
+              ReviewsCompanion.insert(
+                cardId: card,
+                reviewedAt: t0.add(Duration(days: 5 * j, hours: card)),
+                rating: j.isEven ? 3 : 1,
+                elapsedDays: j == 0 ? 0 : 5,
+                scheduledDaysBefore: 5,
+                stabilityAfter: 10,
+                difficultyAfter: j.isEven ? 2 : 9,
+                stateAfter: 'review',
+              ),
+            );
+      }
     }
 
     await pump(tester);

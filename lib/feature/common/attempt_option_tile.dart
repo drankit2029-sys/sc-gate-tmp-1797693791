@@ -128,8 +128,17 @@ class AttemptOptionTile extends StatelessWidget {
         type: MaterialType.transparency,
         child: Semantics(
           // The chosen row is marked by its fill (and, on NEET, a check
-          // glyph); expose the same state to assistive tech.
-          selected: selected,
+          // glyph); expose the same state to assistive tech. The rows are one
+          // choice group, so the state is `checked` inside a mutually
+          // exclusive group with a composed label - `selected` alone carried
+          // no role and read as a plain "selected" node (r97 panel).
+          checked: selected,
+          inMutuallyExclusiveGroup: true,
+          label:
+              'Option ${jee ? String.fromCharCode(65 + option) : option + 1}: '
+              '$text${selected ? ', selected' : ''}',
+          excludeSemantics: true,
+          onTap: onTap,
           child: InkWell(
             key: ValueKey('$prefix-option-$index-$option'),
             onTap: onTap,

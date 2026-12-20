@@ -124,7 +124,7 @@ final class ForgetRiskModel {
 
   /// Fewest examples of each outcome (lapsed / not) before a fit is trusted.
   static const int minClassSamples = 3;
-  static const int version = 2;
+  static const int version = 3;
 
   /// Bias first, then one weight per feature.
   final List<double> weights;
@@ -168,6 +168,48 @@ final class ForgetRiskModel {
 
   /// Smallest weight x value that counts as a real driver (see [topDriver]).
   static const double minDriverContribution = 0.2;
+
+  /// Distinct cards a training set needs before a fit is trusted: samples are
+  /// per review, so one heavily reviewed card alone could satisfy
+  /// [minSamples] (r96 panel).
+  static const int minDistinctCards = 10;
+
+  /// Fraction of the chronologically newest examples kept for the holdout.
+  static const double holdoutFraction = 0.2;
+
+  /// Fewest held-out examples before the comparison means anything.
+  static const int minHoldoutSamples = 10;
+
+  /// Whether a fit trained on the older [samples] predicts the newer holdout
+  /// better than the FSRS-only baseline (1 - retrievability).
+  ///
+  /// [samples] must be in chronological order, oldest first. The head trains
+  /// and the tail scores, so the answer is an honest out-of-sample one; a
+  /// model that cannot beat the baseline must not re-rank the plan nor claim
+  /// a pattern in the UI (r96 panel).
+  static bool beatsBaseline(
+    List<({List<double> features, bool lapsed})> samples,
+  ) {
+    final holdoutSize = (samples.length * holdoutFraction).round();
+    if (holdoutSize < minHoldoutSamples) return false;
+    final split = samples.length - holdoutSize;
+    final model = train(samples.sublist(0, split));
+    if (!model.isReady) return false;
+    double loss(double p, bool lapsed) {
+      final q = p.clamp(1e-6, 1 - 1e-6);
+      return lapsed ? -math.log(q) : -math.log(1 - q);
+    }
+
+    var modelLoss = 0.0;
+    var baselineLoss = 0.0;
+    for (final row in samples.sublist(split)) {
+      final predicted = model.tryPredict(row.features) ?? 0.5;
+      modelLoss += loss(predicted, row.lapsed);
+      // The FSRS-only guess is exactly the first feature: P(forget) = 1 - R.
+      baselineLoss += loss(row.features[0].clamp(0.0, 1.0), row.lapsed);
+    }
+    return modelLoss < baselineLoss;
+  }
 
   static ForgetRiskModel untrained() =>
       ForgetRiskModel(weights: const <double>[], samples: 0);

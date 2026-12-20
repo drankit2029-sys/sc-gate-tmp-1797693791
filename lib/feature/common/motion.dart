@@ -12,8 +12,14 @@ import 'package:material_ui/material_ui.dart';
 
 /// Durations and curves for state changes.
 abstract final class MotionTokens {
+  /// Pressed-state / ink feedback (the Material state layer).
+  static const Duration press = Duration(milliseconds: 100);
+
   /// Chip, checkbox, switch and option fill changes.
   static const Duration selection = Duration(milliseconds: 150);
+
+  /// Outgoing half of a content cross-fade.
+  static const Duration swapOut = Duration(milliseconds: 120);
 
   /// Incoming half of a content cross-fade.
   static const Duration swapIn = Duration(milliseconds: 200);

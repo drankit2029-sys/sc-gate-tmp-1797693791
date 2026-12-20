@@ -50,8 +50,14 @@ typedef ForgetRiskTrainer = Future<ForgetRiskModel> Function(
 /// The web target has no Isolate.run, where the old version failed silently
 /// inside a catch and the model never trained (r89 panel): train inline there.
 Future<ForgetRiskModel> trainForgetRiskOffThread(List<RevisionSample> data) {
-  if (kIsWeb) return Future.value(ForgetRiskModel.train(data));
-  return Isolate.run(() => ForgetRiskModel.train(data));
+  // The trainer takes the plain (features, lapsed) rows: the sample's
+  // timestamp is only for the chronological holdout split.
+  final rows = [
+    for (final sample in data)
+      (features: sample.features, lapsed: sample.lapsed),
+  ];
+  if (kIsWeb) return Future.value(ForgetRiskModel.train(rows));
+  return Isolate.run(() => ForgetRiskModel.train(rows));
 }
 
 class RevisionPlannerScreen extends StatefulWidget {
@@ -241,12 +247,27 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       // minimum, and the whole history at a million reviews is tens of MB
       // (r96 panel).
       final reviews = await widget.reviews.recentReviews(limit: 20000);
+      // Samples are per review: one heavily reviewed card could satisfy the
+      // sample minimum alone, so distinct cards are required too (r96 panel).
+      final distinctCards = reviews.map((review) => review.cardId).toSet();
       final data = revisionTrainingData(
         reviews: reviews,
         cardsById: {for (final card in cards) card.id: card},
       );
-      ForgetRiskModel? model = stored.isReady ? stored : null;
-      if (data.length >= ForgetRiskModel.minSamples &&
+      // The holdout is only meaningful chronologically: train on the older
+      // examples, score on the newer ones, and use the model only when it
+      // beats the FSRS baseline out of sample (r96 panel).
+      final chronological = data.toList()
+        ..sort((a, b) => a.at.compareTo(b.at));
+      final validated =
+          distinctCards.length >= ForgetRiskModel.minDistinctCards &&
+          ForgetRiskModel.beatsBaseline([
+            for (final sample in chronological)
+              (features: sample.features, lapsed: sample.lapsed),
+          ]);
+      ForgetRiskModel? model = stored.isReady && validated ? stored : null;
+      if (validated &&
+          data.length >= ForgetRiskModel.minSamples &&
           (!stored.isReady || stored.samples < data.length)) {
         model = await (widget.trainer ?? trainForgetRiskOffThread)(data);
         await saveRevisionModel(settings, model);

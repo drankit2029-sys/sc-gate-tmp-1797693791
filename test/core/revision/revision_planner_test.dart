@@ -129,6 +129,35 @@ void main() {
     expect(model.tryPredict(const [0.1, 0.5]), lessThan(0.3));
   });
 
+  List<({List<double> features, bool lapsed})> rows(
+    int count, {
+    required bool Function(int i) lapsedAt,
+  }) => [
+    for (var i = 0; i < count; i++)
+      (features: <double>[0.5, (i % 10) / 10], lapsed: lapsedAt(i)),
+  ];
+
+  test('the holdout rejects a model that cannot beat the FSRS baseline', () {
+    // The head teaches "high difficulty lapses", the tail inverts it: the
+    // learned weight is actively wrong out of sample, so the model must not
+    // be trusted over the constant baseline.
+    final data = rows(
+      240,
+      lapsedAt: (i) => i < 192 ? (i % 10) / 10 > 0.5 : (i % 10) / 10 <= 0.5,
+    );
+    expect(ForgetRiskModel.beatsBaseline(data), isFalse);
+    // Too small a holdout says nothing either way.
+    expect(ForgetRiskModel.beatsBaseline(data.sublist(0, 40)), isFalse);
+  });
+
+  test('the holdout accepts a model that generalizes the pattern', () {
+    // The first feature is uninformative (constant), so the baseline is a
+    // coin flip; the label follows the second feature and the model learns
+    // it - the holdout must see the improvement.
+    final data = rows(240, lapsedAt: (i) => (i % 10) / 10 > 0.5);
+    expect(ForgetRiskModel.beatsBaseline(data), isTrue);
+  });
+
   test('weights round-trip through JSON and foreign versions are refused', () {
     final model = ForgetRiskModel.train([
       for (var i = 0; i < 40; i++)

@@ -11,6 +11,7 @@ import '../../core/syllabus/syllabus_seed.dart';
 import '../../data/repositories/question_repository.dart';
 import '../../data/repositories/study_repository.dart';
 import '../common/feature_metrics.dart';
+import '../common/semantics_text.dart';
 import '../syllabus/syllabus_seed_loader.dart';
 import 'question_pack_loader.dart';
 import 'quick_test_screen.dart';
@@ -126,7 +127,7 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
           FeatureMetrics.listBottom,
         ),
         children: [
-          Text('Exam', style: theme.textTheme.titleSmall),
+          Heading('Exam', style: theme.textTheme.titleSmall),
           const SizedBox(height: FeatureMetrics.controlGap),
           Wrap(
             spacing: FeatureMetrics.controlGap,
@@ -148,7 +149,7 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
             ],
           ),
           const SizedBox(height: FeatureMetrics.pageGap),
-          Text('Difficulty', style: theme.textTheme.titleSmall),
+          Heading('Difficulty', style: theme.textTheme.titleSmall),
           const SizedBox(height: FeatureMetrics.controlGap),
           Wrap(
             spacing: FeatureMetrics.controlGap,
@@ -170,7 +171,7 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
             ],
           ),
           const SizedBox(height: FeatureMetrics.pageGap),
-          Text('Questions', style: theme.textTheme.titleSmall),
+          Heading('Questions', style: theme.textTheme.titleSmall),
           const SizedBox(height: FeatureMetrics.controlGap),
           SegmentedButton<int>(
             key: const ValueKey('quick-setup-count'),
@@ -185,7 +186,7 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
           const SizedBox(height: FeatureMetrics.pageGap),
           Row(
             children: [
-              Expanded(child: Text('Time', style: theme.textTheme.titleSmall)),
+              Expanded(child: Heading('Time', style: theme.textTheme.titleSmall)),
               // A practice mode, not an exam simulation: untimed drills are
               // part of the full testing environment the brief asks for.
               FilterChip(
@@ -210,7 +211,7 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
             selected: <int>{_minutes},
           ),
           const SizedBox(height: FeatureMetrics.pageGap),
-          Text('Chapters', style: theme.textTheme.titleSmall),
+          Heading('Chapters', style: theme.textTheme.titleSmall),
           const SizedBox(height: FeatureMetrics.controlGap),
           OutlinedButton.icon(
             key: const ValueKey('quick-setup-chapters'),

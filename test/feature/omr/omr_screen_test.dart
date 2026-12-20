@@ -8,6 +8,8 @@ import 'dart:io';
 import 'dart:ui' show Tristate;
 
 import 'package:drift/native.dart';
+import 'dart:ui' show CheckedState;
+
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1010,8 +1012,9 @@ void main() {
       SemanticsData rowSemantics(int option) => tester
           .getSemantics(find.byKey(ValueKey('omr-option-0-$option')))
           .getSemanticsData();
-      expect(rowSemantics(0).flagsCollection.isSelected, Tristate.isTrue);
-      expect(rowSemantics(1).flagsCollection.isSelected, Tristate.isFalse);
+      // One choice group: the row is a checked radio-like option now.
+      expect(rowSemantics(0).flagsCollection.isChecked, CheckedState.isTrue);
+      expect(rowSemantics(1).flagsCollection.isChecked, CheckedState.isFalse);
       expect(
         _contrast(fill, siblingDecoration.color!),
         greaterThanOrEqualTo(3.0),
@@ -1654,6 +1657,37 @@ void main() {
     expect(bubble(1).label, contains('Question 2'));
     expect(bubble(1).label, contains('current'));
     expect(bubble(0).label, isNot(contains('current')));
+
+    semantics.dispose();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('option rows announce as one choice group', (tester) async {
+    // A screen reader must hear a radio-like choice with its text, not a
+    // bare "selected" node (r97 panel).
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final semantics = tester.ensureSemantics();
+    await pumpAttempt(tester, loadFixture());
+
+    SemanticsData row(int option) => tester
+        .getSemantics(find.byKey(ValueKey('omr-option-0-$option')))
+        .getSemanticsData();
+
+    expect(row(0).flagsCollection.isInMutuallyExclusiveGroup, isTrue);
+    expect(row(1).flagsCollection.isInMutuallyExclusiveGroup, isTrue);
+    expect(row(0).label, startsWith('Option 1:'));
+    expect(row(0).label, isNot(contains('selected')));
+
+    await tapKey(tester, const ValueKey('omr-option-0-0'));
+    await tester.pumpAndSettle(const Duration(milliseconds: 50));
+
+    expect(row(0).flagsCollection.isChecked, CheckedState.isTrue);
+    expect(row(0).label, endsWith(', selected'));
+    expect(row(1).flagsCollection.isChecked, CheckedState.isFalse);
 
     semantics.dispose();
     await tester.pumpWidget(const SizedBox.shrink());
