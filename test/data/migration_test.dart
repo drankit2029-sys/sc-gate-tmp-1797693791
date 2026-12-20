@@ -163,15 +163,20 @@ Future<File> _writeV1Database(
     await db.customSelect('SELECT 1').get();
 
     await db.customStatement('PRAGMA foreign_keys = OFF');
-    for (final table in const <String>[
-      'reviews',
-      'cards',
-      'progress',
-      'attempts',
-      'settings',
-      'entitlement',
-    ]) {
-      await db.customStatement('DROP TABLE IF EXISTS $table');
+    // Every table, not a hand-kept six: the leftovers from later versions
+    // (questions, question_attempts, test_sessions, topic_stats,
+    // pack_questions and their indexes) made the shape comparison pass even
+    // if a migration block were deleted (r98 panel).
+    final tables = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name NOT LIKE 'sqlite_%'",
+        )
+        .get();
+    for (final row in tables) {
+      await db.customStatement(
+        'DROP TABLE IF EXISTS ${row.read<String>('name')}',
+      );
     }
     for (final ddl in _v1Ddl) {
       await db.customStatement(ddl);

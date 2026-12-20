@@ -384,9 +384,6 @@ class AppDatabase extends _$AppDatabase {
       // The history list and the progress report order by start time too.
       'CREATE INDEX IF NOT EXISTS idx_attempts_started_at '
           'ON attempts (started_at)',
-      // The reconciliation looks up every pack holding a candidate id.
-      'CREATE INDEX IF NOT EXISTS idx_pack_questions_question '
-          'ON pack_questions (question_id)',
       // v13: combined filters. Each single-chip index above leaves the
       // other filter columns outside the index, so a subject+chapter
       // DISTINCT or an exam-mask+type COUNT did a table lookup per row -
@@ -405,11 +402,26 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
+  /// The pack ledger's reverse index.
+  ///
+  /// Kept out of [_createIndexes] on purpose: that list runs in every
+  /// `from < N` step, and `pack_questions` only exists from v12. A real v1
+  /// database hit "no such table" on the first pre-v12 step - the old
+  /// migration fixture never noticed because it left the current table
+  /// behind (r98 panel).
+  Future<void> _createLedgerIndex() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_pack_questions_question '
+      'ON pack_questions (question_id)',
+    );
+  }
+
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await _createIndexes();
+      await _createLedgerIndex();
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -539,6 +551,7 @@ class AppDatabase extends _$AppDatabase {
         // questions). An upgrade starts with it empty; the loader then does
         // one full reload so it can record every pack before trusting it.
         await m.createTable(packQuestions);
+        await _createLedgerIndex();
         await _createIndexes();
       }
       if (from < 13) {
