@@ -46,6 +46,105 @@ class QuestionRepository {
     });
   }
 
+  /// Whether any pack has recorded its question ids yet.
+  ///
+  /// An upgraded install starts with the ledger empty while the bank is
+  /// full: the loader must do one full reload before reconciliation can
+  /// trust the ledger (r97 panel).
+  Future<bool> hasPackQuestions() async {
+    final row = await _db
+        .select(_db.packQuestions)
+        .getSingleOrNull();
+    return row != null;
+  }
+
+  /// Adds [ids] to one pack's ledger without retiring anything.
+  ///
+  /// For a pack with parse errors: its unreadable entries must not count as
+  /// removed (r97 panel).
+  Future<void> recordPackQuestions(String packId, List<String> ids) async {
+    const chunk = 2000;
+    for (var start = 0; start < ids.length; start += chunk) {
+      final end = start + chunk > ids.length ? ids.length : start + chunk;
+      await _db.batch((b) {
+        b.insertAll(
+          _db.packQuestions,
+          [
+            for (final id in ids.sublist(start, end))
+              PackQuestionsCompanion.insert(packId: packId, questionId: id),
+          ],
+          mode: InsertMode.insertOrIgnore,
+        );
+      });
+    }
+  }
+
+  /// Replaces one pack's question-id ledger and retires what it dropped.
+  ///
+  /// [ids] is the pack as parsed NOW. An id that was in this pack before and
+  /// is gone now is deleted from the bank only when NO pack references it
+  /// any more - a question shared between packs must survive. One
+  /// transaction: a kill cannot leave the ledger and the bank disagreeing.
+  Future<void> reconcilePackQuestions(String packId, List<String> ids) async {
+    await _db.transaction(() async {
+      final previous = {
+        for (final row in await (_db.select(
+          _db.packQuestions,
+        )..where((t) => t.packId.equals(packId))).get())
+          row.questionId,
+      };
+      final current = ids.toSet();
+      final removed = [
+        for (final id in previous)
+          if (!current.contains(id)) id,
+      ];
+      await (_db.delete(
+        _db.packQuestions,
+      )..where((t) => t.packId.equals(packId))).go();
+      const chunk = 2000;
+      final all = ids.toList(growable: false);
+      for (var start = 0; start < all.length; start += chunk) {
+        final end = start + chunk > all.length ? all.length : start + chunk;
+        await _db.batch((b) {
+          b.insertAll(
+            _db.packQuestions,
+            [
+              for (final id in all.sublist(start, end))
+                PackQuestionsCompanion.insert(
+                  packId: packId,
+                  questionId: id,
+                ),
+            ],
+            mode: InsertMode.insertOrIgnore,
+          );
+        });
+      }
+      if (removed.isNotEmpty) {
+        // An id another pack still lists is not gone: only true orphans are
+        // deleted. The ledger was already replaced above, so this read sees
+        // the current state.
+        final stillReferenced = {
+          for (final row in await (_db.select(_db.packQuestions)
+                ..where((t) => t.questionId.isIn(removed)))
+              .get())
+            row.questionId,
+        };
+        final orphans = [
+          for (final id in removed)
+            if (!stillReferenced.contains(id)) id,
+        ];
+        for (var start = 0; start < orphans.length; start += chunk) {
+          final end = start + chunk > orphans.length
+              ? orphans.length
+              : start + chunk;
+          await (_db.delete(_db.questions)
+                ..where((t) => t.id.isIn(orphans.sublist(start, end))))
+              .go();
+        }
+      }
+    });
+  }
+
   Future<QuestionRow?> getQuestion(String id) {
     return (_db.select(
       _db.questions,

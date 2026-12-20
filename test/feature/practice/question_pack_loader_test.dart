@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/data/db/app_database.dart';
 import 'package:study_companion/data/repositories/question_repository.dart';
@@ -6,6 +9,24 @@ import 'package:study_companion/data/repositories/study_repository.dart';
 import 'package:study_companion/feature/practice/question_pack_loader.dart';
 
 import 'practice_fixtures.dart';
+
+/// Serves path -> content, for tests that need more than one pack.
+class _MapBundle extends AssetBundle {
+  _MapBundle(this.files);
+
+  final Map<String, String> files;
+
+  @override
+  Future<ByteData> load(String key) async =>
+      throw UnimplementedError('binary assets are not used by the loader');
+
+  @override
+  Future<String> loadString(String key, {bool cache = true}) async {
+    final content = files[key];
+    if (content == null) throw Exception('asset missing: $key');
+    return content;
+  }
+}
 
 void main() {
   late AppDatabase db;
@@ -98,6 +119,107 @@ void main() {
     );
     expect(result.packErrors, isNotEmpty);
     expect(await repo.countQuestions(), 2);
+  });
+
+  test('a question removed from a pack is retired from the bank', () async {
+    // A valid-only pack: reconciliation never runs on a pack with parse
+    // errors (a broken asset must not retire what it could not read).
+    final pack = {
+      'pack_id': 'retire_v1',
+      'version': 1,
+      'questions': [
+        for (final id in <String>['keep_1', 'drop_1'])
+          {
+            'id': id,
+            'exam': 'JEE_MAIN',
+            'examMask': 1,
+            'subject': 'PHYSICS',
+            'chapterId': 'P-11-02',
+            'type': 'MCQ_SINGLE',
+            'difficulty': 2,
+            'stemJson': {'text': 'Stem $id'},
+            'optionsJson': [
+              {'key': 'A', 'text': 'a'},
+              {'key': 'B', 'text': 'b'},
+              {'key': 'C', 'text': 'c'},
+              {'key': 'D', 'text': 'd'},
+            ],
+            'answerJson': {'correct': 'A'},
+          },
+      ],
+    };
+    String encode(List<String> ids) {
+      final copy = Map<String, Object?>.from(pack);
+      copy['questions'] = [
+        for (final q in pack['questions']! as List<Map<String, Object>>)
+          if (ids.contains(q['id'])) q,
+      ];
+      return jsonEncode(copy);
+    }
+
+    final settings = SettingsRepository(db);
+    QuestionPackLoader loaderFor(String content) => QuestionPackLoader(
+      repository: repo,
+      assetPaths: const ['assets/question_bank/seed_questions.json'],
+      bundle: FakePackBundle(content: content),
+      settings: settings,
+    );
+
+    expect(
+      (await loaderFor(encode(<String>['keep_1', 'drop_1'])).load()).inserted,
+      2,
+    );
+    expect(await repo.countQuestions(), 2);
+
+    // The next version of the pack drops one id: it must leave the bank,
+    // or it would be sampled forever behind the new stamp.
+    expect((await loaderFor(encode(<String>['keep_1'])).load()).inserted, 1);
+    expect(await repo.getQuestion('drop_1'), isNull);
+    expect(await repo.getQuestion('keep_1'), isNotNull);
+  });
+
+  test('a question still held by another pack survives a removal', () async {
+    const shared = {
+      'pack_id': 'shared_v1',
+      'version': 1,
+      'questions': [
+        {
+          'id': 'shared_1',
+          'exam': 'JEE_MAIN',
+          'examMask': 1,
+          'subject': 'PHYSICS',
+          'chapterId': 'P-11-02',
+          'type': 'MCQ_SINGLE',
+          'difficulty': 2,
+          'stemJson': {'text': 'Shared'},
+          'optionsJson': [
+            {'key': 'A', 'text': 'a'},
+            {'key': 'B', 'text': 'b'},
+            {'key': 'C', 'text': 'c'},
+            {'key': 'D', 'text': 'd'},
+          ],
+          'answerJson': {'correct': 'A'},
+        },
+      ],
+    };
+    final settings = SettingsRepository(db);
+    QuestionPackLoader pair(String a, String b) => QuestionPackLoader(
+      repository: repo,
+      assetPaths: const ['assets/a.json', 'assets/b.json'],
+      bundle: _MapBundle({'assets/a.json': a, 'assets/b.json': b}),
+      settings: settings,
+    );
+    expect(
+      (await pair(jsonEncode(shared), jsonEncode(shared)).load()).inserted,
+      2,
+    );
+    // Pack a drops it; pack b still lists it: the row stays.
+    final empty = jsonEncode({...shared, 'questions': <Object>[]});
+    await pair(empty, jsonEncode(shared)).load();
+    expect(await repo.getQuestion('shared_1'), isNotNull);
+    // Pack b drops it too: now it is gone.
+    await pair(empty, empty).load();
+    expect(await repo.getQuestion('shared_1'), isNull);
   });
 
   test('reload is idempotent (upsert, no duplicates)', () async {

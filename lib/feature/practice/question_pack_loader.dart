@@ -114,11 +114,22 @@ class QuestionPackLoader {
     final errors = <String, String>{};
     final packErrors = <String, String>{};
     final now = DateTime.now().toUtc();
+    // An upgraded install has a full bank but an empty pack ledger: ignore
+    // the stamps for ONE run so every pack records its ids before any
+    // reconciliation trusts the ledger (r97 panel).
+    var needsBackfill = false;
+    try {
+      needsBackfill =
+          !await repository.hasPackQuestions() &&
+          await repository.hasQuestions();
+    } catch (_) {
+      // A failed probe only costs the backfill this run.
+    }
     for (final path in assetPaths) {
       final stampKey = 'bank.pack.$path';
       final cacheKey = '${identityHashCode(_bundle)}:$path';
       final cachedStamp = _sessionStamps[cacheKey];
-      if (cachedStamp != null && settings != null) {
+      if (!needsBackfill && cachedStamp != null && settings != null) {
         try {
           if (await settings!.getJson(stampKey) == jsonEncode(cachedStamp) &&
               await repository.hasQuestions()) {
@@ -155,7 +166,9 @@ class QuestionPackLoader {
         // The stamp is cache, not data: a restored backup carries it even
         // though the questions table is rebuilt from assets, so an empty
         // bank must never be skipped.
-        if (unchanged && await repository.hasQuestions()) continue;
+        if (!needsBackfill && unchanged && await repository.hasQuestions()) {
+          continue;
+        }
       } catch (_) {
         // An unreadable stamp just means a reload.
       }
@@ -225,6 +238,19 @@ class QuestionPackLoader {
         ];
         await repository.upsertQuestions(entries);
         inserted += entries.length;
+      }
+      // The ledger follows the pack, but only a CLEAN parse may retire: an
+      // unreadable entry must never count as removed (r97 panel). A clean
+      // parse with zero questions is a real empty pack, so it reconciles.
+      try {
+        final ids = [for (final q in parsed.questions) q.id];
+        if (parsed.errors.isEmpty) {
+          await repository.reconcilePackQuestions(path, ids);
+        } else if (ids.isNotEmpty) {
+          await repository.recordPackQuestions(path, ids);
+        }
+      } catch (_) {
+        // Reconciliation is upkeep; the upsert above already happened.
       }
       _sessionStamps[cacheKey] = stamp;
       try {

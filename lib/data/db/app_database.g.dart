@@ -4790,6 +4790,224 @@ class QuestionsCompanion extends UpdateCompanion<QuestionRow> {
   }
 }
 
+class $PackQuestionsTable extends PackQuestions
+    with TableInfo<$PackQuestionsTable, PackQuestionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PackQuestionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _packIdMeta = const VerificationMeta('packId');
+  @override
+  late final GeneratedColumn<String> packId = GeneratedColumn<String>(
+    'pack_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _questionIdMeta = const VerificationMeta(
+    'questionId',
+  );
+  @override
+  late final GeneratedColumn<String> questionId = GeneratedColumn<String>(
+    'question_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [packId, questionId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pack_questions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PackQuestionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('pack_id')) {
+      context.handle(
+        _packIdMeta,
+        packId.isAcceptableOrUnknown(data['pack_id']!, _packIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_packIdMeta);
+    }
+    if (data.containsKey('question_id')) {
+      context.handle(
+        _questionIdMeta,
+        questionId.isAcceptableOrUnknown(data['question_id']!, _questionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_questionIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {packId, questionId};
+  @override
+  PackQuestionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PackQuestionRow(
+      packId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pack_id'],
+      )!,
+      questionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}question_id'],
+      )!,
+    );
+  }
+
+  @override
+  $PackQuestionsTable createAlias(String alias) {
+    return $PackQuestionsTable(attachedDatabase, alias);
+  }
+}
+
+class PackQuestionRow extends DataClass implements Insertable<PackQuestionRow> {
+  final String packId;
+  final String questionId;
+  const PackQuestionRow({required this.packId, required this.questionId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['pack_id'] = Variable<String>(packId);
+    map['question_id'] = Variable<String>(questionId);
+    return map;
+  }
+
+  PackQuestionsCompanion toCompanion(bool nullToAbsent) {
+    return PackQuestionsCompanion(
+      packId: Value(packId),
+      questionId: Value(questionId),
+    );
+  }
+
+  factory PackQuestionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PackQuestionRow(
+      packId: serializer.fromJson<String>(json['packId']),
+      questionId: serializer.fromJson<String>(json['questionId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'packId': serializer.toJson<String>(packId),
+      'questionId': serializer.toJson<String>(questionId),
+    };
+  }
+
+  PackQuestionRow copyWith({String? packId, String? questionId}) =>
+      PackQuestionRow(
+        packId: packId ?? this.packId,
+        questionId: questionId ?? this.questionId,
+      );
+  PackQuestionRow copyWithCompanion(PackQuestionsCompanion data) {
+    return PackQuestionRow(
+      packId: data.packId.present ? data.packId.value : this.packId,
+      questionId: data.questionId.present
+          ? data.questionId.value
+          : this.questionId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PackQuestionRow(')
+          ..write('packId: $packId, ')
+          ..write('questionId: $questionId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(packId, questionId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PackQuestionRow &&
+          other.packId == this.packId &&
+          other.questionId == this.questionId);
+}
+
+class PackQuestionsCompanion extends UpdateCompanion<PackQuestionRow> {
+  final Value<String> packId;
+  final Value<String> questionId;
+  final Value<int> rowid;
+  const PackQuestionsCompanion({
+    this.packId = const Value.absent(),
+    this.questionId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PackQuestionsCompanion.insert({
+    required String packId,
+    required String questionId,
+    this.rowid = const Value.absent(),
+  }) : packId = Value(packId),
+       questionId = Value(questionId);
+  static Insertable<PackQuestionRow> custom({
+    Expression<String>? packId,
+    Expression<String>? questionId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (packId != null) 'pack_id': packId,
+      if (questionId != null) 'question_id': questionId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PackQuestionsCompanion copyWith({
+    Value<String>? packId,
+    Value<String>? questionId,
+    Value<int>? rowid,
+  }) {
+    return PackQuestionsCompanion(
+      packId: packId ?? this.packId,
+      questionId: questionId ?? this.questionId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (packId.present) {
+      map['pack_id'] = Variable<String>(packId.value);
+    }
+    if (questionId.present) {
+      map['question_id'] = Variable<String>(questionId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PackQuestionsCompanion(')
+          ..write('packId: $packId, ')
+          ..write('questionId: $questionId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $QuestionAttemptsTable extends QuestionAttempts
     with TableInfo<$QuestionAttemptsTable, QuestionAttemptRow> {
   @override
@@ -6106,6 +6324,9 @@ class TestSessionRow extends DataClass implements Insertable<TestSessionRow> {
   final String exam;
   final String? patternId;
   final String configJson;
+
+  /// The paper's question ids at submission time, kept as a JSON list: a
+  /// soft reference for history, not a foreign key (the bank can change).
   final String questionIdsJson;
   final String state;
   final DateTime createdAt;
@@ -7242,6 +7463,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SettingsTable settings = $SettingsTable(this);
   late final $EntitlementTable entitlement = $EntitlementTable(this);
   late final $QuestionsTable questions = $QuestionsTable(this);
+  late final $PackQuestionsTable packQuestions = $PackQuestionsTable(this);
   late final $QuestionAttemptsTable questionAttempts = $QuestionAttemptsTable(
     this,
   );
@@ -7259,6 +7481,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     settings,
     entitlement,
     questions,
+    packQuestions,
     questionAttempts,
     testSessions,
     topicStats,
@@ -9811,6 +10034,160 @@ typedef $$QuestionsTableProcessedTableManager =
       QuestionRow,
       PrefetchHooks Function()
     >;
+typedef $$PackQuestionsTableCreateCompanionBuilder =
+    PackQuestionsCompanion Function({
+      required String packId,
+      required String questionId,
+      Value<int> rowid,
+    });
+typedef $$PackQuestionsTableUpdateCompanionBuilder =
+    PackQuestionsCompanion Function({
+      Value<String> packId,
+      Value<String> questionId,
+      Value<int> rowid,
+    });
+
+class $$PackQuestionsTableFilterComposer
+    extends Composer<_$AppDatabase, $PackQuestionsTable> {
+  $$PackQuestionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get packId => $composableBuilder(
+    column: $table.packId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get questionId => $composableBuilder(
+    column: $table.questionId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PackQuestionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $PackQuestionsTable> {
+  $$PackQuestionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get packId => $composableBuilder(
+    column: $table.packId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get questionId => $composableBuilder(
+    column: $table.questionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PackQuestionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PackQuestionsTable> {
+  $$PackQuestionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get packId =>
+      $composableBuilder(column: $table.packId, builder: (column) => column);
+
+  GeneratedColumn<String> get questionId => $composableBuilder(
+    column: $table.questionId,
+    builder: (column) => column,
+  );
+}
+
+class $$PackQuestionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PackQuestionsTable,
+          PackQuestionRow,
+          $$PackQuestionsTableFilterComposer,
+          $$PackQuestionsTableOrderingComposer,
+          $$PackQuestionsTableAnnotationComposer,
+          $$PackQuestionsTableCreateCompanionBuilder,
+          $$PackQuestionsTableUpdateCompanionBuilder,
+          (
+            PackQuestionRow,
+            BaseReferences<_$AppDatabase, $PackQuestionsTable, PackQuestionRow>,
+          ),
+          PackQuestionRow,
+          PrefetchHooks Function()
+        > {
+  $$PackQuestionsTableTableManager(_$AppDatabase db, $PackQuestionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PackQuestionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PackQuestionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PackQuestionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> packId = const Value.absent(),
+                Value<String> questionId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PackQuestionsCompanion(
+                packId: packId,
+                questionId: questionId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String packId,
+                required String questionId,
+                Value<int> rowid = const Value.absent(),
+              }) => PackQuestionsCompanion.insert(
+                packId: packId,
+                questionId: questionId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PackQuestionsTable, PackQuestionRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PackQuestionsTable,
+                    PackQuestionRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PackQuestionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PackQuestionsTable,
+      PackQuestionRow,
+      $$PackQuestionsTableFilterComposer,
+      $$PackQuestionsTableOrderingComposer,
+      $$PackQuestionsTableAnnotationComposer,
+      $$PackQuestionsTableCreateCompanionBuilder,
+      $$PackQuestionsTableUpdateCompanionBuilder,
+      (
+        PackQuestionRow,
+        BaseReferences<_$AppDatabase, $PackQuestionsTable, PackQuestionRow>,
+      ),
+      PackQuestionRow,
+      PrefetchHooks Function()
+    >;
 typedef $$QuestionAttemptsTableCreateCompanionBuilder =
     QuestionAttemptsCompanion Function({
       Value<int> id,
@@ -11005,6 +11382,8 @@ class $AppDatabaseManager {
       $$EntitlementTableTableManager(_db, _db.entitlement);
   $$QuestionsTableTableManager get questions =>
       $$QuestionsTableTableManager(_db, _db.questions);
+  $$PackQuestionsTableTableManager get packQuestions =>
+      $$PackQuestionsTableTableManager(_db, _db.packQuestions);
   $$QuestionAttemptsTableTableManager get questionAttempts =>
       $$QuestionAttemptsTableTableManager(_db, _db.questionAttempts);
   $$TestSessionsTableTableManager get testSessions =>

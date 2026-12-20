@@ -187,6 +187,22 @@ class Questions extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+/// Which questions each bundled pack holds.
+///
+/// The packs are the only source of the bank, so this ledger is what lets a
+/// reload notice a REMOVED question: an id that no pack references any more
+/// is retired from `questions` instead of being sampled forever behind an
+/// unchanged pack stamp (r97 panel). Soft by design - `question_attempts`
+/// keeps its ids.
+@DataClassName('PackQuestionRow')
+class PackQuestions extends Table {
+  TextColumn get packId => text()();
+  TextColumn get questionId => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {packId, questionId};
+}
+
 /// One question attempt event (feeds targeted practice and coach analytics).
 ///
 /// [sessionId] and [questionId] are SOFT references on purpose: an attempt is
@@ -277,6 +293,7 @@ class TopicStats extends Table {
     Settings,
     Entitlement,
     Questions,
+    PackQuestions,
     QuestionAttempts,
     TestSessions,
     TopicStats,
@@ -293,7 +310,7 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(openDatabaseFile(file));
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   /// Indexes for the queries every screen runs (review queue, Vault,
   /// attempt history, mastery, bank filtering).
@@ -367,6 +384,9 @@ class AppDatabase extends _$AppDatabase {
       // The history list and the progress report order by start time too.
       'CREATE INDEX IF NOT EXISTS idx_attempts_started_at '
           'ON attempts (started_at)',
+      // The reconciliation looks up every pack holding a candidate id.
+      'CREATE INDEX IF NOT EXISTS idx_pack_questions_question '
+          'ON pack_questions (question_id)',
     ];
     for (final statement in statements) {
       await customStatement(statement);
@@ -500,6 +520,13 @@ class AppDatabase extends _$AppDatabase {
         // v10 -> v11: covering indexes for the topic/type/difficulty chips
         // and the exam mask filter (r97 panel). Idempotent like every
         // earlier index step.
+        await _createIndexes();
+      }
+      if (from < 12) {
+        // v11 -> v12: the per-pack question ledger (retiring removed
+        // questions). An upgrade starts with it empty; the loader then does
+        // one full reload so it can record every pack before trusting it.
+        await m.createTable(packQuestions);
         await _createIndexes();
       }
     },
