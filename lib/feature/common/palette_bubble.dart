@@ -19,12 +19,15 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import 'feature_metrics.dart';
+import 'palette_state.dart';
 import 'motion.dart';
 
 /// Ring + fill + tap surface of one palette bubble.
 ///
-/// [child] draws the numeral and the state markers over the fill; [onTap]
-/// goes to that question. Keys are `<keyPrefix>-palette-$index` (tap) and
+/// Draws the numeral and the state markers itself: the two cards had
+/// near-identical copies of that content (one keyed on booleans, one on the
+/// state enum) that had to be fixed twice. [onTap] goes to that question.
+/// Keys are `<keyPrefix>-palette-$index` (tap) and
 /// `<keyPrefix>-palette-ring-$index` (the current ring), so both palettes keep
 /// their existing test hooks.
 class PaletteBubble extends StatelessWidget {
@@ -34,8 +37,9 @@ class PaletteBubble extends StatelessWidget {
     required this.keyPrefix,
     required this.current,
     required this.background,
+    required this.foreground,
+    required this.state,
     required this.onTap,
-    required this.child,
   });
 
   final int index;
@@ -46,11 +50,16 @@ class PaletteBubble extends StatelessWidget {
   /// Whether this is the question on screen (paints the ring).
   final bool current;
 
-  /// Fill behind [child].
+  /// Fill behind the numeral and markers.
   final Color background;
 
+  /// Numeral and marker colour on [background].
+  final Color foreground;
+
+  /// What the bubble shows; the markers are derived from it.
+  final PaletteState state;
+
   final VoidCallback onTap;
-  final Widget child;
 
   @override
   Widget build(BuildContext context) {
@@ -108,7 +117,67 @@ class PaletteBubble extends StatelessWidget {
                   child: InkWell(
                     key: ValueKey('$keyPrefix-palette-$index'),
                     onTap: onTap,
-                    child: child,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '${index + 1}',
+                              semanticsLabel: <String>[
+                                'Question ${index + 1}',
+                                state.spoken,
+                                if (current) 'current',
+                              ].join(', '),
+                              style: TextStyle(
+                                color: foreground,
+                                // One-line numeral inside a 44 px bubble:
+                                // 14 sp w700 is the largest that keeps two
+                                // digits clear of the ring (r96 rationale).
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        // Non-colour carriers: the dark scheme collapses the
+                        // three container fills to one tone, so the marker
+                        // (not the fill) separates answered from marked.
+                        if (state == PaletteState.notAnswered)
+                          Positioned(
+                            right: 3,
+                            bottom: 2,
+                            child: Icon(
+                              Icons.remove,
+                              size: 11,
+                              color: foreground,
+                            ),
+                          ),
+                        if (state == PaletteState.answered ||
+                            state == PaletteState.answeredAndMarked)
+                          Positioned(
+                            right: FeatureMetrics.omrMarkerInset,
+                            bottom: FeatureMetrics.omrMarkerInset,
+                            child: Icon(
+                              Icons.check,
+                              size: 13,
+                              color: foreground,
+                            ),
+                          ),
+                        if (state == PaletteState.marked ||
+                            state == PaletteState.answeredAndMarked)
+                          Positioned(
+                            right: FeatureMetrics.omrMarkerInset,
+                            top: FeatureMetrics.omrMarkerInset,
+                            child: Icon(
+                              Icons.flag,
+                              size: 11,
+                              color: foreground,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

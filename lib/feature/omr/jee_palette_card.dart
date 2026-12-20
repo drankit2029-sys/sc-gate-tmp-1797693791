@@ -176,55 +176,14 @@ class JeePaletteCard extends StatelessWidget {
     final state = _paletteState(index);
     final (background, foreground) = _paletteColors(theme, state);
     final current = index == currentIndex;
-    final spokenState = current ? '${state.spoken}, current' : state.spoken;
     return PaletteBubble(
       index: index,
       keyPrefix: 'jee',
       current: current,
       background: background,
+      foreground: foreground,
+      state: state,
       onTap: () => onGoTo(index),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                '${index + 1}',
-                semanticsLabel: 'Question ${index + 1}, $spokenState',
-                style: TextStyle(
-                  color: foreground,
-                  // One-line numeral inside a 44 px bubble: 14 sp w700 is the
-                  // largest that keeps two digits clear of the ring, and it
-                  // matches the JEE and NEET palettes (r96: rationale).
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-          if (state == PaletteState.answeredAndMarked ||
-              state == PaletteState.answered)
-            Positioned(
-              right: FeatureMetrics.omrMarkerInset,
-              bottom: FeatureMetrics.omrMarkerInset,
-              child: Icon(Icons.check, size: 13, color: foreground),
-            ),
-          if (state == PaletteState.answeredAndMarked ||
-              state == PaletteState.marked)
-            Positioned(
-              right: FeatureMetrics.omrMarkerInset,
-              top: FeatureMetrics.omrMarkerInset,
-              child: Icon(Icons.flag, size: 11, color: foreground),
-            ),
-          if (state == PaletteState.notAnswered)
-            Positioned(
-              right: 3,
-              bottom: 2,
-              child: Icon(Icons.remove, size: 11, color: foreground),
-            ),
-        ],
-      ),
     );
   }
 }

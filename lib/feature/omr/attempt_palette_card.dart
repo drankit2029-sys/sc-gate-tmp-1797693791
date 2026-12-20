@@ -189,12 +189,6 @@ class AttemptPaletteCard extends StatelessWidget {
       visited: visited.contains(index),
       current: current,
     );
-    // Spoken state for the bubble: the ring is the visual current marker, but
-    // a screen reader only hears the number unless the state is in the label.
-    final stateLabel = <String>[
-      state.spoken,
-      if (current) 'current',
-    ].join(', ');
     final background = switch (state) {
       PaletteState.answered => scheme.secondaryContainer,
       PaletteState.marked ||
@@ -217,52 +211,9 @@ class AttemptPaletteCard extends StatelessWidget {
       keyPrefix: 'omr',
       current: current,
       background: background,
+      foreground: foreground,
+      state: state,
       onTap: () => onGoTo(index),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                '${index + 1}',
-                semanticsLabel: stateLabel.isEmpty
-                    ? 'Question ${index + 1}'
-                    : 'Question ${index + 1}, $stateLabel',
-                style: TextStyle(
-                  color: foreground,
-                  // One-line numeral inside a 44 px bubble: 14 sp w700 is the
-                  // largest that keeps two digits clear of the ring, and it
-                  // matches the JEE and NEET palettes (r96: rationale).
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-          // Non-colour carriers: the dark scheme collapses the three
-          // container fills to one tone, so the marker (not the fill)
-          // separates answered from marked there.
-          if (state == PaletteState.notAnswered)
-            Positioned(
-              right: 3,
-              bottom: 2,
-              child: Icon(Icons.remove, size: 11, color: foreground),
-            ),
-          if (answered)
-            Positioned(
-              right: FeatureMetrics.omrMarkerInset,
-              bottom: FeatureMetrics.omrMarkerInset,
-              child: Icon(Icons.check, size: 13, color: foreground),
-            ),
-          if (marked)
-            Positioned(
-              right: FeatureMetrics.omrMarkerInset,
-              top: FeatureMetrics.omrMarkerInset,
-              child: Icon(Icons.flag, size: 11, color: foreground),
-            ),
-        ],
-      ),
     );
   }
 }
