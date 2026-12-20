@@ -163,7 +163,8 @@ extension BackupExport on BackupService {
       );
     }
     await outDir.create(recursive: true);
-    final zipPath = '${outDir.path}${Platform.pathSeparator}${BackupService.backupFileName}';
+    final zipPath =
+        '${outDir.path}${Platform.pathSeparator}${BackupService.backupFileName}';
     // The encoder streams to the file (one image in memory at a time, round
     // 22), but deflating image bytes synchronously froze the UI for seconds
     // to minutes on a low-end phone - the import side was already off the
