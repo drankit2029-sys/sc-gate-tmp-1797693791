@@ -3,6 +3,7 @@
 
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/data/db/app_database.dart';
@@ -132,6 +133,49 @@ void main() {
       exams: const <String>{'JEE_MAIN'},
     );
     expect(byTag.map((row) => row.id), contains('both'));
+  });
+
+  test('attemptsSince windows the digest rows by time', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = QuestionRepository(db);
+    Future<void> row(String id, String subject, DateTime at,
+        {bool correct = true, bool partial = false}) async {
+      await db
+          .into(db.questionAttempts)
+          .insert(
+            QuestionAttemptsCompanion.insert(
+              questionId: id,
+              subject: subject,
+              chapterId: 'phy-01',
+              type: 'MCQ_SINGLE',
+              difficulty: 2,
+              correct: correct,
+              score: Value(correct ? 1.0 : 0.5),
+              partialCredit: Value(partial),
+              timeSpentMs: const Value(1000),
+              mode: const Value('practice'),
+              createdAt: at,
+            ),
+          );
+    }
+
+    final since = DateTime.utc(2026, 12, 14);
+    await row('old', 'PHYSICS', DateTime.utc(2026, 12, 1));
+    await row('new', 'CHEMISTRY', DateTime.utc(2026, 12, 15));
+    await row(
+      'partial',
+      'CHEMISTRY',
+      DateTime.utc(2026, 12, 16),
+      correct: false,
+      partial: true,
+    );
+
+    final rows = await repo.attemptsSince(since);
+    expect(rows, hasLength(2));
+    expect(rows.map((row) => row.subject), everyElement('CHEMISTRY'));
+    expect(rows.map((row) => row.correct), <bool>[true, false]);
+    expect(rows.map((row) => row.partial), <bool>[false, true]);
   });
 
   test('the ledger probe survives a multi-row ledger', () async {

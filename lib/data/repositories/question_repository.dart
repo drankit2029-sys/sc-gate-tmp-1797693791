@@ -474,6 +474,28 @@ class QuestionRepository {
     return row.read(_db.questions.id.count()) ?? 0;
   }
 
+  /// Practice attempts since [since], for the weekly digest.
+  ///
+  /// Only the columns the digest groups by: a full attempt row carries the
+  /// serialized answer JSON, and the digest never reads it.
+  Future<List<({String subject, bool correct, bool partial})>> attemptsSince(
+    DateTime since,
+  ) async {
+    final t = _db.questionAttempts;
+    final query = _db.selectOnly(t)
+      ..addColumns([t.subject, t.correct, t.partialCredit])
+      ..where(t.createdAt.isBiggerOrEqualValue(since));
+    final rows = await query.get();
+    return <({String subject, bool correct, bool partial})>[
+      for (final row in rows)
+        (
+          subject: row.read(t.subject)!,
+          correct: row.read(t.correct)!,
+          partial: row.read(t.partialCredit)!,
+        ),
+    ];
+  }
+
   /// How many published questions each subject holds, for one exam filter.
   ///
   /// One GROUP BY instead of a COUNT per subject chip: the pre-start mock
