@@ -105,7 +105,7 @@ void main() {
   test('the model is not ready below the sample floor', () {
     final data = [
       for (var i = 0; i < 10; i++)
-        (features: <double>[0.5, 0.5], lapsed: i.isEven),
+        (features: <double>[0.5, 0.5, 0.5], lapsed: i.isEven),
     ];
     final model = ForgetRiskModel.train(data, epochs: 50);
     expect(model.isReady, isFalse);
@@ -121,12 +121,12 @@ void main() {
   test('the model learns a separable pattern', () {
     final data = [
       for (var i = 0; i < 40; i++)
-        (features: <double>[i.isEven ? 0.9 : 0.1, 0.5], lapsed: i.isEven),
+        (features: <double>[i.isEven ? 0.9 : 0.1, 0.5, 0.5], lapsed: i.isEven),
     ];
     final model = ForgetRiskModel.train(data);
     expect(model.isReady, isTrue);
-    expect(model.tryPredict(const [0.9, 0.5]), greaterThan(0.7));
-    expect(model.tryPredict(const [0.1, 0.5]), lessThan(0.3));
+    expect(model.tryPredict(const [0.9, 0.5, 0.5]), greaterThan(0.7));
+    expect(model.tryPredict(const [0.1, 0.5, 0.5]), lessThan(0.3));
   });
 
   List<({List<double> features, bool lapsed})> rows(
@@ -134,7 +134,7 @@ void main() {
     required bool Function(int i) lapsedAt,
   }) => [
     for (var i = 0; i < count; i++)
-      (features: <double>[0.5, (i % 10) / 10], lapsed: lapsedAt(i)),
+      (features: <double>[0.5, (i % 10) / 10, 0.5], lapsed: lapsedAt(i)),
   ];
 
   test('the holdout rejects a model that cannot beat the FSRS baseline', () {
@@ -161,13 +161,13 @@ void main() {
   test('weights round-trip through JSON and foreign versions are refused', () {
     final model = ForgetRiskModel.train([
       for (var i = 0; i < 40; i++)
-        (features: <double>[i.isEven ? 0.8 : 0.2, 0.4], lapsed: i.isEven),
+        (features: <double>[i.isEven ? 0.8 : 0.2, 0.4, 0.3], lapsed: i.isEven),
     ]);
     final restored = ForgetRiskModel.fromJson(model.toJson())!;
     expect(restored.samples, model.samples);
     expect(
-      restored.tryPredict(const [0.8, 0.4]),
-      closeTo(model.tryPredict(const [0.8, 0.4])!, 1e-9),
+      restored.tryPredict(const [0.8, 0.4, 0.3]),
+      closeTo(model.tryPredict(const [0.8, 0.4, 0.3])!, 1e-9),
     );
     expect(
       ForgetRiskModel.fromJson({'version': 99, 'samples': 1, 'weights': []}),
@@ -217,13 +217,19 @@ void main() {
   });
 
   test('the top driver names the largest weighted feature', () {
-    final model = ForgetRiskModel(weights: const [0, 1, 5], samples: 100);
-    expect(model.topDriver(const [0.9, 0.2]), 'hard cards');
-    expect(ForgetRiskModel.untrained().topDriver(const [1, 1]), isNull);
+    final model = ForgetRiskModel(
+      weights: const [0, 1, 5, 0],
+      samples: 100,
+    );
+    expect(model.topDriver(const [0.9, 0.2, 1]), 'hard cards');
+    expect(ForgetRiskModel.untrained().topDriver(const [1, 1, 1]), isNull);
   });
 
   test('chapter risk carries the model top driver when ready', () {
-    final model = ForgetRiskModel(weights: const [0, 0, 10], samples: 100);
+    final model = ForgetRiskModel(
+      weights: const [0, 0, 10, 0],
+      samples: 100,
+    );
     final rows = rankChapterRisks(
       candidates: [_candidate(id: 'a', difficulty: 9)],
       now: _now,

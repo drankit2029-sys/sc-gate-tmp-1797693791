@@ -15,11 +15,10 @@ import '../../data/repositories/study_repository.dart';
 
 /// Settings key for the serialized [ForgetRiskModel].
 ///
-/// The key names the model generation, not the payload version: v3 is the
-/// first fit gated by a chronological holdout, and older payloads (trained
-/// without it) are deliberately not migrated - they fail [ForgetRiskModel.
-/// fromJson] and retrain (r97 panel).
-const String revisionModelKey = 'revision_model_v3';
+/// The key names the model generation, not the payload version: v4 adds the
+/// elapsed-days feature, and older payloads are deliberately not migrated -
+/// they fail [ForgetRiskModel.fromJson] and retrain (r97 panel).
+const String revisionModelKey = 'revision_model_v4';
 
 /// Settings key for the student's opt-out (`false` disables training and use).
 const String revisionModelEnabledKey = 'revision_model_enabled_v1';
@@ -117,7 +116,12 @@ List<RevisionSample> revisionTrainingData({
       final retrievability = s.retrievability(state, current.reviewedAt);
       final difficulty = (previous.difficultyAfter / 10).clamp(0.0, 1.0);
       samples.add((
-        features: <double>[(1 - retrievability).clamp(0.0, 1.0), difficulty],
+        features: <double>[
+          (1 - retrievability).clamp(0.0, 1.0),
+          difficulty,
+          // Same bucket as the prediction side (see revisionFeatures).
+          (current.elapsedDays / 30).clamp(0.0, 1.0),
+        ],
         lapsed: current.rating == 1,
         at: current.reviewedAt,
       ));

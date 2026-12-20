@@ -119,12 +119,12 @@ final class ForgetRiskModel {
   ForgetRiskModel({required List<double> weights, required this.samples})
     : weights = List<double>.unmodifiable(weights);
 
-  static const int featureCount = 2;
+  static const int featureCount = 3;
   static const int minSamples = 30;
 
   /// Fewest examples of each outcome (lapsed / not) before a fit is trusted.
   static const int minClassSamples = 3;
-  static const int version = 3;
+  static const int version = 4;
 
   /// Bias first, then one weight per feature.
   final List<double> weights;
@@ -139,6 +139,9 @@ final class ForgetRiskModel {
   static const List<String> featureNames = <String>[
     'cards that are nearly forgotten',
     'hard cards',
+    // The absolute timescale: 1-R alone cannot tell a 100-day-old stable
+    // card from a 5-day unstable one (r97 panel).
+    'long gaps since the last review',
   ];
 
   /// The feature contributing most to a HIGHER forget-risk for [features],
@@ -298,9 +301,14 @@ List<double> revisionFeatures(
   Scheduler? scheduler,
 }) {
   final r = revisionRetrievability(candidate, now, scheduler: scheduler);
+  final elapsedDays = now.difference(candidate.lastReviewedAt).inMinutes /
+      (60 * 24);
   return <double>[
     (1 - r).clamp(0.0, 1.0),
     (candidate.difficulty / 10).clamp(0.0, 1.0),
+    // Capped at a month: beyond that the gap is "long" and the effect
+    // saturates (the same 0..1 scale as the others).
+    (elapsedDays / 30).clamp(0.0, 1.0),
   ];
 }
 
