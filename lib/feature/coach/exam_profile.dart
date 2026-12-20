@@ -52,8 +52,10 @@ class ExamProfile {
   int? daysLeft(DateTime now) {
     final date = examDate;
     if (date == null) return null;
-    final today = DateTime(now.year, now.month, now.day);
-    final day = DateTime(date.year, date.month, date.day);
+    // Calendar dates in UTC: a local day span is 23 or 25 hours across a
+    // DST change and inDays truncated the countdown a day short (r97).
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final day = DateTime.utc(date.year, date.month, date.day);
     return day.difference(today).inDays;
   }
 

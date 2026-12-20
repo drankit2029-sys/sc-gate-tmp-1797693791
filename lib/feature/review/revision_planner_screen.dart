@@ -43,12 +43,30 @@ typedef ForgetRiskTrainer = Future<ForgetRiskModel> Function(
   List<RevisionSample> data,
 );
 
+/// Checks the holdout; injectable for the same reason as the trainer (a
+/// widget test's fake-async zone cannot complete a real isolate).
+typedef ForgetRiskValidator =
+    Future<bool> Function(List<({List<double> features, bool lapsed})> rows);
+
 /// The production fit: 400 epochs over a year of review history would jank
 /// the planner's first frame, so it runs on a worker isolate (records and
 /// doubles are sendable, the model comes back by copy).
 ///
 /// The web target has no Isolate.run, where the old version failed silently
 /// inside a catch and the model never trained (r89 panel): train inline there.
+/// Runs the chronological-holdout check off the UI isolate.
+///
+/// [ForgetRiskModel.beatsBaseline] refits the model on the older samples - the
+/// same 400-epoch cost as the trainer - so running it synchronously janked
+/// the first frame (r97 panel). Records and doubles are sendable; the web
+/// target has no Isolate.run and validates inline.
+Future<bool> validateForgetRiskOffThread(
+  List<({List<double> features, bool lapsed})> samples,
+) {
+  if (kIsWeb) return Future.value(ForgetRiskModel.beatsBaseline(samples));
+  return Isolate.run(() => ForgetRiskModel.beatsBaseline(samples));
+}
+
 Future<ForgetRiskModel> trainForgetRiskOffThread(List<RevisionSample> data) {
   // The trainer takes the plain (features, lapsed) rows: the sample's
   // timestamp is only for the chronological holdout split.
@@ -70,6 +88,7 @@ class RevisionPlannerScreen extends StatefulWidget {
     this.seedLoader = loadSyllabusSeed,
     this.deckLoader = loadMemoryDecks,
     this.trainer,
+    this.validator,
     this.clock,
   });
 
@@ -87,6 +106,9 @@ class RevisionPlannerScreen extends StatefulWidget {
 
   /// Model fit override; null trains on a worker isolate.
   final ForgetRiskTrainer? trainer;
+
+  /// Holdout override; null validates on a worker isolate.
+  final ForgetRiskValidator? validator;
 
   /// Wall clock for the plan, forecast and daily allowance; null is the real
   /// clock. Goldens pin it so "today" is the seeded day.
@@ -142,34 +164,39 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
   int? _derivedDay;
   int? _derivedBudget;
   ForgetRiskModel? _derivedModel;
+  ForgetRiskModel? _planModel;
   RevisionPlan? _planCache;
   List<ChapterRevisionRisk> _riskCache = const <ChapterRevisionRisk>[];
   List<ForecastDay> _forecastCache = const <ForecastDay>[];
 
   void _refreshDerived(List<RevisionCandidate> candidates, DateTime now) {
     final day = now.year * 10000 + now.month * 100 + now.day;
-    if (identical(_derivedFor, candidates) &&
-        _derivedDay == day &&
-        _derivedBudget == _budgetMinutes &&
-        identical(_derivedModel, _model)) {
-      return;
+    // Two caches, not one shared key: risks and the forecast do not depend on
+    // the minute budget, so a 15/30/60 chip tap must not redo them (r97).
+    final sameBase = identical(_derivedFor, candidates) && _derivedDay == day;
+    if (!sameBase || !identical(_derivedModel, _model)) {
+      _riskCache = rankChapterRisks(
+        candidates: candidates,
+        now: now,
+        model: _model,
+      );
+      _forecastCache = forecastRevision(candidates: candidates, now: now);
+      _derivedModel = _model;
+    }
+    if (!sameBase ||
+        _derivedBudget != _budgetMinutes ||
+        !identical(_planModel, _model)) {
+      _planCache = buildRevisionPlan(
+        candidates: candidates,
+        now: now,
+        budgetMinutes: _budgetMinutes,
+        model: _model,
+      );
+      _derivedBudget = _budgetMinutes;
+      _planModel = _model;
     }
     _derivedFor = candidates;
     _derivedDay = day;
-    _derivedBudget = _budgetMinutes;
-    _derivedModel = _model;
-    _planCache = buildRevisionPlan(
-      candidates: candidates,
-      now: now,
-      budgetMinutes: _budgetMinutes,
-      model: _model,
-    );
-    _riskCache = rankChapterRisks(
-      candidates: candidates,
-      now: now,
-      model: _model,
-    );
-    _forecastCache = forecastRevision(candidates: candidates, now: now);
   }
 
   /// Deck id currently importing (one at a time keeps the counts honest).
@@ -260,7 +287,7 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       final chronological = data.toList()..sort((a, b) => a.at.compareTo(b.at));
       final validated =
           distinctCards.length >= ForgetRiskModel.minDistinctCards &&
-          ForgetRiskModel.beatsBaseline([
+          await (widget.validator ?? validateForgetRiskOffThread)([
             for (final sample in chronological)
               (features: sample.features, lapsed: sample.lapsed),
           ]);

@@ -187,8 +187,21 @@ abstract final class BackupArchive {
           data.getUint32(offset, Endian.little) != 0x02014B50) {
         throw const FormatException('backup has a corrupt zip directory');
       }
-      final uncompressed = data.getUint32(offset + 24, Endian.little);
-      if (uncompressed > BackupLimits.maxEntryBytes) {
+      final nameLen = data.getUint16(offset + 28, Endian.little);
+      final extraLen = data.getUint16(offset + 30, Endian.little);
+      final commentLen = data.getUint16(offset + 32, Endian.little);
+      var uncompressed = data.getUint32(offset + 24, Endian.little);
+      if (uncompressed == 0xFFFFFFFF) {
+        // A zip64-written entry keeps its real size in the extra field; read
+        // as 4 GiB it was rejected as oversized (r97 panel).
+        uncompressed = _zip64UncompressedSize(
+          data,
+          offset + 46 + nameLen,
+          extraLen,
+        );
+      }
+      // A value above 2^63-1 decodes negative: never let that pass.
+      if (uncompressed < 0 || uncompressed > BackupLimits.maxEntryBytes) {
         throw FormatException(
           'backup entry expands to $uncompressed bytes '
           '(limit ${BackupLimits.maxEntryBytes})',
@@ -201,11 +214,33 @@ abstract final class BackupArchive {
           '${BackupLimits.maxUncompressedBytes} bytes',
         );
       }
-      final nameLen = data.getUint16(offset + 28, Endian.little);
-      final extraLen = data.getUint16(offset + 30, Endian.little);
-      final commentLen = data.getUint16(offset + 32, Endian.little);
       offset += 46 + nameLen + extraLen + commentLen;
     }
     return total;
+  }
+
+  /// The uncompressed size from a central-directory entry's zip64 extra
+  /// field (id 0x0001).
+  ///
+  /// The field lists only the values the 32-bit record masked, in the fixed
+  /// order uncompressed, compressed, local-header offset, disk: when the
+  /// caller saw 0xFFFFFFFF for the uncompressed size, it is the first eight
+  /// bytes here.
+  static int _zip64UncompressedSize(ByteData data, int start, int length) {
+    var at = start;
+    final end = start + length;
+    while (at + 4 <= end) {
+      final id = data.getUint16(at, Endian.little);
+      final size = data.getUint16(at + 2, Endian.little);
+      final body = at + 4;
+      if (id == 0x0001) {
+        if (body + 8 > end) {
+          throw const FormatException('backup has a truncated zip64 field');
+        }
+        return data.getUint64(body, Endian.little);
+      }
+      at = body + size;
+    }
+    throw const FormatException('backup zip64 entry has no size field');
   }
 }

@@ -9,6 +9,7 @@ import 'core/drafts/draft_keys.dart';
 import 'core/lifecycle/tab_visibility.dart';
 import 'core/theme/app_theme.dart';
 import 'data/backup/backup_actions_platform.dart';
+import 'data/billing/entitlement_writer.dart';
 import 'data/db/app_database.dart';
 import 'data/db/capture_janitor.dart';
 import 'data/db/capture_store.dart';
@@ -66,7 +67,9 @@ Future<void> _startApp() async {
     final db = openedDb = opened.db;
     await EntitlementRepository(db).ensureSingleton(DateTime.now());
 
-    final purchaseService = PurchaseService.forDatabase(db);
+    final purchaseService = PurchaseService(
+      entitlementWriter: EntitlementWriter(db),
+    );
 
     // Backup actions are optional by design (the settings rows hide without
     // them): a path_provider failure must not make the app unlaunchable

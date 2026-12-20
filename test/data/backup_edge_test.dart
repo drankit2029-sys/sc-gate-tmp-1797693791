@@ -861,17 +861,35 @@ void main() {
 
 /// A minimal zip-shaped buffer with a valid central directory: [entries]
 /// records, each declaring [uncompressedSize].
-Uint8List _directoryOnlyZip({required int uncompressedSize, int entries = 1}) {
+Uint8List _directoryOnlyZip({
+  required int uncompressedSize,
+  int entries = 1,
+  // When set, the 32-bit size is the 0xFFFFFFFF marker and the real size
+  // lives in a zip64 extra field, as a zip64-aware writer emits.
+  int? zip64Size,
+}) {
   const name = 'a.txt';
-  final centralSize = (46 + name.length) * entries;
+  final extraLen = zip64Size == null ? 0 : 12;
+  final centralSize = (46 + name.length + extraLen) * entries;
   final bytes = Uint8List(centralSize + 22);
   final data = ByteData.sublistView(bytes);
   for (var entry = 0; entry < entries; entry++) {
-    final offset = (46 + name.length) * entry;
+    final offset = (46 + name.length + extraLen) * entry;
     data.setUint32(offset, 0x02014B50, Endian.little);
-    data.setUint32(offset + 24, uncompressedSize, Endian.little);
+    data.setUint32(
+      offset + 24,
+      zip64Size == null ? uncompressedSize : 0xFFFFFFFF,
+      Endian.little,
+    );
     data.setUint16(offset + 28, name.length, Endian.little);
+    data.setUint16(offset + 30, extraLen, Endian.little);
     bytes.setAll(offset + 46, name.codeUnits);
+    if (zip64Size != null) {
+      final extra = offset + 46 + name.length;
+      data.setUint16(extra, 0x0001, Endian.little);
+      data.setUint16(extra + 2, 8, Endian.little);
+      data.setUint64(extra + 4, zip64Size, Endian.little);
+    }
   }
   final eocd = centralSize;
   bytes[eocd] = 0x50;
@@ -950,6 +968,33 @@ void _panelUncompressedGuardTests() {
     // A truncated/corrupt directory is a format error, not a crash.
     expect(
       () => BackupArchive.declaredUncompressedBytes(<int>[1, 2, 3]),
+      throwsFormatException,
+    );
+  });
+
+  test('a zip64 per-entry size is read from the extra field', () {
+    // The 32-bit field is a marker; the real size is in the zip64 extra.
+    expect(
+      BackupArchive.declaredUncompressedBytes(
+        _directoryOnlyZip(uncompressedSize: 0xFFFFFFFF, zip64Size: 1024),
+      ),
+      1024,
+    );
+    // The real value is still capped.
+    expect(
+      () => BackupArchive.declaredUncompressedBytes(
+        _directoryOnlyZip(
+          uncompressedSize: 0xFFFFFFFF,
+          zip64Size: 600 * 1024 * 1024,
+        ),
+      ),
+      throwsFormatException,
+    );
+    // A marker without the extra field is corrupt, not 4 GiB.
+    expect(
+      () => BackupArchive.declaredUncompressedBytes(
+        _directoryOnlyZip(uncompressedSize: 0xFFFFFFFF),
+      ),
       throwsFormatException,
     );
   });

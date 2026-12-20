@@ -546,7 +546,11 @@ class AppDatabase extends _$AppDatabase {
       // one. state_after is the post-review phase, so a lapsed card is
       // the one that landed in relearning (r93 panel).
       '(SELECT COUNT(*) FROM reviews r WHERE r.card_id = c.id '
-      " AND r.rating = 1 AND r.state_after = 'relearning') AS lapse_count "
+      ' AND r.rating = 1 AND (r.state_after = \'relearning\' OR '
+      // v1 stored state_after as a JSON snapshot ({"phase":"relearning",...}):
+      // matching only the bare name left every real v1 lapse uncounted.
+      ' r.state_after LIKE \'%"phase":"relearning"%\' OR '
+      ' r.state_after LIKE \'%"phase": "relearning"%\')) AS lapse_count '
       'FROM cards c '
       'WHERE EXISTS (SELECT 1 FROM reviews r WHERE r.card_id = c.id)',
     ).get();

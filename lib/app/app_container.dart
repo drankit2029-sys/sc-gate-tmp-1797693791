@@ -16,7 +16,11 @@ class AppContainer {
        settings = SettingsRepository(db),
        progress = ProgressRepository(db),
        questions = QuestionRepository(db),
-       purchaseService = purchaseService ?? PurchaseService.forDatabase(db) {
+       // Built here, not in a PurchaseService.forDatabase factory: the
+       // feature layer must not pull the raw database in (r97 panel).
+       purchaseService =
+           purchaseService ??
+           PurchaseService(entitlementWriter: EntitlementWriter(db)) {
     if (reminderScheduler != null) {
       reminders = reminderScheduler;
       _reminderNotifier = null;

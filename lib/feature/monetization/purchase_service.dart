@@ -22,7 +22,6 @@ import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
 import '../../data/billing/entitlement_writer.dart';
-import '../../data/db/app_database.dart';
 
 /// Product id of the one-time unlock.
 ///
@@ -324,24 +323,6 @@ class PurchaseService implements PurchaseController {
        _purchaseTimeout = purchaseTimeout,
        _revokeConfirmDelay = revokeConfirmDelay,
        _premiumEnabled = premiumEnabled;
-
-  /// Convenience for the composition root.
-  factory PurchaseService.forDatabase(
-    AppDatabase db, {
-    PurchaseStore? store,
-    String productId = kPremiumProductId,
-    bool Function()? isSupportedPlatform,
-    Duration restoreTimeout = const Duration(seconds: 15),
-    Duration storeTimeout = const Duration(seconds: 20),
-    bool premiumEnabled = kPremiumEnabled,
-  }) => PurchaseService(
-    entitlementWriter: EntitlementWriter(db),
-    store: store,
-    productId: productId,
-    isSupportedPlatform: isSupportedPlatform,
-    restoreTimeout: restoreTimeout,
-    premiumEnabled: premiumEnabled,
-  );
 
   static bool _isAndroid() =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;

@@ -130,6 +130,10 @@ String _extensionOf(String path) {
 /// emptied completely; on desktop the temp directory is shared with every
 /// other program, so only entries this app stages (`sc-` prefix) are removed.
 Future<void> clearCapturedImages({bool? cacheIsAppPrivate}) async {
+  // Per-file failures below are counted and reported at the end: a silent
+  // skip let "Delete all my data" claim a complete wipe while a locked or
+  // quarantined copy survived (r97 panel).
+  var failed = 0;
   final captures = await _capturesDirectory();
   if (await captures.exists()) {
     await captures.delete(recursive: true);
@@ -148,13 +152,17 @@ Future<void> clearCapturedImages({bool? cacheIsAppPrivate}) async {
         if (!name.startsWith('mistake-')) continue;
         try {
           await entity.delete();
-        } catch (_) {}
+        } catch (_) {
+          failed++;
+        }
       }
       try {
         if (await legacy.exists() && await legacy.list().isEmpty) {
           await legacy.delete();
         }
-      } catch (_) {}
+      } catch (_) {
+        failed++;
+      }
     }
   }
   // Erase-all also owns the app cache: camera originals, cropper outputs and
@@ -176,8 +184,13 @@ Future<void> clearCapturedImages({bool? cacheIsAppPrivate}) async {
     try {
       await entity.delete(recursive: true);
     } catch (_) {
-      // One locked entry must not abort the wipe of the rest.
+      // One locked entry must not abort the wipe of the rest - it is
+      // counted and reported instead.
+      failed++;
     }
+  }
+  if (failed > 0) {
+    throw StateError('$failed captured file(s) could not be deleted');
   }
 }
 

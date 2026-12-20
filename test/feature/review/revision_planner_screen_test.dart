@@ -61,6 +61,7 @@ void main() {
             for (final sample in data)
               (features: sample.features, lapsed: sample.lapsed),
           ]),
+          validator: (rows) async => ForgetRiskModel.beatsBaseline(rows),
         ),
       ),
     );
