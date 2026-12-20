@@ -144,6 +144,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Your answer: 1, 3 · Key: 1, 3'), findsOneWidget);
+    // The question itself is shown, not only the mark: stem and the option
+    // text behind each key (r98 panel).
+    expect(find.text('multi'), findsOneWidget);
+    expect(find.text('Your answer: 1: a, 3: c'), findsOneWidget);
+    expect(find.text('Key: 1: a, 3: c'), findsOneWidget);
   });
 
   testWidgets('no bulk action when every question is correct or unwired', (

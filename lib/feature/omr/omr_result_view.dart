@@ -362,6 +362,17 @@ class OmrResultView extends StatelessWidget {
         : null;
     final explanation = paperQuestion?.explanation;
     final solutionSteps = paperQuestion?.solutionSteps ?? const <String>[];
+    // The question itself, not only the mark: after 180 imported questions
+    // the review used to be a bare "Your answer: X - Key: Y" with no stem
+    // to recognise it by (r98 panel).
+    final stem = paperQuestion?.stemText?.trim();
+    final optionTexts = paperQuestion?.options;
+    String withText(List<int> keys) => <String>[
+      for (final key in keys)
+        optionTexts != null && key >= 0 && key < optionTexts.length
+            ? '${label(<int>[key])}: ${optionTexts[key]}'
+            : label(<int>[key]),
+    ].join(', ');
 
     return ListTile(
       dense: true,
@@ -377,6 +388,18 @@ class OmrResultView extends StatelessWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (stem != null && stem.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Text(stem),
+            ),
+          if (optionTexts != null && optionTexts.isNotEmpty) ...[
+            Text(
+              'Your answer: '
+              '${givenText ?? (givenKeys.isEmpty ? '-' : withText(givenKeys))}',
+            ),
+            Text('Key: ${withText(expectedKeys)}'),
+          ],
           Text(
             '${formatMmSs(spent)} spent'
             '${fastCorrect ? ' · fast answer, possible guess' : ''}',
