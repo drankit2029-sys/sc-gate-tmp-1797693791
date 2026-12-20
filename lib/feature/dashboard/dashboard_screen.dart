@@ -219,6 +219,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         builder: (context) => ProgressReportScreen(
           questions: questions,
           attempts: widget.attempts,
+          reviews: widget.reviews,
         ),
       ),
     );

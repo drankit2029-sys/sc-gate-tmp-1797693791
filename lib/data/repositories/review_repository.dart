@@ -59,6 +59,14 @@ class ReviewRepository {
             ..limit(limit))
           .get();
 
+  /// Reviews completed at or after [since], newest first: the weekly
+  /// digest needs the rows (days and count), not just the total.
+  Future<List<ReviewRow>> reviewsSince(DateTime since) =>
+      (_db.select(_db.reviews)
+            ..where((t) => t.reviewedAt.isBiggerOrEqualValue(since))
+            ..orderBy([(t) => OrderingTerm.desc(t.reviewedAt)]))
+          .get();
+
   /// How many reviews were completed at or after [since] (today's ring).
   Future<int> reviewCountSince(DateTime since) async {
     final count = _db.reviews.id.count();

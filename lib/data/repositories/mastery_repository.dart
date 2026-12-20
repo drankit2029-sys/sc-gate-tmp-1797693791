@@ -133,6 +133,7 @@ extension QuestionAttemptQueries on QuestionRepository {
         t.score,
         t.partialCredit,
         t.timeSpentMs,
+        t.createdAt,
       ])
       ..orderBy([OrderingTerm.asc(t.createdAt), OrderingTerm.asc(t.id)]);
     return query.get().then(
@@ -146,6 +147,7 @@ extension QuestionAttemptQueries on QuestionRepository {
             score: row.read(t.score)!,
             partialCredit: row.read(t.partialCredit)!,
             timeSpentMs: row.read(t.timeSpentMs)!,
+            createdAt: row.read(t.createdAt)!,
           ),
       ],
     );

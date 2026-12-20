@@ -156,7 +156,7 @@ class AttemptRepository {
   Future<List<MockHistoryRow>> allAttempts() {
     final t = _db.attempts;
     final query = _db.selectOnly(t)
-      ..addColumns([t.id, t.examConfig, t.rawScore, t.maxScore])
+      ..addColumns([t.id, t.examConfig, t.rawScore, t.maxScore, t.startedAt])
       ..orderBy([OrderingTerm.asc(t.startedAt), OrderingTerm.asc(t.id)]);
     return query.get().then(
       (rows) => <MockHistoryRow>[
@@ -166,6 +166,7 @@ class AttemptRepository {
             examConfig: row.read(t.examConfig)!,
             rawScore: row.read(t.rawScore),
             maxScore: row.read(t.maxScore)!,
+            startedAt: row.read(t.startedAt)!,
           ),
       ],
     );

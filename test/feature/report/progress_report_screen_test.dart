@@ -18,6 +18,7 @@ Future<void> _pumpReport(WidgetTester tester, AppDatabase db) async {
       home: ProgressReportScreen(
         questions: QuestionRepository(db),
         attempts: AttemptRepository(db),
+        reviews: ReviewRepository(db, SettingsRepository(db)),
       ),
     ),
   );
@@ -36,6 +37,7 @@ Future<void> _seedQuestionAttempt(
   String chapterId = 'P-11-02',
   bool correct = true,
   int timeSpentMs = 0,
+  DateTime? createdAt,
 }) {
   return QuestionRepository(db).insertAttempt(
     QuestionAttemptsCompanion.insert(
@@ -47,7 +49,7 @@ Future<void> _seedQuestionAttempt(
       correct: correct,
       timeSpentMs: Value(timeSpentMs),
       exam: Value(exam),
-      createdAt: DateTime.utc(2026, 1, 1),
+      createdAt: createdAt ?? DateTime.utc(2026, 1, 1),
     ),
   );
 }
@@ -207,6 +209,45 @@ void main() {
     );
     // 300/720 -> 500/720 is +28 points.
     expect(find.text('Last 2 mocks (+28 pts)'), findsOneWidget);
+
+    await _unmount(tester);
+  });
+
+  testWidgets('the weekly digest counts only the last seven days', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final cardId = await CardRepository(db).insertCard(front: 'F', back: 'B');
+    await db
+        .into(db.reviews)
+        .insert(
+          ReviewsCompanion.insert(
+            cardId: cardId,
+            reviewedAt: now.subtract(const Duration(days: 1)),
+            rating: 3,
+            elapsedDays: 1,
+            scheduledDaysBefore: 1,
+            stabilityAfter: 2,
+            difficultyAfter: 5,
+            stateAfter: 'review',
+          ),
+        );
+    // One practice row inside the window, one long before it.
+    await _seedQuestionAttempt(
+      db,
+      createdAt: now.subtract(const Duration(days: 2)),
+    );
+    await _seedQuestionAttempt(db, createdAt: DateTime.utc(2026, 1, 1));
+
+    await _pumpReport(tester, db);
+
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('progress-digest-counts')))
+          .data,
+      '1 review · 1 practice question · active on 2 of 7 days',
+    );
+    expect(find.text('PHYSICS: 100% of 1'), findsOneWidget);
 
     await _unmount(tester);
   });

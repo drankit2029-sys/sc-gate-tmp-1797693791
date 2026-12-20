@@ -20,6 +20,9 @@ typedef PracticeHistoryRow = ({
   /// Whether the row was a partially correct answer.
   bool partialCredit,
   int timeSpentMs,
+
+  /// When it was answered (the weekly digest windows on it).
+  DateTime createdAt,
 });
 
 /// The mock-attempt columns the report aggregates (no paper/results JSON).
@@ -28,4 +31,7 @@ typedef MockHistoryRow = ({
   String examConfig,
   double? rawScore,
   double maxScore,
+
+  /// When the sitting started (the weekly digest windows on it).
+  DateTime startedAt,
 });

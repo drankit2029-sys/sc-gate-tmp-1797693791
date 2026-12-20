@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/engagement/weekly_digest.dart';
 import '../../core/question/mastery.dart';
 import '../syllabus/chapter_titles.dart';
 import '../syllabus/syllabus_seed_loader.dart';
@@ -28,6 +29,7 @@ class ProgressReportScreen extends StatefulWidget {
     super.key,
     required this.questions,
     required this.attempts,
+    required this.reviews,
   });
 
   /// Practice-attempt source (question-level rows).
@@ -35,6 +37,9 @@ class ProgressReportScreen extends StatefulWidget {
 
   /// Mock/paper attempt source.
   final AttemptRepository attempts;
+
+  /// Review history for the weekly digest.
+  final ReviewRepository reviews;
 
   @override
   State<ProgressReportScreen> createState() => _ProgressReportScreenState();
@@ -47,6 +52,10 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
   /// failure there never hides the exam cards.
   late Future<Map<String, MasteryState>> _mastery;
 
+  /// The last seven days of activity; its own future so a failure only
+  /// hides the digest card.
+  late Future<WeeklyDigest> _digest;
+
   /// Syllabus id -> chapter title; empty until loaded (ids are the fallback).
   Map<String, String> _chapterTitles = const <String, String>{};
 
@@ -55,6 +64,7 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
     super.initState();
     _report = _load();
     _mastery = widget.questions.masteryByTopic();
+    _digest = _loadDigest();
     unawaited(_loadChapterTitles());
   }
 
@@ -76,10 +86,47 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
     );
   }
 
+  /// The last seven days from the same stores the report reads.
+  ///
+  /// Reviews, practice and mocks count once each into the activity days;
+  /// per-subject accuracy comes from the practice rows only (a mock's
+  /// per-question rows are not in this store).
+  Future<WeeklyDigest> _loadDigest() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final from = today.subtract(const Duration(days: 6));
+    DateTime dayOf(DateTime at) => DateTime(at.year, at.month, at.day);
+    final reviews = await widget.reviews.reviewsSince(from);
+    final practice = await widget.questions.allAttempts();
+    final mocks = await widget.attempts.allAttempts();
+    final days = <DateTime>{
+      for (final review in reviews) dayOf(review.reviewedAt),
+      for (final attempt in practice)
+        if (!attempt.createdAt.isBefore(from)) dayOf(attempt.createdAt),
+      for (final mock in mocks)
+        if (!mock.startedAt.isBefore(from)) dayOf(mock.startedAt),
+    };
+    return buildWeeklyDigest(
+      now: now,
+      reviews: reviews.length,
+      attemptRows: [
+        for (final attempt in practice)
+          if (!attempt.createdAt.isBefore(from))
+            (
+              subject: attempt.subject,
+              correct: attempt.correct,
+              partial: attempt.partialCredit,
+            ),
+      ],
+      activeDays: days.length,
+    );
+  }
+
   void _retry() {
     setState(() {
       _report = _load();
       _mastery = widget.questions.masteryByTopic();
+      _digest = _loadDigest();
     });
   }
 
@@ -141,9 +188,83 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
                     );
                   },
                 ),
+                FutureBuilder<WeeklyDigest>(
+                  future: _digest,
+                  builder: (context, snapshot) {
+                    final digest = snapshot.data;
+                    if (digest == null) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(
+                        top: FeatureMetrics.pageGap,
+                      ),
+                      child: _WeeklyDigestCard(digest: digest),
+                    );
+                  },
+                ),
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+/// The last seven days in one honest card: real counts, per-subject
+/// accuracy and nothing that manufactures urgency (engagement brief §2).
+class _WeeklyDigestCard extends StatelessWidget {
+  const _WeeklyDigestCard({required this.digest});
+
+  final WeeklyDigest digest;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card(
+      key: const ValueKey('progress-digest'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Heading('Last 7 days', style: theme.textTheme.titleMedium),
+            const SizedBox(height: FeatureMetrics.controlGap),
+            if (digest.isEmpty)
+              Text(
+                'Nothing recorded this week yet.',
+                key: const ValueKey('progress-digest-empty'),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              )
+            else ...[
+              Text(
+                '${digest.reviews == 1 ? '1 review' : '${digest.reviews} reviews'}'
+                ' · '
+                '${digest.attempts == 1 ? '1 practice question' : '${digest.attempts} practice questions'}'
+                ' · active on ${digest.activeDays} of 7 days',
+                key: const ValueKey('progress-digest-counts'),
+                style: theme.textTheme.bodyMedium,
+              ),
+              for (final subject in digest.subjects)
+                Padding(
+                  padding: const EdgeInsets.only(
+                    top: FeatureMetrics.controlGap,
+                  ),
+                  child: Text(
+                    subject.accuracy == null
+                        ? '${subject.subject}: ${subject.attempted} attempted'
+                        : '${subject.subject}: '
+                              '${(subject.accuracy! * 100).round()}% of '
+                              '${subject.attempted}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
+          ],
         ),
       ),
     );

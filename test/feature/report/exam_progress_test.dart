@@ -13,6 +13,7 @@ PracticeHistoryRow _attempt({
   double score = 1,
   bool partialCredit = false,
   int timeSpentMs = 0,
+  DateTime? createdAt,
 }) => (
   exam: exam,
   subject: subject,
@@ -21,6 +22,7 @@ PracticeHistoryRow _attempt({
   score: score,
   partialCredit: partialCredit,
   timeSpentMs: timeSpentMs,
+  createdAt: createdAt ?? DateTime.utc(2026, 1, 1),
 );
 
 MockHistoryRow _mock({
@@ -28,7 +30,14 @@ MockHistoryRow _mock({
   String examConfig = 'neet-2025/26',
   double? rawScore,
   double maxScore = 720,
-}) => (id: id, examConfig: examConfig, rawScore: rawScore, maxScore: maxScore);
+  DateTime? startedAt,
+}) => (
+  id: id,
+  examConfig: examConfig,
+  rawScore: rawScore,
+  maxScore: maxScore,
+  startedAt: startedAt ?? DateTime.utc(2026, 1, 1),
+);
 
 ExamProgress _bucket(ExamProgressReport report, ExamBucket bucket) =>
     report.exams.firstWhere((exam) => exam.bucket == bucket);
