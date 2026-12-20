@@ -621,5 +621,40 @@ void main() {
 
       await _unmount(tester);
     });
+
+    testWidgets('first run sets the exam target and then disappears', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await _pumpDashboard(tester, db);
+
+      expect(
+        find.byKey(const ValueKey('dashboard-exam-setup')),
+        findsOneWidget,
+      );
+      // The track saves at once.
+      await tester.tap(find.byKey(const ValueKey('exam-setup-jeeMain')));
+      await tester.pumpAndSettle();
+      expect(
+        (await loadExamProfile(SettingsRepository(db))).track,
+        ExamTrack.jeeMain,
+      );
+
+      // The date is the gate: with one set the card is gone.
+      await tester.tap(find.byKey(const ValueKey('exam-setup-date')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('dashboard-exam-setup')), findsNothing);
+      expect(
+        (await loadExamProfile(SettingsRepository(db))).examDate,
+        isNotNull,
+      );
+      await _unmount(tester);
+    });
   });
 }

@@ -6,6 +6,8 @@
 /// progress) and the syllabus seed; no new table or stored aggregate exists.
 library;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/coach/topic_priority.dart';
@@ -118,6 +120,9 @@ class _DashboardScreenState extends State<DashboardScreen>
   Stream<List<ActivityDay>>? _activityDates;
   Stream<int>? _dueCount;
 
+  /// The stored exam profile; null until loaded.
+  ExamProfile? _examProfile;
+
   /// Subscribes the tab's shared streams.
   ///
   /// One activity-dates stream is shared by the streak and today cards (both
@@ -159,6 +164,19 @@ class _DashboardScreenState extends State<DashboardScreen>
     super.initState();
     _seedFuture = (widget.loadSeed ?? loadSyllabusSeed)();
     _subscribe();
+    unawaited(_loadExamProfile());
+  }
+
+  Future<void> _loadExamProfile() async {
+    final profile = await loadExamProfile(widget.settings);
+    if (!mounted) return;
+    setState(() => _examProfile = profile);
+  }
+
+  Future<void> _saveExamProfile(ExamProfile profile) async {
+    await saveExamProfile(widget.settings, profile);
+    if (!mounted) return;
+    setState(() => _examProfile = profile);
   }
 
   void _openPractice() {
@@ -258,6 +276,13 @@ class _DashboardScreenState extends State<DashboardScreen>
           FeatureMetrics.listBottom,
         ),
         children: [
+          // A new student has no exam target: the coach cannot order
+          // anything without one, so the first-run prompt sits first and
+          // disappears as soon as a date is set (r100 panel: onboarding).
+          if (_examProfile != null && _examProfile!.examDate == null) ...[
+            _ExamSetupCard(profile: _examProfile!, onSave: _saveExamProfile),
+            const SizedBox(height: FeatureMetrics.pageGap),
+          ],
           _DueTodayCard(
             cards: widget.cards,
             dueCount: _dueStream,
@@ -271,6 +296,8 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           const SizedBox(height: FeatureMetrics.pageGap),
           _CoachCard(
+            // A saved target re-loads the coach card's own copy.
+            key: ValueKey(_examProfile),
             settings: widget.settings,
             cards: widget.cards,
             attempts: widget.attempts,
@@ -583,6 +610,7 @@ class _StreakCardState extends State<_StreakCard> {
 /// the plan below recomputes from the same streams the other cards watch.
 class _CoachCard extends StatefulWidget {
   const _CoachCard({
+    super.key,
     required this.settings,
     this.questions,
     required this.cards,
@@ -1046,6 +1074,86 @@ class _TodayGoalCardState extends State<_TodayGoalCard> {
           ),
         );
       },
+    );
+  }
+}
+
+/// First-run exam target: track chips save at once, the date picker saves
+/// the rest, and with a date set the card is not shown at all.
+class _ExamSetupCard extends StatelessWidget {
+  const _ExamSetupCard({required this.profile, required this.onSave});
+
+  final ExamProfile profile;
+  final ValueChanged<ExamProfile> onSave;
+
+  Future<void> _pickDate(BuildContext context) async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: now.add(const Duration(days: 120)),
+      firstDate: DateTime(now.year - 1),
+      lastDate: DateTime(now.year + 10),
+      helpText: 'Exam date',
+    );
+    if (picked == null) return;
+    onSave(profile.copyWith(examDate: picked));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card(
+      key: const ValueKey('dashboard-exam-setup'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.flag_outlined, size: 20, color: scheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Set your exam target',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Your coach orders chapters and mocks by the exam and date you '
+              'set.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final track in ExamTrack.values)
+                  ChoiceChip(
+                    key: ValueKey('exam-setup-${track.name}'),
+                    label: Text(track.label),
+                    selected: profile.track == track,
+                    onSelected: (_) => onSave(profile.copyWith(track: track)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            FilledButton.tonalIcon(
+              key: const ValueKey('exam-setup-date'),
+              onPressed: () => _pickDate(context),
+              icon: const Icon(Icons.edit_calendar_outlined, size: 18),
+              label: const Text('Pick exam date'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
