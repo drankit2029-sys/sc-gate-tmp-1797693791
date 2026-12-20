@@ -101,6 +101,7 @@ Future<void> _pumpSettings(
   Future<String?> Function()? onEraseAll,
   Future<void> Function()? onImported,
   SettingsRepository? settings,
+  double textScale = 1,
 }) async {
   // Tall surface so every section is on screen and tappable.
   tester.view.physicalSize = const Size(1000, 2400);
@@ -111,13 +112,16 @@ Future<void> _pumpSettings(
   await tester.pumpWidget(
     MaterialApp(
       theme: theme,
-      home: SettingsScreen(
-        purchaseService: purchase,
-        backupActions: backup,
-        debugIsWeb: isWeb,
-        onEraseAll: onEraseAll,
-        onImported: onImported,
-        settingsRepository: settings,
+      home: MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+        child: SettingsScreen(
+          purchaseService: purchase,
+          backupActions: backup,
+          debugIsWeb: isWeb,
+          onEraseAll: onEraseAll,
+          onImported: onImported,
+          settingsRepository: settings,
+        ),
       ),
     ),
   );
@@ -125,6 +129,16 @@ Future<void> _pumpSettings(
 }
 
 void main() {
+  testWidgets('2x text scale renders settings without overflow', (
+    tester,
+  ) async {
+    final purchase = _FakePurchaseController(const PurchaseOwned());
+    addTearDown(purchase.dispose);
+    await _pumpSettings(tester, purchase: purchase, textScale: 2);
+    // An overflowing row reports a FlutterError in debug.
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('owned entitlement keeps the restore route, no unlock', (
     tester,
   ) async {
