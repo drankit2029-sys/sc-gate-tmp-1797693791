@@ -71,8 +71,7 @@ class WeeklyDigest {
 WeeklyDigest buildWeeklyDigest({
   required DateTime now,
   required int reviews,
-  required Iterable<({String subject, bool correct, bool partial})>
-  attemptRows,
+  required Iterable<({String subject, bool correct, bool partial})> attemptRows,
   required int activeDays,
   String? nextBestAction,
 }) {

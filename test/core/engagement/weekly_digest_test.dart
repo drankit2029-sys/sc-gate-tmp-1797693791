@@ -62,11 +62,7 @@ void main() {
       Milestone.values,
     );
     expect(
-      reachedMilestones(
-        totalReviews: 1000,
-        fullMocks: 0,
-        chaptersPracticed: 3,
-      ),
+      reachedMilestones(totalReviews: 1000, fullMocks: 0, chaptersPracticed: 3),
       <Milestone>[Milestone.hundredReviews],
     );
     // The labels are for the student, not codes.
