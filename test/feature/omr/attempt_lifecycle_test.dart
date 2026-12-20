@@ -10,7 +10,7 @@ import 'package:study_companion/feature/common/omr_timer.dart';
 import 'package:study_companion/feature/omr/attempt_lifecycle.dart';
 
 class _Harness extends StatefulWidget {
-  const _Harness({required this.timer});
+  const _Harness({super.key, required this.timer});
 
   final OmrTimer timer;
 

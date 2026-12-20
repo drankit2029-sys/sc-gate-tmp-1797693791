@@ -24,7 +24,7 @@ Map<String, XmlElement> plistEntries(XmlDocument document) {
 }
 
 /// Declared `NSPrivacyAccessedAPIType` -> its reason codes.
-Map<String, List<String>> apiTypeReasons(XmlElement manifest) {
+Map<String, List<String>> apiTypeReasons(Map<String, XmlElement> manifest) {
   final apiTypes = manifest['NSPrivacyAccessedAPITypes']!;
   final out = <String, List<String>>{};
   for (final entry in apiTypes.findElements('dict')) {

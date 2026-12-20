@@ -9,6 +9,7 @@
 library;
 
 import '../import/paper_import.dart';
+import '../question/marking.dart';
 import '../question/option_order.dart';
 import '../question/question.dart';
 import 'mock_paper_builder.dart';
@@ -69,20 +70,13 @@ PaperImport mockPaperToImport(MockPaper paper, {String? paperId}) {
 /// The official JEE Advanced 2026 marking for one question, by its answer
 /// shape: a single MCQ +3/-1, a multi-correct +4 with the partial table, a
 /// numerical +4 with NO negative mark (official Paper 1 instructions).
-Marks _advancedMarks(QuestionAnswer answer) => switch (answer) {
-  OptionAnswer(keys: final keys) when keys.length > 1 => const Marks(
-    correct: 4,
-    wrong: -1,
-    unattempted: 0,
-  ),
-  OptionAnswer() => const Marks(correct: 3, wrong: -1, unattempted: 0),
-  NumericAnswer() => const Marks(correct: 4, wrong: 0, unattempted: 0),
-  _ => Marks.standard,
-};
-
 PaperQuestion _paperQuestion(Question question, {bool advanced = false}) {
   final answer = question.answer;
-  final marks = advanced ? _advancedMarks(answer) : null;
+  // The one marking source, shared with the quick test (r98 panel).
+  final base = baseMarksFor(question);
+  final marks = advanced
+      ? Marks(correct: base.correct, wrong: base.wrong, unattempted: 0)
+      : null;
   if (answer is OptionAnswer) {
     // Same stable rotation Practice shows: the authored key is A-biased, and
     // a mock in stored order would teach "always pick A". The engine grades

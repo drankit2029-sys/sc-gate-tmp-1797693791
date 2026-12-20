@@ -34,7 +34,36 @@ String? _resolve(String uri, String filePath) {
   return out.join('/');
 }
 
+/// Core files that legitimately touch the Flutter framework today.
+///
+/// `core/` is documented as pure Dart (README), but theme, lifecycle glue and
+/// the bundled exam-weights loader need Flutter types. The set is pinned so a
+/// NEW Flutter import in core fails here and forces a decision - move the file
+/// out of core, or add it here with a reason (r98 panel).
+const Set<String> _coreFlutterExceptions = {
+  'lib/core/lifecycle/draft_lifecycle_flush.dart',
+  'lib/core/lifecycle/tab_visibility.dart',
+  'lib/core/mock/exam_weights.dart',
+  'lib/core/theme/app_theme.dart',
+};
+
 void main() {
+  test('core stays pure Dart except for the pinned exceptions', () {
+    final flutterImport = RegExp(
+      r'''^\s*(?:import|export)\s+(?:'|")(package:(?:flutter|material_ui)/[^'"]+)(?:'|")''',
+      multiLine: true,
+    );
+    final offenders = <String>[];
+    for (final entity in Directory('lib/core').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final path = entity.path.replaceAll('\\', '/');
+      final match = flutterImport.firstMatch(entity.readAsStringSync());
+      if (match == null) continue;
+      if (!_coreFlutterExceptions.contains(path)) offenders.add(path);
+    }
+    expect(offenders, isEmpty);
+  });
+
   test('the layers only depend inward', () {
     final offenders = <String>[];
     final importPattern = RegExp(

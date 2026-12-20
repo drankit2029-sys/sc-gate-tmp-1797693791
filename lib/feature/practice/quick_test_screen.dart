@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/question/option_order.dart';
 import '../../core/question/question.dart';
+import '../../core/question/marking.dart';
 
 import '../../data/db/app_database.dart';
 
@@ -41,7 +42,10 @@ import 'quick_test_draft.dart';
 
 part 'quick_test_widgets.dart';
 
-/// Marks per outcome, matching the NEET/JEE Main single-correct scheme.
+/// Marks per outcome for NEET and JEE Main questions (the default scheme).
+///
+/// JEE Advanced questions earn their own format's marks - see
+/// [baseMarksFor] - so these are the fallback, not the whole rule.
 const int kQuickTestCorrectMarks = 4;
 const int kQuickTestWrongMarks = -1;
 
@@ -728,15 +732,18 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
       final submitted = _answerFor(i);
       final grade = gradeQuestion(question, submitted);
       final answered = _isAnswered(i);
+      // The question's own exam decides the scheme, exactly as in a mock:
+      // Advanced numericals carry no negative mark and single MCQs +3.
+      final scheme = baseMarksFor(question);
       final marks = !answered
           ? 0
           : grade.correct
-          ? kQuickTestCorrectMarks
+          ? scheme.correct
           : grade.partiallyCorrect
           // A correct subset of a multi-correct answer is not penalised, and
           // JEE Advanced pays the official subset table for it.
           ? _partialMarks(question, submitted)
-          : kQuickTestWrongMarks;
+          : scheme.wrong;
       raw += marks;
       results.add(
         QuickTestResult(
@@ -748,7 +755,12 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
         ),
       );
     }
-    final maxScore = _session.length * kQuickTestCorrectMarks;
+    // The maximum is the sum of each question's own maximum, not +4 each:
+    // an Advanced single MCQ is worth 3.
+    final maxScore = _session.fold<int>(
+      0,
+      (sum, question) => sum + baseMarksFor(question).correct,
+    );
     setState(() => _results = results);
     try {
       await widget.questions.markSessionSubmitted(

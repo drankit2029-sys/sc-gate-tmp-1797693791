@@ -71,7 +71,7 @@ purchases in this release.
 - `lib/feature/` – the screens (Dashboard, Vault, Review, OMR, Practice,
   Syllabus, Report, Settings, Blocker)
 - `lib/data/` – Drift schema, repositories, backup service
-- `lib/core/` – pure Dart: FSRS-6 scheduler, import validators, syllabus seed
+- `lib/core/` – mostly pure Dart (FSRS-6 scheduler, import validators, syllabus seed); theme, lifecycle glue and the bundled exam-weights loader are the pinned Flutter exceptions, enforced by `test/architecture/layering_test.dart`
 - `test/` – unit, data-layer and widget tests
 - `docs/` – design spikes and the privacy policy
 - `FEATURE_SET.md` / `PLAN.md` – product spec and milestone plan

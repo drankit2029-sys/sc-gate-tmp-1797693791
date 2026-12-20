@@ -145,8 +145,7 @@ class _Results extends StatelessWidget {
                 child: Text(
                   '$correct correct · $partial partial · $wrong wrong · '
                   '$skipped skipped\n'
-                  'Marking: +$kQuickTestCorrectMarks correct, '
-                  '$kQuickTestWrongMarks wrong',
+                  'Marking: follows each question\'s exam',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
