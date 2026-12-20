@@ -1,0 +1,18 @@
+name: Update goldens
+on: workflow_dispatch
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --update-goldens test/goldens/app_screens_golden_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: goldens
+          path: test/goldens/golden
