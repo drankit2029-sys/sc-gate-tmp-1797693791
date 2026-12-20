@@ -236,7 +236,11 @@ class PaperQuestion {
       correctKeyIsSet: sorted.isNotEmpty,
       // An explicit set edit replaces a decimal key.
       correctKeyText: null,
-      marks: marks,
+      // A multi-key question grades with the absolute +4/+3/+2/+1 table,
+      // which assumes the standard maximum: a leftover per-question scheme
+      // (+3 for a single MCQ) would be exceeded and wedge the submit on an
+      // assert (debug) or over-award (release) - r99 panel.
+      marks: sorted.length > 1 ? null : marks,
       extraCorrectKeys: sorted.skip(1).toList(),
       syllabusItemId: syllabusItemId,
       stemText: stemText,

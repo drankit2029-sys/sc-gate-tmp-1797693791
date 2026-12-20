@@ -497,6 +497,19 @@ void main() {
       expect(cleared.correctKeyIsSet, isFalse);
     });
 
+    test('a multi-key edit drops a per-question scheme it would exceed', () {
+      const question = PaperQuestion(
+        correctKey: 1,
+        marks: Marks(correct: 3, wrong: -1, unattempted: 0),
+        syllabusItemId: 'phy-chapter-1',
+      );
+      // One key keeps the +3 scheme (a JEE Advanced single MCQ).
+      expect(question.withCorrectKeys(<int>{2}).marks, isNotNull);
+      // Two keys grade with the absolute +4 table: keeping +3 wedged the
+      // submit on an assert and over-awarded in release (r99 panel).
+      expect(question.withCorrectKeys(<int>{2, 3}).marks, isNull);
+    });
+
     test('withCorrectKey and toJson preserve image fields', () {
       const q = PaperQuestion(
         correctKey: 1,
