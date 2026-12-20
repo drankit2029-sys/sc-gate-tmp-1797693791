@@ -236,10 +236,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Export backup?'),
         content: const Text(
-          'The zip is not encrypted and contains your cards, attempts and '
-          'photos (any photo already missing on this device is reported '
-          'after the export). Your install record (used for the v1.0 '
-          'cohort) is not included. Store it somewhere you trust.',
+          'The zip is not encrypted and contains your study data (cards, '
+          'attempts, settings and drafts) and photos (any photo already '
+          'missing on this device is reported after the export). Your '
+          'install record (used for the v1.0 cohort) is not included. '
+          'Store it somewhere you trust.',
         ),
         actions: [
           TextButton(

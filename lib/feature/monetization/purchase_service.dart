@@ -630,7 +630,23 @@ class PurchaseService implements PurchaseController {
     }
   }
 
-  Future<void> _onPurchases(List<StorePurchase> purchases) async {
+  /// Tail of the serialized purchase-event chain (see [_onPurchases]).
+  Future<void> _purchaseEvents = Future<void>.value();
+
+  /// Queues one purchase event behind the previous one.
+  ///
+  /// The stream callback is fire-and-forget: two events inside one await
+  /// window ran [_handlePurchases] concurrently and a stale event could
+  /// overwrite a newer state (an error after a successful grant) (r97).
+  Future<void> _onPurchases(List<StorePurchase> purchases) {
+    final next = _purchaseEvents.then((_) => _handlePurchases(purchases));
+    // Keep the chain alive after a failed handler without swallowing the
+    // error from the caller's own await.
+    _purchaseEvents = next.catchError((_) {});
+    return next;
+  }
+
+  Future<void> _handlePurchases(List<StorePurchase> purchases) async {
     // Only a batch during the restore UI can be the answer; anything later
     // must not revoke (round 31 panel).
     final restoring = _restoreAwaitingAnswer && _current is PurchaseRestoring;

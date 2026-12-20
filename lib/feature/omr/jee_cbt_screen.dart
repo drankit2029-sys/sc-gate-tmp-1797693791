@@ -655,7 +655,13 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
             Chip(
               key: const ValueKey('jee-section-chip'),
               label: Text(
-                numeric ? 'Section B \u00b7 Integer' : 'Section A \u00b7 MCQ',
+                // Advanced numericals accept two decimals: the chip must not
+                // promise an integer-only keypad (r97 panel).
+                numeric
+                    ? (_advanced
+                          ? 'Section B \u00b7 Numerical'
+                          : 'Section B \u00b7 Integer')
+                    : 'Section A \u00b7 MCQ',
               ),
               visualDensity: VisualDensity.compact,
             ),

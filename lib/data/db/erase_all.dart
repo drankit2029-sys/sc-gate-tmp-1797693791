@@ -44,40 +44,40 @@ Future<String?> eraseAllUserData(
   // ones and the file keeps its old size: truncate the log and compact.
   // Best effort: the rows and files are already gone, so a full disk must
   // not report the wipe itself as failed (round 37 panel).
-  String? warning;
+  final warnings = <String>[];
   // File clears get their own guard: a failure there used to skip the
   // compaction below and the caller's post-erase refresh, even though the
   // rows were already deleted (r95 panel). A failure is folded into the
-  // warning instead.
+  // warnings instead.
   try {
     await clearFiles();
   } catch (_) {
-    warning = 'some captured files could not be deleted';
+    warnings.add('some captured files could not be deleted');
   }
   // Quarantined copies of the database are user data too (the opener keeps
   // them for manual recovery, but an explicit erase removes them).
   try {
     await clearQuarantine?.call();
   } catch (_) {
-    warning ??= 'a quarantined database copy could not be deleted';
+    warnings.add('a quarantined database copy could not be deleted');
   }
   try {
     // The pragma RETURNS a row (busy, log, checkpointed) instead of throwing
     // when it cannot truncate, so the outcome must be read, not assumed.
     final rows = await db.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
-    // Accumulate, never overwrite: a clean checkpoint used to clear the
-    // file-clear warning set above, so Settings claimed a complete wipe
-    // while captures survived (r96 panel).
-    warning ??= walCheckpointWarning(
+    // Every failure is kept: a single `??=` slot reported only the first,
+    // so a second surviving copy went unmentioned (r97 panel).
+    final checkpoint = walCheckpointWarning(
       rows.isEmpty ? null : rows.first.data['busy'] as int?,
     );
+    if (checkpoint != null) warnings.add(checkpoint);
     await db.customStatement('VACUUM');
   } catch (_) {
     // The rows and files are gone, but a failed compaction can leave old
     // bytes in free pages: do not claim a complete wipe (r93 panel).
-    warning ??= 'the database file could not be compacted';
+    warnings.add('the database file could not be compacted');
   }
-  return warning;
+  return warnings.isEmpty ? null : warnings.join('; ');
 }
 
 /// The leftover warning for a checkpoint result, or null when the WAL was

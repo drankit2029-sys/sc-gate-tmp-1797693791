@@ -466,6 +466,14 @@ abstract final class PaperImportValidator {
         errors.add(PaperImportCode.unsupportedMarkingScheme);
         break;
       }
+      // The multi-correct partial table is the official +4 one: a per-
+      // question scheme with another total would make the engine award a
+      // partial above the question's own maximum (r97 panel).
+      if (question.answerKeys.length > 1 &&
+          scheme.correct != Marks.standard.correct) {
+        errors.add(PaperImportCode.unsupportedMarkingScheme);
+        break;
+      }
     }
     bool tooLong(String value) =>
         value.length > PaperImportLimits.maxIdentifierLength;

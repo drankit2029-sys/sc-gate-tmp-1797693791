@@ -10,8 +10,10 @@ import 'dart:math' as math;
 
 /// Days after which unpractised mastery halves.
 ///
-/// Twenty-one days matches the FSRS-6 default maximum interval scale: a few
-/// weeks without evidence should not leave a topic at its old strength.
+/// A product choice: three weeks without evidence should not leave a topic
+/// at its old strength. It is NOT derived from FSRS (whose default maximum
+/// interval is 36500 days - an earlier comment claimed a match that does not
+/// exist, r97 panel).
 const double masteryHalfLifeDays = 21;
 
 /// [mastery] decayed exponentially since [lastSeenAt] (half-life

@@ -248,12 +248,13 @@ class _ReviewScreenState extends State<ReviewScreen>
     });
   }
 
-  /// Merges planned rows ahead of the due queue (each card once) and syncs.
-  void _rebuildSession() {
+  /// The rows a sitting would serve now: planned rows ahead of the due
+  /// queue, each card once, with the plan restriction applied or not.
+  List<CardRow> _mergedRows({required bool restricted}) {
     final seen = <int>{};
     final queued = {for (final row in _queueRows) row.id};
-    final merged = <CardRow>[
-      for (final row in [..._plannedRows, if (!_planRestricted) ..._queueRows])
+    return <CardRow>[
+      for (final row in [..._plannedRows, if (!restricted) ..._queueRows])
         // A planned row refreshed asynchronously can outlive its grade: a
         // second emission would re-merge the just-graded row and apply a
         // duplicate same-day FSRS update (r93 panel). A queued row is only
@@ -266,7 +267,13 @@ class _ReviewScreenState extends State<ReviewScreen>
             seen.add(row.id))
           row,
     ];
-    _session.sync(_inPlanOrder(merged).map(_toItem));
+  }
+
+  /// Merges planned rows ahead of the due queue (each card once) and syncs.
+  void _rebuildSession() {
+    _session.sync(
+      _inPlanOrder(_mergedRows(restricted: _planRestricted)).map(_toItem),
+    );
   }
 
   void _onQueue(List<CardRow> rows) {
@@ -538,7 +545,9 @@ class _ReviewScreenState extends State<ReviewScreen>
         newWaiting: _newWaiting,
         // The plan is done but its burst limit still hides the rest of the
         // queue: offer it instead of silently ending the sitting.
-        remaining: _planRestricted ? _queueRows.length : 0,
+        // What Continue would actually serve, not the raw queue length:
+        // graded and stale rows are filtered on the next rebuild (r97 panel).
+        remaining: _planRestricted ? _mergedRows(restricted: false).length : 0,
         onContinue: _planRestricted && _queueRows.isNotEmpty
             ? () {
                 setState(() {

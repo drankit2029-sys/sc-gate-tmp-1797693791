@@ -40,7 +40,7 @@ schema file `lib/data/db/app_database.dart` now imports no `dart:io` and no
 
 ### Required web assets (committed)
 
-`web/sqlite3.wasm` (742 KB) and `web/drift_worker.dart.js` (351 KB) are the
+`web/sqlite3.wasm` (741 KB) and `web/drift_worker.dart.js` (351 KB) are the
 `drift-2.36.0` release assets:
 
 - https://github.com/simolus3/drift/releases/download/drift-2.36.0/sqlite3.wasm
@@ -95,7 +95,8 @@ Outcomes:
 | no `StorageManager` API | false | null | yes (durability unknown) |
 | `persist()` never resolves (timeout) | true | null | yes (durability unknown) |
 
-The whole request is bounded by a three-second timeout. A permission prompt
+`persist()` itself is bounded by a 250 ms timeout (the surrounding storage
+probe adds its own small budget). A permission prompt
 (or a headless browser) can leave `persist()` pending forever; startup must
 not depend on it, so a timeout is reported as "unknown" and the backend-based
 trigger still decides. A real browser that answers normally records the
@@ -191,7 +192,7 @@ eviction behaviour still need real answers.
 - `lib/data/db/db_opener*.dart` (`WasmDatabase.open` / native `NativeDatabase`)
 - `lib/data/db/storage_persistence*.dart` (`persist()`/`persisted()`)
 - `lib/data/db/web_storage_status.dart` (honesty state + trigger rule)
-- `lib/data/db/local_image*.dart` (web placeholder for card images)
+- `lib/feature/common/local_image*.dart` (web placeholder for card images)
 - `lib/data/db/capture_store*.dart` (web keeps the picker URL)
 - `lib/data/backup/backup_actions_platform*.dart`, `backup_web.dart`
 - `lib/main.dart` (platform bootstrap + storage banner)

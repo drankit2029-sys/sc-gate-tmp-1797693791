@@ -318,6 +318,53 @@ void main() {
     },
   );
 
+  test('duplicate topic stats are rejected before the transaction', () async {
+    // A duplicated primary key in a v3 table used to pass validation and die
+    // on a raw SQLite constraint inside the import (r97 panel).
+    final zip = await _writePayloadZip(
+      tempDir,
+      'duplicate-topic-stats.zip',
+      _payload(
+        extraTables: <String, Object?>{
+          'topic_stats': <Object?>[
+            <String, Object?>{
+              'topicId': 'phy-04',
+              'mastery': 0.5,
+              'confidence': 0.5,
+              'attemptsCount': 0,
+              'correctCount': 0,
+              'streakCorrect': 0,
+              'streakWrong': 0,
+              'avgTimeMs': 0,
+              'scoreCache': 0.0,
+              'updatedAt': DateTime.utc(2026, 1, 1).toIso8601String(),
+            },
+            <String, Object?>{
+              'topicId': 'phy-04',
+              'mastery': 0.5,
+              'confidence': 0.5,
+              'attemptsCount': 0,
+              'correctCount': 0,
+              'streakCorrect': 0,
+              'streakWrong': 0,
+              'avgTimeMs': 0,
+              'scoreCache': 0.0,
+              'updatedAt': DateTime.utc(2026, 1, 2).toIso8601String(),
+            },
+          ],
+        },
+      ),
+    );
+    final error = await _captureError(
+      () => BackupService(freshDb).importAll(
+        zipFile: zip,
+        filesDir: Directory('${tempDir.path}/dupe-topic-files'),
+      ),
+    );
+    expect(error, isNotNull);
+    expect(error.toString(), contains('duplicate topic stat'));
+  });
+
   test('two cards sharing an image basename restore distinct files', () async {
     final dirA = Directory('${tempDir.path}/a')..createSync();
     final dirB = Directory('${tempDir.path}/b')..createSync();

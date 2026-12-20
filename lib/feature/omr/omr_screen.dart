@@ -122,17 +122,27 @@ class _OmrScreenState extends State<OmrScreen> {
   /// [dispose] so a widget teardown never leaves a timer behind.
   Timer? _draftFlushTimer;
 
+  /// The future every [Future] caller of [_waitDraftFlush] shares.
+  Completer<void>? _draftFlushPending;
+
   /// Waits out the attempt route's dispose-time draft flush.
   ///
   /// The flush runs after the exit animation, so the sweep must wait too
   /// (r92 panel). A plain Future.delayed could not be cancelled: a test that
   /// unmounted the screen inside the grace failed with "A Timer is still
   /// pending even after the widget tree was disposed" (r96 VM run).
+  ///
+  /// One shared future: a second caller used to cancel the timer and strand
+  /// the first caller's completer forever, so its resume pass never finished
+  /// (r97 panel).
   Future<void> _waitDraftFlush() {
+    final pending = _draftFlushPending;
+    if (pending != null) return pending.future;
     final done = Completer<void>();
-    _draftFlushTimer?.cancel();
+    _draftFlushPending = done;
     _draftFlushTimer = Timer(kDraftFlushGrace, () {
       _draftFlushTimer = null;
+      _draftFlushPending = null;
       if (!done.isCompleted) done.complete();
     });
     return done.future;
@@ -142,6 +152,10 @@ class _OmrScreenState extends State<OmrScreen> {
   void dispose() {
     _draftFlushTimer?.cancel();
     _draftFlushTimer = null;
+    // Never leave a waiter hanging on a screen that is gone.
+    final pending = _draftFlushPending;
+    _draftFlushPending = null;
+    if (pending != null && !pending.isCompleted) pending.complete();
     super.dispose();
   }
 

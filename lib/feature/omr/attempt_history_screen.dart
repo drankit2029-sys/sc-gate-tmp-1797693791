@@ -825,7 +825,9 @@ class _AttemptCardState extends State<_AttemptCard> {
       builder: (context) => AlertDialog(
         title: const Text('Delete this attempt?'),
         content: const Text(
-          'The score and per-question data are removed from this device.',
+          'The score and per-question data are removed from this device. '
+          'Chapter mastery already learned from it stays (it is a running '
+          'estimate, not a sum of attempts).',
         ),
         actions: [
           TextButton(

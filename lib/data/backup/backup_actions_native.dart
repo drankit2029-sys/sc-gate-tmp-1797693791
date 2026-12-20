@@ -22,10 +22,13 @@ import 'backup_service.dart';
 /// original path from the OS temp dir, so callers pass the picker's own copy
 /// directory, not the whole temp dir.
 Future<bool> deleteIfInCache(File file, Directory cache) async {
-  final cachePath = cache.absolute.path.endsWith(Platform.pathSeparator)
-      ? cache.absolute.path
-      : '${cache.absolute.path}${Platform.pathSeparator}';
-  if (!file.absolute.path.startsWith(cachePath)) return false;
+  // Normalized: a raw prefix compare let `cache/../elsewhere.zip` pass as
+  // "inside the cache" and delete a file outside it (r97 panel).
+  final cachePath = Uri.directory(
+    cache.absolute.path,
+  ).normalizePath().toFilePath();
+  final filePath = Uri.file(file.absolute.path).normalizePath().toFilePath();
+  if (!filePath.startsWith(cachePath)) return false;
   if (!await file.exists()) return false;
   await file.delete();
   return true;
@@ -61,7 +64,15 @@ Future<void> sweepStaleBackupDirs() async {
     await for (final entity in temp.list()) {
       // uri.pathSegments.last is empty for a directory (trailing slash).
       final name = entity.path.split(Platform.pathSeparator).last;
-      if (!name.startsWith('sc-backup-')) continue;
+      // Mobile pickers COPY the chosen backup zip into this private temp dir
+      // and only a live import deletes it in its finally: a kill leaves a
+      // full copy of the student's backup behind (r97 panel). At startup no
+      // import is live, so any zip here is stale; desktop never copies.
+      final stalePickerCopy =
+          (Platform.isAndroid || Platform.isIOS) &&
+          entity is File &&
+          name.toLowerCase().endsWith('.zip');
+      if (!name.startsWith('sc-backup-') && !stalePickerCopy) continue;
       try {
         await entity.delete(recursive: true);
       } catch (_) {
@@ -157,7 +168,9 @@ SettingsBackupActions createNativeBackupActions({
             '${counts.questionAttempts} practice attempts, '
             '${counts.testSessions} test sessions, '
             '${counts.topicStats} topic stats, ${counts.settings} settings '
-            'and ${counts.files} images.';
+            'and ${counts.files} images.'
+            '${counts.droppedImages == 0 ? '' : ' ${counts.droppedImages} card photo(s) could not be restored.'}'
+            '${counts.warning == null ? '' : ' Note: ${counts.warning}.'}';
       } finally {
         // Even a failed import must not leave the unencrypted backup the
         // picker copied in the app cache.

@@ -328,6 +328,14 @@ void main() {
     final file = File('${tempDir.path}/v5.sqlite');
     final seeded = AppDatabase(NativeDatabase(file));
     await seeded.customSelect('SELECT 1').get();
+    // Pre-v6 rows: a right and a wrong answer, written while the columns
+    // still exist.
+    await seeded.customStatement(
+      "INSERT INTO question_attempts (question_id, subject, chapter_id, "
+      "type, difficulty, correct, created_at) VALUES "
+      "('q1', 'PHYSICS', 'ch', 'MCQ_SINGLE', 2, 1, 0), "
+      "('q2', 'PHYSICS', 'ch', 'MCQ_SINGLE', 2, 0, 0)",
+    );
     // Give the file a v5 face: the two v6 columns absent, version 5. This is
     // exactly the shape of a database created before R3-18.
     await seeded.customStatement(
@@ -347,8 +355,13 @@ void main() {
         .get();
     final names = {for (final row in info) row.read<String>('name')};
     expect(names, containsAll(<String>['score', 'partial_credit']));
-    // The read that failed without the columns now works.
-    expect(await upgraded.select(upgraded.questionAttempts).get(), isEmpty);
+    // The read that failed without the columns now works, and the backfill
+    // did not mark the wrong answer as fully right (the column default is 1
+    // - r97 panel).
+    final rows = await upgraded.select(upgraded.questionAttempts).get();
+    final byQuestion = {for (final row in rows) row.questionId: row};
+    expect(byQuestion['q1']!.score, 1);
+    expect(byQuestion['q2']!.score, 0);
   });
 
   test('v6 -> v7 adds the bank sampling indexes', () async {

@@ -55,8 +55,9 @@ need no device or emulator.
 The SQLite database lives in the app's private support directory and mistake
 images in its documents directory (both app-private). Backups are
 user-initiated zip exports on native builds (the web build has none).
-Uninstalling the app (or clearing its data) deletes everything; export a
-backup first. See
+Uninstalling the app (or clearing its data) deletes the app's own copy -
+but a device backup (iCloud on iOS) may keep one, and the install record
+behind a purchase survives an erase. Export a backup first. See
 [docs/privacy-policy.md](docs/privacy-policy.md) for the full policy.
 
 Ads and the optional one-time purchase are Android only: AdMob ads load on

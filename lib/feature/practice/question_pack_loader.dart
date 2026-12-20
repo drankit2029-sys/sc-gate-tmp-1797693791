@@ -142,7 +142,9 @@ class QuestionPackLoader {
       // the content lets an unchanged bundled pack be skipped. The full hash
       // is computed once per process (see [_stampCache]); a sampled stamp
       // was cheaper but missed a same-length middle edit (r96 panel).
-      final stamp = _stampCache['$path:${raw.length}'] ??=
+      // Bundle identity is part of the key: two same-length packs from
+      // different bundles in one process must not share a stamp (r97 panel).
+      final stamp = _stampCache['${identityHashCode(_bundle)}:$path:${raw.length}'] ??=
           '${raw.length}:'
           '${stableHash(raw)}';
       // Settings values are JSON-encoded text; compare like with like.

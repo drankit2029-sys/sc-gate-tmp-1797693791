@@ -968,10 +968,13 @@ String revisionCoachLine(ChapterRevisionRisk risk) {
   if (driver != null && fragments.length < 2) {
     fragments.add('Your own pattern points at $driver.');
   }
+  // The streak hint is the most actionable line: first, so the two-fragment
+  // cut never drops it (appended last it vanished whenever a cause and a
+  // driver already filled both slots - r97 panel).
   if (risk.worstWrongStreak >= 3) {
-    fragments.add('Several wrong in a row - a short drill helps now.');
+    fragments.insert(0, 'Several wrong in a row - a short drill helps now.');
   }
-  if (risk.dueCount > 0 && fragments.length < 2) {
+  if (risk.dueCount > 0) {
     fragments.add('${risk.dueCount} due today.');
   }
   if (fragments.isEmpty) return 'No clear pattern yet.';

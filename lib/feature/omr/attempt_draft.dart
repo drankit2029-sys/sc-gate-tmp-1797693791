@@ -51,6 +51,14 @@ String paperContentFingerprint(PaperImport paper) {
       // The full key set: a single key joins to the same text as before, so
       // existing drafts keep their fingerprint.
       ..write(question.answerKeys.join(','))
+      // A decimal key is text, and answerKeys is empty for it: without this
+      // two versions differing only in a decimal key shared identity and
+      // stored key edits could land on a different key (r97 panel). An
+      // integer-keyed question writes nothing, so stored drafts keep their
+      // fingerprint.
+      ..write(
+        question.correctKeyText == null ? '' : '/${question.correctKeyText}',
+      )
       ..write('\u0001')
       ..write(question.syllabusItemId);
   }

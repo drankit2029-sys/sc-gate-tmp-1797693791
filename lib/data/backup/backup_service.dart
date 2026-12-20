@@ -50,6 +50,12 @@ typedef BackupImportCounts = ({
   int settings,
   int entitlement,
   int files,
+  /// Card photo links dropped because their image was not in the archive:
+  /// the card imports, but its picture does not.
+  int droppedImages,
+  /// A non-fatal problem after the import committed (the replaced
+  /// profile's old bytes could not be compacted away), or null.
+  String? warning,
 });
 
 /// Exports and imports the whole database as a zip.
@@ -694,8 +700,16 @@ class BackupService {
         );
       }
     }
+    final progressIds = <String>{};
     for (final row in progressRows) {
       final progress = ProgressRow.fromJson(row);
+      // A duplicate primary key would otherwise pass validation and die on
+      // a raw SQLite constraint inside the import transaction (r97 panel).
+      if (!progressIds.add(progress.syllabusItemId)) {
+        throw FormatException(
+          'backup has a duplicate progress row ${progress.syllabusItemId}',
+        );
+      }
       if (progress.stageIndex < 0) {
         throw FormatException(
           'backup progress ${progress.syllabusItemId} has a negative stage',
@@ -725,8 +739,14 @@ class BackupService {
       }
     }
 
+    final questionAttemptIds = <int>{};
     for (final row in questionAttemptRows) {
       final attempt = QuestionAttemptRow.fromJson(row);
+      if (!questionAttemptIds.add(attempt.id)) {
+        throw FormatException(
+          'backup has a duplicate practice attempt id ${attempt.id}',
+        );
+      }
       if (attempt.timeSpentMs < 0 ||
           attempt.difficulty < 1 ||
           attempt.difficulty > 5 ||
@@ -739,8 +759,14 @@ class BackupService {
         );
       }
     }
+    final testSessionIds = <String>{};
     for (final row in testSessionRows) {
       final session = TestSessionRow.fromJson(row);
+      if (!testSessionIds.add(session.id)) {
+        throw FormatException(
+          'backup has a duplicate test session id ${session.id}',
+        );
+      }
       final raw = session.scoreRaw;
       final max = session.scoreMax;
       if ((raw != null && !raw.isFinite) || (max != null && !max.isFinite)) {
@@ -763,8 +789,14 @@ class BackupService {
         );
       }
     }
+    final topicStatIds = <String>{};
     for (final row in topicStatRows) {
       final stat = TopicStatRow.fromJson(row);
+      if (!topicStatIds.add(stat.topicId)) {
+        throw FormatException(
+          'backup has a duplicate topic stat ${stat.topicId}',
+        );
+      }
       if (!stat.mastery.isFinite ||
           !stat.confidence.isFinite ||
           stat.attemptsCount < 0 ||
@@ -850,6 +882,8 @@ class BackupService {
       // rewrites the file anyway; the pragma covers a vacuum that cannot
       // run.
       await _db.customStatement('PRAGMA secure_delete = ON');
+      // Outside the transaction so the success record can report it.
+      var droppedImages = 0;
       final counts = await _db.transaction(() async {
         final localEntitlement = await (_db.select(
           _db.entitlement,
@@ -891,6 +925,7 @@ class BackupService {
             final restoredPath = entryName == null
                 ? null
                 : restoredPaths[entryName];
+            if (restoredPath == null) droppedImages++;
             toInsert = toInsert.copyWith(imagePath: Value(restoredPath));
           }
           await _db.into(_db.cards).insert(toInsert);
@@ -1025,12 +1060,14 @@ class BackupService {
 
       // Compact the file so the replaced profile's pages are actually
       // released, not just marked free (the erase path does the same).
-      // Best effort: the import already committed.
+      // The import already committed, so a failure is a warning, not an
+      // error - but a silent one would hide old rows in free pages (r97).
+      String? warning;
       try {
         await _db.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
         await _db.customStatement('VACUUM');
       } catch (_) {
-        // Compaction only.
+        warning = 'the database file could not be compacted';
       }
 
       return (
@@ -1044,6 +1081,8 @@ class BackupService {
         settings: counts.settings,
         entitlement: counts.entitlement,
         files: restoredFiles,
+        droppedImages: droppedImages,
+        warning: warning,
       );
     } catch (_) {
       for (final path in writtenPaths) {

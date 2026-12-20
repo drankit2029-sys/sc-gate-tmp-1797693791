@@ -6,6 +6,7 @@
 /// (r94 panel).
 library;
 
+import '../../core/question/option_order.dart';
 import '../../core/question/question.dart';
 import '../../data/repositories/study_repository.dart';
 import 'answer_label.dart';
@@ -16,9 +17,12 @@ Future<void> filePracticeMistake(
 ) async {
   // The card must be re-attemptable as the original question: keeping only
   // the stem dropped the options and the answer (r93 panel).
+  // Display order and letters, the same the attempt showed and the answer
+  // line below names: the authored order could list "A. newton" while the
+  // back said "Answer: D: newton" (r97 panel).
   final options = question.options.isEmpty
       ? ''
-      : '\n\n${[for (final option in question.options) '${option.key}. ${option.text}'].join('\n')}';
+      : '\n\n${[for (final display in displayOptions(question)) '${display.label}. ${display.option.text}'].join('\n')}';
   // The shared formatter: a partial switch here dropped the key of every
   // matrix, ordering, statement-grid and text answer (r95 panel).
   final key = answerLabel(question, question.answer);

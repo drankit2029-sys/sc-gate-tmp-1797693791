@@ -441,6 +441,13 @@ class AppDatabase extends _$AppDatabase {
             'ALTER TABLE question_attempts ADD COLUMN score REAL '
             'NOT NULL DEFAULT 1',
           );
+          // Older rows had no partial credit: a right answer scored 1 and
+          // everything else 0. The column default of 1 would otherwise mark
+          // every pre-v6 wrong attempt as fully right (r97 panel).
+          await customStatement(
+            'UPDATE question_attempts SET score = CASE WHEN correct THEN 1 '
+            'ELSE 0 END',
+          );
         }
         if (!names.contains('partial_credit')) {
           await customStatement(

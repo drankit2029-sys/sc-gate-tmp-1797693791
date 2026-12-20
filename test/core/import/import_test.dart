@@ -669,6 +669,40 @@ void main() {
       );
     });
 
+    test('a multi-key question rejects a non-standard marking scheme', () {
+      // The partial table is the official +4 one: a +3 total would award a
+      // partial above the question's own maximum (r97 panel).
+      final question = mcqJson()
+        ..['correct_key'] = <int>[0, 2]
+        ..['marks'] = <String, int>{
+          'correct': 3,
+          'wrong': -1,
+          'unattempted': 0,
+        };
+      final result = parsePaper(
+        paperJson(questions: <Map<String, dynamic>>[question]),
+      );
+      expect(
+        result.validation.errors,
+        contains(PaperImportCode.unsupportedMarkingScheme),
+      );
+
+      // The same override on a single-key question is the official shape.
+      final single = mcqJson()
+        ..['marks'] = <String, int>{
+          'correct': 3,
+          'wrong': -1,
+          'unattempted': 0,
+        };
+      final ok = parsePaper(
+        paperJson(questions: <Map<String, dynamic>>[single]),
+      );
+      expect(
+        ok.validation.errors,
+        isNot(contains(PaperImportCode.unsupportedMarkingScheme)),
+      );
+    });
+
     test('unsupported marks block', () {
       final result = parsePaper(
         paperJson(
