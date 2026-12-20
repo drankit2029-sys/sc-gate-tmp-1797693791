@@ -1066,7 +1066,6 @@ class BackupService {
   }
 }
 
-
 /// Runs [_writeZipArchive] on a background isolate.
 ///
 /// Static on purpose: a closure created inside an instance method shares that

@@ -5,10 +5,7 @@ part of 'backup_service.dart';
 // readable size while every call site keeps its unqualified name
 // (r96 architecture panel).
 
-List<Map<String, dynamic>> _rows(
-  Map<String, dynamic> tables,
-  String name,
-) {
+List<Map<String, dynamic>> _rows(Map<String, dynamic> tables, String name) {
   final value = tables[name];
   if (value == null) {
     // Every table the export writes must be present. An absent key is a
@@ -53,9 +50,7 @@ void _validateCard(CardRow card) {
   const validCauses = <String>{'A', 'R', 'W', 'S', 'T'};
   final cause = card.cause;
   if (cause != null && !validCauses.contains(cause)) {
-    throw FormatException(
-      'backup card ${card.id} has unknown cause "$cause"',
-    );
+    throw FormatException('backup card ${card.id} has unknown cause "$cause"');
   }
   if (!CardPhase.values.any((phase) => phase.name == card.phase)) {
     throw FormatException(
