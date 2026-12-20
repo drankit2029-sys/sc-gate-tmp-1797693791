@@ -23,70 +23,6 @@ class CardRepository {
   /// Source of "wall clock" time; injectable for tests.
   final DateTime Function() _clock;
 
-  /// All cards, oldest id first.
-  Stream<List<CardRow>> watchAllCards() =>
-      (_db.select(_db.cards)..orderBy([(t) => OrderingTerm.asc(t.id)])).watch();
-
-  /// Rows one Vault page streams before the student narrows the list.
-  static const int defaultVaultLimit = 500;
-
-  /// Due cards served at once by the review queue (it slides as cards are
-  /// graded, so a large backlog is never loaded into memory).
-  static const int dueWindow = 200;
-
-  /// The Vault list: every card except the memorisation decks (mistakes,
-  /// formulas and custom cards alike), newest first, filtered in SQL. [query] matches front, back or tags, case-insensitively;
-  /// [cause] is an exact code. [limit] bounds the stream so a huge Vault does
-  /// not push every row into the widget.
-  Stream<List<CardRow>> watchVaultCards({
-    String query = '',
-    String? cause,
-    int limit = defaultVaultLimit,
-  }) {
-    final q = _db.select(_db.cards)
-      ..where((t) => t.cardType.equals('memory').not())
-      ..orderBy([
-        (t) => OrderingTerm.desc(t.createdAt),
-        (t) => OrderingTerm.desc(t.id),
-      ])
-      ..limit(limit);
-    if (cause != null) q.where((t) => t.cause.equals(cause));
-    final needle = query.trim().toLowerCase();
-    if (needle.isNotEmpty) {
-      // A student's % or _ is a literal, not a wildcard.
-      final like = '%${_escapeLike(needle)}%';
-      q.where(
-        (t) =>
-            t.front.lower().like(like, escapeChar: r'\') |
-            t.back.lower().like(like, escapeChar: r'\') |
-            t.tagsJson.lower().like(like, escapeChar: r'\'),
-      );
-    }
-    return q.watch();
-  }
-
-  /// Escapes LIKE wildcards (and the escape char itself) for a literal match.
-  static String _escapeLike(String raw) =>
-      raw.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_');
-
-  /// One-shot snapshot of every card, for summaries that do not need to
-  /// re-render on change.
-  Future<List<CardRow>> allCards() =>
-      (_db.select(_db.cards)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
-
-  /// Only the two columns the attempt insight aggregates: reading every full
-  /// card row (front/back text, FSRS state) for a cause tally is wasted work
-  /// at scale (r92 panel).
-  Future<List<CardCause>> chapterCauses() async {
-    final t = _db.cards;
-    final query = _db.selectOnly(t)..addColumns([t.syllabusItemId, t.cause]);
-    final rows = await query.get();
-    return <CardCause>[
-      for (final row in rows)
-        (syllabusItemId: row.read(t.syllabusItemId), cause: row.read(t.cause)),
-    ];
-  }
-
   /// Cards due at or before [now], earliest due first, re-evaluated on a tick.
   ///
   /// New cards (null due date) and future cards are excluded; use
@@ -558,5 +494,65 @@ WHERE NOT EXISTS (
       },
     );
     return controller.stream;
+  }
+
+  /// Rows one Vault page streams before the student narrows the list.
+  static const int defaultVaultLimit = 500;
+
+  /// Due cards served at once by the review queue (it slides as cards are
+  /// graded, so a large backlog is never loaded into memory).
+  static const int dueWindow = 200;
+  /// Due cards served at once by the review queue (it slides as cards are
+  /// graded, so a large backlog is never loaded into memory).
+  static String _escapeLike(String raw) =>
+    raw.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_');
+
+  /// One-shot snapshot of every card, for summaries that do not need to
+  /// re-render on change.
+  Future<List<CardRow>> allCards() =>
+    (_db.select(_db.cards)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+
+  /// Only the two columns the attempt insight aggregates: reading every full
+  /// card row (front/back text, FSRS state) for a cause tally is wasted work
+  /// at scale (r92 panel).
+  Future<List<CardCause>> chapterCauses() async {
+  final t = _db.cards;
+  final query = _db.selectOnly(t)..addColumns([t.syllabusItemId, t.cause]);
+  final rows = await query.get();
+  return <CardCause>[
+    for (final row in rows)
+      (syllabusItemId: row.read(t.syllabusItemId), cause: row.read(t.cause)),
+  ];
+  }
+
+  /// The Vault list: every card except the memorisation decks (mistakes,
+  /// formulas and custom cards alike), newest first, filtered in SQL. [query] matches front, back or tags, case-insensitively;
+  /// [cause] is an exact code. [limit] bounds the stream so a huge Vault does
+  /// not push every row into the widget.
+  Stream<List<CardRow>> watchVaultCards({
+  String query = '',
+  String? cause,
+  int limit = CardRepository.defaultVaultLimit,
+  }) {
+  final q = _db.select(_db.cards)
+    ..where((t) => t.cardType.equals('memory').not())
+    ..orderBy([
+      (t) => OrderingTerm.desc(t.createdAt),
+      (t) => OrderingTerm.desc(t.id),
+    ])
+    ..limit(limit);
+  if (cause != null) q.where((t) => t.cause.equals(cause));
+  final needle = query.trim().toLowerCase();
+  if (needle.isNotEmpty) {
+    // A student's % or _ is a literal, not a wildcard.
+    final like = '%${_escapeLike(needle)}%';
+    q.where(
+      (t) =>
+          t.front.lower().like(like, escapeChar: r'\') |
+          t.back.lower().like(like, escapeChar: r'\') |
+          t.tagsJson.lower().like(like, escapeChar: r'\'),
+    );
+  }
+  return q.watch();
   }
 }

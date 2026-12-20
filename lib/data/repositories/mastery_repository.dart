@@ -85,69 +85,69 @@ extension MasteryQueries on QuestionRepository {
 /// its own query policy (history window, session dedupe) beside mastery,
 /// which it feeds (r97 panel).
 extension QuestionAttemptQueries on QuestionRepository {
-/// Question ids already stored for [sessionId].
-///
-/// A quick-test submit can fail halfway (the session row is already
-/// submitted, some answers written). Resuming and submitting again used to
-/// re-insert the saved answers and fold them into mastery twice; the retry
-/// skips these (r95 panel).
-Future<Set<String>> attemptedQuestionIds(String sessionId) async {
-  final q = _db.selectOnly(_db.questionAttempts)
-    ..addColumns([_db.questionAttempts.questionId])
-    ..where(_db.questionAttempts.sessionId.equals(sessionId));
-  final rows = await q.get();
-  return <String>{
-    for (final row in rows)
-      if (row.read(_db.questionAttempts.questionId) != null)
-        row.read(_db.questionAttempts.questionId)!,
-  };
-}
-
-Future<int> insertAttempt(QuestionAttemptsCompanion entry) {
-  return _db.into(_db.questionAttempts).insert(entry);
-}
-
-Future<List<QuestionAttemptRow>> attemptsForQuestion(String questionId) {
-  return (_db.select(_db.questionAttempts)
-        ..where((t) => t.questionId.equals(questionId))
-        ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-      .get();
-}
-
-/// Every recorded question attempt, oldest first.
-///
-/// One-shot snapshot for whole-history aggregates (the progress report):
-/// a paged or filtered read would understate them. Ordered by creation time
-/// then id so the report input is deterministic.
-///
-/// Only the aggregated columns are read: the full rows carry the large
-/// per-question JSON blobs (r89 performance panel).
-Future<List<PracticeHistoryRow>> allAttempts() {
-  final t = _db.questionAttempts;
-  final query = _db.selectOnly(t)
-    ..addColumns([
-      t.exam,
-      t.subject,
-      t.chapterId,
-      t.correct,
-      t.score,
-      t.partialCredit,
-      t.timeSpentMs,
-    ])
-    ..orderBy([OrderingTerm.asc(t.createdAt), OrderingTerm.asc(t.id)]);
-  return query.get().then(
-    (rows) => <PracticeHistoryRow>[
+  /// Question ids already stored for [sessionId].
+  ///
+  /// A quick-test submit can fail halfway (the session row is already
+  /// submitted, some answers written). Resuming and submitting again used to
+  /// re-insert the saved answers and fold them into mastery twice; the retry
+  /// skips these (r95 panel).
+  Future<Set<String>> attemptedQuestionIds(String sessionId) async {
+    final q = _db.selectOnly(_db.questionAttempts)
+      ..addColumns([_db.questionAttempts.questionId])
+      ..where(_db.questionAttempts.sessionId.equals(sessionId));
+    final rows = await q.get();
+    return <String>{
       for (final row in rows)
-        (
-          exam: row.read(t.exam),
-          subject: row.read(t.subject)!,
-          chapterId: row.read(t.chapterId)!,
-          correct: row.read(t.correct)!,
-          score: row.read(t.score)!,
-          partialCredit: row.read(t.partialCredit)!,
-          timeSpentMs: row.read(t.timeSpentMs)!,
-        ),
-    ],
-  );
-}
+        if (row.read(_db.questionAttempts.questionId) != null)
+          row.read(_db.questionAttempts.questionId)!,
+    };
+  }
+
+  Future<int> insertAttempt(QuestionAttemptsCompanion entry) {
+    return _db.into(_db.questionAttempts).insert(entry);
+  }
+
+  Future<List<QuestionAttemptRow>> attemptsForQuestion(String questionId) {
+    return (_db.select(_db.questionAttempts)
+          ..where((t) => t.questionId.equals(questionId))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .get();
+  }
+
+  /// Every recorded question attempt, oldest first.
+  ///
+  /// One-shot snapshot for whole-history aggregates (the progress report):
+  /// a paged or filtered read would understate them. Ordered by creation time
+  /// then id so the report input is deterministic.
+  ///
+  /// Only the aggregated columns are read: the full rows carry the large
+  /// per-question JSON blobs (r89 performance panel).
+  Future<List<PracticeHistoryRow>> allAttempts() {
+    final t = _db.questionAttempts;
+    final query = _db.selectOnly(t)
+      ..addColumns([
+        t.exam,
+        t.subject,
+        t.chapterId,
+        t.correct,
+        t.score,
+        t.partialCredit,
+        t.timeSpentMs,
+      ])
+      ..orderBy([OrderingTerm.asc(t.createdAt), OrderingTerm.asc(t.id)]);
+    return query.get().then(
+      (rows) => <PracticeHistoryRow>[
+        for (final row in rows)
+          (
+            exam: row.read(t.exam),
+            subject: row.read(t.subject)!,
+            chapterId: row.read(t.chapterId)!,
+            correct: row.read(t.correct)!,
+            score: row.read(t.score)!,
+            partialCredit: row.read(t.partialCredit)!,
+            timeSpentMs: row.read(t.timeSpentMs)!,
+          ),
+      ],
+    );
+  }
 }

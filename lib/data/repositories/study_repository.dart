@@ -19,6 +19,7 @@ import '../db/app_database.dart';
 import 'card_state_mapper.dart';
 
 part 'card_repository.dart';
+part 'vault_query_repository.dart';
 part 'attempt_repository.dart';
 part 'progress_repository.dart';
 part 'settings_repository.dart';
