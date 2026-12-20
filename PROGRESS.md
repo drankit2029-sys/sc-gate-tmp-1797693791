@@ -123,3 +123,30 @@ compacted after replace; CI now runs the merged-manifest permission check.
 Known open items: code-structure duplication between the OMR and JEE shells
 (shard 11), the web export gap (shard 13), engagement/coach/teaching depth
 (shard 16), and content scale (uniform-fill and type-fill rounds continue).
+
+## Panel round 100 (2026-12-21) - valid 18/18, bar not met
+
+All 18 shard reports present (subagent critics, snapshot /tmp/opencode/panel-r100-snapshot).
+Scores: data-model 8.5, backup-erase 9, omr-jee 9, practice-question 8, fsrs-review 9,
+revision-planner 9, question-bank 8, design-ux 9, monetization 9, permissions-privacy 9.5,
+security 9.5, code-structure 8, performance 8.5, web-desktop 8, ios-macos 9, tests 9,
+product-completeness 7.5, focus-reminders 9. Average 8.69 (round 99: 8.28).
+Pass bar is EVERY scorer > 9.5: not met; the max is 9.5 (permissions-privacy, security).
+
+Fixed after the round (each gated in CI): mastery-band fills now meet the 3:1
+non-text contrast with a guard test; malformed backup rows fail as named errors
+(settings/entitlement included, before their first parse); the subject/type count
+is cached per exam filter and cleared on every bank write; pack stamps carry a
+parser version and the skip also requires the pack's ledger rows; deck/drill
+buttons name their target; the pre-start coverage applies the sampler's
+BIOLOGY->BOTANY/ZOOLOGY rule; a rejected privacy-options future no longer hangs
+the tap; only card-referenced backup images are written; the attempt shells share
+AttemptTicker, AttemptRun and one reattempt reset; the policy names exported
+backups as the user's to delete. CI also fails on Drift codegen drift and when a
+library is absent from lcov, and the coverage floor is 75 (measured 75.96).
+
+Known open items: the attempt-shell controller's remaining members (timer
+construction, draft apply, submit epilogue), FSRS-7/17/19-param *reading* compat
+with a preset store, web backup (web runtime), macOS TEST_HOST (Apple build), the
+native Android blocker service (device), and the owner-side content scale and
+difficulty spread.
