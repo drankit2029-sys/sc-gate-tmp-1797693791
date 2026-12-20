@@ -90,11 +90,10 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   int? _savedAttemptId;
   bool _draftSaved = true;
 
-  Timer? _ticker;
+  late final AttemptTicker _ticker;
 
   /// Repaints only the timer header once per tick (r90 panel: the whole
   /// attempt body used to rebuild every second).
-  final ValueNotifier<int> _tick = ValueNotifier<int>(0);
   Timer? _stallTimer;
 
   late final SettingsRepository _settings;
@@ -157,6 +156,12 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       _visited.add(0);
     }
     _attemptRunning = true;
+    _ticker = AttemptTicker(
+      readTimer: () => _timer,
+      interval: widget.tickInterval,
+      canExpire: () => mounted && _result == null && !resumePromptOpen,
+      onExpired: () => unawaited(_finishAttempt()),
+    );
     _startTimers();
     _settings = widget.settings;
     final seedLoader = widget.seedLoader;
@@ -167,8 +172,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _ticker?.cancel();
-    _tick.dispose();
+    _ticker.dispose();
     _stallTimer?.cancel();
     cancelDraftSave();
     _paletteScroll.dispose();
@@ -211,8 +215,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
   @override
   void pauseAttemptTicker() {
-    _ticker?.cancel();
-    _ticker = null;
+    _ticker.stop();
     _stallTimer?.cancel();
     _stallTimer = null;
   }
@@ -221,18 +224,9 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   Future<void> finishAttempt() => _finishAttempt();
 
   void _startTimers() {
-    _ticker?.cancel();
     _stallTimer?.cancel();
+    _ticker.start();
     if (widget.tickInterval <= Duration.zero) return;
-
-    _ticker = Timer.periodic(widget.tickInterval, (_) {
-      if (!mounted || _result != null) return;
-      if (_timer.isExpired && !resumePromptOpen) {
-        unawaited(_finishAttempt());
-        return;
-      }
-      _tick.value++;
-    });
 
     if (widget.mode == OmrMode.burstDrill) {
       _stallTimer = Timer.periodic(const Duration(seconds: 30), (_) {
@@ -462,8 +456,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     if (_submitted) return;
     _submitted = true;
     _attemptRunning = false;
-    _ticker?.cancel();
-    _ticker = null;
+    _ticker.stop();
     _stallTimer?.cancel();
     _stallTimer = null;
     _timer.finish();
@@ -590,7 +583,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     return Column(
       children: [
         ValueListenableBuilder<int>(
-          valueListenable: _tick,
+          valueListenable: _ticker.tick,
           builder: (context, value, child) =>
               AttemptTimerHeader(timer: _timer, mode: widget.mode),
         ),

@@ -207,8 +207,10 @@ we will help you delete it (uninstalling the app removes the local data).
   practice history and drafts), syllabus tick, setting and saved photo from
   the device, and stops any focus block; your
   install record and purchase record are kept. Uninstalling the app or
-  clearing its data deletes the rest. Because we hold no copy, we cannot
-  recover your data for you after deletion.
+  clearing its data deletes the rest. Backup files you exported are outside
+  the app's storage: deleting your data in the app does not delete them -
+  remove them yourself from wherever you saved them. Because we hold no
+  copy, we cannot recover your data for you after deletion.
 
 ## 11. Retention
 

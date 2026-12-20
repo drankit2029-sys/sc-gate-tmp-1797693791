@@ -39,6 +39,7 @@ import '../common/feature_colors.dart';
 import '../common/feature_metrics.dart';
 import '../common/motion.dart';
 import '../common/omr_timer.dart';
+import 'attempt_ticker.dart';
 import '../common/scroll_end_hint.dart';
 import '../practice/practice_session.dart';
 import '../practice/question_pack_loader.dart';

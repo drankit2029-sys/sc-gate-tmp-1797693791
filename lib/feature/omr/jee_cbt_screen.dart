@@ -32,6 +32,7 @@ import '../common/attempt_question_card.dart';
 import '../common/feature_metrics.dart';
 import '../common/motion.dart';
 import '../common/omr_timer.dart';
+import 'attempt_ticker.dart';
 import '../syllabus/chapter_titles.dart';
 import '../syllabus/syllabus_seed_loader.dart';
 import 'attempt_draft.dart';
@@ -112,11 +113,10 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   bool _draftSaved = true;
   int? _savedAttemptId;
 
-  Timer? _ticker;
+  late final AttemptTicker _ticker;
 
   /// Repaints only the timer header once per tick (r90 panel: the whole
   /// attempt body used to rebuild every second).
-  final ValueNotifier<int> _tick = ValueNotifier<int>(0);
 
   late final SettingsRepository _settings;
 
@@ -139,6 +139,12 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       _visited.add(0);
     }
     _attemptRunning = true;
+    _ticker = AttemptTicker(
+      readTimer: () => _timer,
+      interval: widget.tickInterval,
+      canExpire: () => mounted && _result == null && !resumePromptOpen,
+      onExpired: () => unawaited(_finishAttempt()),
+    );
     _startTicker();
     _settings = widget.settings;
     final seedLoader = widget.seedLoader;
@@ -163,10 +169,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   void restartAttemptTicker() => _startTicker();
 
   @override
-  void pauseAttemptTicker() {
-    _ticker?.cancel();
-    _ticker = null;
-  }
+  void pauseAttemptTicker() => _ticker.stop();
 
   @override
   Future<void> finishAttempt() => _finishAttempt();
@@ -174,8 +177,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _ticker?.cancel();
-    _tick.dispose();
+    _ticker.dispose();
     cancelDraftSave();
     // Best effort: keep the last change made inside the debounce window.
     unawaited(flushDraft());
@@ -201,16 +203,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   }
 
   void _startTicker() {
-    _ticker?.cancel();
-    if (widget.tickInterval <= Duration.zero) return;
-    _ticker = Timer.periodic(widget.tickInterval, (_) {
-      if (!mounted || _result != null) return;
-      if (_timer.isExpired && !resumePromptOpen) {
-        unawaited(_finishAttempt());
-        return;
-      }
-      _tick.value++;
-    });
+    _ticker.start();
   }
 
   bool _isNumeric(int index) =>
@@ -474,8 +467,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     if (_submitted) return;
     _submitted = true;
     _attemptRunning = false;
-    _ticker?.cancel();
-    _ticker = null;
+    _ticker.stop();
     _timer.finish();
 
     final outcome = await gradeAndArchive(
