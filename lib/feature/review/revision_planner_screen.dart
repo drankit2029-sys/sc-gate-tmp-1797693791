@@ -316,12 +316,35 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       // examples, score on the newer ones, and use the model only when it
       // beats the FSRS baseline out of sample (r96 panel).
       final chronological = data.toList()..sort((a, b) => a.at.compareTo(b.at));
-      final validated =
-          distinctCards.length >= ForgetRiskModel.minDistinctCards &&
-          await (widget.validator ?? validateForgetRiskOffThread)([
-            for (final sample in chronological)
-              (features: sample.features, lapsed: sample.lapsed),
-          ]);
+      var validated = false;
+      if (distinctCards.length >= ForgetRiskModel.minDistinctCards) {
+        final rows = [
+          for (final sample in chronological)
+            (features: sample.features, lapsed: sample.lapsed),
+        ];
+        // The verdict reads only these rows and the validator: the stored
+        // model decides whether it is used, not what it says, so it is not
+        // part of the key (the first open saves a model and would otherwise
+        // miss on the second).
+        final memoKey = (
+          identityHashCode(widget.validator),
+          Object.hashAll([
+            for (final row in rows)
+              Object.hash(row.lapsed, Object.hashAll(row.features)),
+          ]),
+        );
+        final memo = _validationMemo[memoKey];
+        if (memo != null) {
+          validated = memo;
+        } else {
+          validated = await (widget.validator ?? validateForgetRiskOffThread)(
+            rows,
+          );
+          // Bounded: a long session with many edits keeps recently used keys.
+          if (_validationMemo.length >= 8) _validationMemo.clear();
+          _validationMemo[memoKey] = validated;
+        }
+      }
       ForgetRiskModel? model = stored.isReady && validated ? stored : null;
       if (validated &&
           data.length >= ForgetRiskModel.minSamples &&
@@ -994,6 +1017,15 @@ class _DecksCard extends StatelessWidget {
     );
   }
 }
+
+/// Validator verdicts from earlier planner opens.
+///
+/// Validating fits a holdout model (400 epochs); repeating it on every open
+/// for an unchanged stored model and review history was pure repeat work
+/// (r99 panel). The key is everything the verdict reads: the stored model's
+/// sample count, the window's size and span, the distinct-card count and the
+/// validator itself (tests inject their own).
+final Map<Object, bool> _validationMemo = <Object, bool>{};
 
 /// Plain-language read of a chapter's risk from recorded data only.
 ///

@@ -127,6 +127,18 @@ void main() {
     expect(userFile.existsSync(), isTrue);
   });
 
+  test('a locked capture folder is reported, not silently skipped', () async {
+    final captures = Directory('${temp.path}/captures')..createSync();
+    File('${captures.path}/mistake-1.jpg').writeAsBytesSync(<int>[1]);
+    Process.runSync('chmod', <String>['500', captures.path]);
+    addTearDown(() => Process.runSync('chmod', <String>['700', captures.path]));
+    // Root ignores file modes: the failure cannot be simulated there.
+    final uid = Process.runSync('id', <String>['-u']).stdout.toString().trim();
+    if (uid == '0') return;
+
+    await expectLater(clearCapturedImages(), throwsStateError);
+  });
+
   test('clear removes the captures folder and is safe when absent', () async {
     final captures = Directory('${temp.path}/captures')..createSync();
     File('${captures.path}/a.jpg').writeAsBytesSync(<int>[1]);

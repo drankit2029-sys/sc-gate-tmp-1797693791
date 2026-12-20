@@ -39,6 +39,7 @@ void main() {
     MasteryLoader? masteryLoader,
     Future<MemoryDeckLibrary> Function()? deckLoader,
     Future<void> Function(BuildContext context, List<int> ids)? onOpenReview,
+    ForgetRiskValidator? validator,
   }) async {
     // Train on the test thread: a worker isolate is not deterministic under
     // the widget-test clock (the production path is exercised on device).
@@ -62,7 +63,8 @@ void main() {
             for (final sample in data)
               (features: sample.features, lapsed: sample.lapsed),
           ]),
-          validator: (rows) async => ForgetRiskModel.beatsBaseline(rows),
+          validator:
+              validator ?? (rows) async => ForgetRiskModel.beatsBaseline(rows),
           // The real host (ReviewScreen) owns the drill route; this test
           // supplies the same one to keep the cycle broken.
           onOpenReview:
@@ -289,6 +291,53 @@ void main() {
     // The trained weights were persisted for the next cold start.
     final stored = await SettingsRepository(db).getJson(revisionModelKey);
     expect(stored, isNotNull);
+  });
+
+  testWidgets('an unchanged model and history are not re-validated', (
+    tester,
+  ) async {
+    // Twelve distinct cards: the training minimum counts distinct cards.
+    final firstCard = await seedDueCard();
+    final t0 = DateTime.utc(2026, 1, 1);
+    for (var card = firstCard; card < firstCard + 12; card++) {
+      if (card > firstCard) {
+        await CardRepository(db).insertCard(front: 'Card $card', back: 'A');
+      }
+      for (var j = 0; j < 6; j++) {
+        await db
+            .into(db.reviews)
+            .insert(
+              ReviewsCompanion.insert(
+                cardId: card,
+                reviewedAt: t0.add(Duration(days: 5 * j, hours: card)),
+                rating: j.isEven ? 3 : 1,
+                elapsedDays: j == 0 ? 0 : 5,
+                scheduledDaysBefore: 5,
+                stabilityAfter: 10,
+                difficultyAfter: j.isEven ? 2 : 9,
+                stateAfter: 'review',
+              ),
+            );
+      }
+    }
+
+    var calls = 0;
+    // One instance for both opens: the memo key includes the validator.
+    Future<bool> counting(
+      List<({List<double> features, bool lapsed})> rows,
+    ) async {
+      calls++;
+      return ForgetRiskModel.beatsBaseline(rows);
+    }
+
+    await pump(tester, validator: counting);
+    expect(calls, 1);
+    // A second open with the same stored model and history reuses the
+    // verdict: the 400-epoch holdout fit is not repeated (r99 panel).
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(milliseconds: 1));
+    await pump(tester, validator: counting);
+    expect(calls, 1);
   });
 
   testWidgets('a weak-spot drill opens a review session for the chapter', (

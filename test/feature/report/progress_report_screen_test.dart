@@ -11,14 +11,21 @@ import 'package:study_companion/data/repositories/question_repository.dart';
 import 'package:study_companion/data/repositories/study_repository.dart';
 import 'package:study_companion/feature/report/progress_report_screen.dart';
 
-Future<void> _pumpReport(WidgetTester tester, AppDatabase db) async {
+Future<void> _pumpReport(
+  WidgetTester tester,
+  AppDatabase db, {
+  double textScale = 1,
+}) async {
   await tester.pumpWidget(
     MaterialApp(
       theme: appLightTheme(),
-      home: ProgressReportScreen(
-        questions: QuestionRepository(db),
-        attempts: AttemptRepository(db),
-        reviews: ReviewRepository(db, SettingsRepository(db)),
+      home: MediaQuery(
+        data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
+        child: ProgressReportScreen(
+          questions: QuestionRepository(db),
+          attempts: AttemptRepository(db),
+          reviews: ReviewRepository(db, SettingsRepository(db)),
+        ),
       ),
     ),
   );
@@ -210,6 +217,19 @@ void main() {
     // 300/720 -> 500/720 is +28 points.
     expect(find.text('Last 2 mocks (+28 pts)'), findsOneWidget);
 
+    await _unmount(tester);
+  });
+
+  testWidgets('2x text scale renders the report without overflow', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await _seedQuestionAttempt(db, exam: 'NEET');
+    await _pumpReport(tester, db, textScale: 2);
+    expect(tester.takeException(), isNull);
     await _unmount(tester);
   });
 

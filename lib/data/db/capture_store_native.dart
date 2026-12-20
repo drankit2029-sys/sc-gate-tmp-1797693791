@@ -160,7 +160,13 @@ Future<void> clearCapturedImages({bool? cacheIsAppPrivate}) async {
   var failed = 0;
   final captures = await _capturesDirectory();
   if (await captures.exists()) {
-    await captures.delete(recursive: true);
+    try {
+      await captures.delete(recursive: true);
+    } catch (_) {
+      // One locked file must not skip the rest of the wipe (r99 panel: the
+      // whole erase reported success while a copy survived).
+      failed++;
+    }
   }
   // Also remove legacy desktop captures from the shared Documents folder, but
   // only files this app created (mistake-*), never unrelated user files.
