@@ -6,6 +6,7 @@
 library;
 
 import 'dart:convert';
+
 import 'question_format.dart';
 
 /// Supported question types (all categories the product promises).

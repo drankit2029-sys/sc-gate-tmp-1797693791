@@ -95,7 +95,8 @@ void main() {
       // An option-mechanism format cannot be stored under a numeric type.
       expect(
         () => parseQuestion(
-          mcqJson(type: 'NUM_INT', answer: 4)..['formatCode'] = 'ASSERTION_REASON',
+          mcqJson(type: 'NUM_INT', answer: 4)
+            ..['formatCode'] = 'ASSERTION_REASON',
         ),
         throwsA(isA<QuestionParseException>()),
       );
