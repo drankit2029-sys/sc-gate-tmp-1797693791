@@ -259,6 +259,15 @@ class QuestionPackLoader {
         // The load happened; only the next skip is lost.
       }
     }
+    // A pack removed from the bundle must not stay in the bank: its ledger
+    // rows are reconciled against an empty list (shared ids survive). The
+    // asset list is the source of truth, so a pack whose asset merely failed
+    // to READ is still live and untouched.
+    try {
+      await repository.retirePacksNotIn(assetPaths.toSet());
+    } catch (_) {
+      // Upkeep; the packs above already loaded.
+    }
     return QuestionPackLoadResult(
       inserted: inserted,
       errors: errors,

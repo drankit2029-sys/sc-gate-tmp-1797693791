@@ -140,6 +140,27 @@ class QuestionRepository {
     });
   }
 
+  /// Retires every ledger pack that is no longer bundled.
+  ///
+  /// The per-pack reconcile only runs for packs still in the asset list, so
+  /// a pack dropped from the bundle kept its ledger rows and its questions
+  /// in the bank forever (r98/r99 panel). Each dropped pack reconciles
+  /// against an empty id list: its rows go, and only questions no remaining
+  /// pack shares are deleted.
+  Future<void> retirePacksNotIn(Set<String> livePackIds) async {
+    final t = _db.packQuestions;
+    final rows = await (_db.selectOnly(
+      t,
+    )..addColumns([t.packId])).get();
+    final known = <String>{
+      for (final row in rows)
+        if (row.read(t.packId) case final String packId) packId,
+    };
+    for (final packId in known.difference(livePackIds)) {
+      await reconcilePackQuestions(packId, const <String>[]);
+    }
+  }
+
   Future<QuestionRow?> getQuestion(String id) {
     return (_db.select(
       _db.questions,
