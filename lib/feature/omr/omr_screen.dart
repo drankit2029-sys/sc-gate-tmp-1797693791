@@ -64,6 +64,7 @@ import 'quick_log_screen.dart';
 
 part 'bank_mock_builder.dart';
 part 'mock_prestart_sheet.dart';
+part 'omr_attempt_parts.dart';
 part 'omr_import_part.dart';
 part 'omr_attempt_screen.dart';
 
