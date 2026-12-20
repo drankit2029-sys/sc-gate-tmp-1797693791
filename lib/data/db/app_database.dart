@@ -166,6 +166,11 @@ class Questions extends Table {
   TextColumn get topicId => text().nullable()();
   TextColumn get conceptId => text().nullable()();
   TextColumn get type => text()();
+
+  /// The named format (a `QuestionFormat` code) when the pack states one;
+  /// null means the default for [type] at read time. Filters and reports
+  /// need it to tell e.g. MATRIX_MATCH from PARAGRAPH.
+  TextColumn get formatCode => text().nullable()();
   IntColumn get difficulty => integer()();
   TextColumn get stemJson => text()();
   TextColumn get optionsJson => text().nullable()();
@@ -310,7 +315,7 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(openDatabaseFile(file));
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   /// Indexes for the queries every screen runs (review queue, Vault,
   /// attempt history, mastery, bank filtering).
@@ -569,6 +574,20 @@ class AppDatabase extends _$AppDatabase {
         // v13 -> v14: two card lookups (attempt link, image sweep) had no
         // index and scanned the whole table (r99 panel).
         await _createIndexes();
+      }
+      if (from < 15) {
+        // v14 -> v15: the named question format (nullable: absent means the
+        // default for the stored type at read time). Guarded by PRAGMA
+        // table_info like the earlier columns: a source older than v3 gets
+        // the questions table created with the CURRENT definition, which
+        // already has the column, and a killed migration must not leave a
+        // permanent "duplicate column" error.
+        final info = await customSelect('PRAGMA table_info(questions)').get();
+        if (!info.any((row) => row.read<String>('name') == 'format_code')) {
+          await customStatement(
+            'ALTER TABLE questions ADD COLUMN format_code TEXT',
+          );
+        }
       }
     },
     beforeOpen: (details) async {

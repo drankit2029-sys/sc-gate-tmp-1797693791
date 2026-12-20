@@ -3577,6 +3577,17 @@ class $QuestionsTable extends Questions
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _formatCodeMeta = const VerificationMeta(
+    'formatCode',
+  );
+  @override
+  late final GeneratedColumn<String> formatCode = GeneratedColumn<String>(
+    'format_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _difficultyMeta = const VerificationMeta(
     'difficulty',
   );
@@ -3768,6 +3779,7 @@ class $QuestionsTable extends Questions
     topicId,
     conceptId,
     type,
+    formatCode,
     difficulty,
     stemJson,
     optionsJson,
@@ -3851,6 +3863,12 @@ class $QuestionsTable extends Questions
       );
     } else if (isInserting) {
       context.missing(_typeMeta);
+    }
+    if (data.containsKey('format_code')) {
+      context.handle(
+        _formatCodeMeta,
+        formatCode.isAcceptableOrUnknown(data['format_code']!, _formatCodeMeta),
+      );
     }
     if (data.containsKey('difficulty')) {
       context.handle(
@@ -4012,6 +4030,10 @@ class $QuestionsTable extends Questions
         DriftSqlType.string,
         data['${effectivePrefix}type'],
       )!,
+      formatCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}format_code'],
+      ),
       difficulty: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}difficulty'],
@@ -4094,6 +4116,11 @@ class QuestionRow extends DataClass implements Insertable<QuestionRow> {
   final String? topicId;
   final String? conceptId;
   final String type;
+
+  /// The named format (a `QuestionFormat` code) when the pack states one;
+  /// null means the default for [type] at read time. Filters and reports
+  /// need it to tell e.g. MATRIX_MATCH from PARAGRAPH.
+  final String? formatCode;
   final int difficulty;
   final String stemJson;
   final String? optionsJson;
@@ -4119,6 +4146,7 @@ class QuestionRow extends DataClass implements Insertable<QuestionRow> {
     this.topicId,
     this.conceptId,
     required this.type,
+    this.formatCode,
     required this.difficulty,
     required this.stemJson,
     this.optionsJson,
@@ -4151,6 +4179,9 @@ class QuestionRow extends DataClass implements Insertable<QuestionRow> {
       map['concept_id'] = Variable<String>(conceptId);
     }
     map['type'] = Variable<String>(type);
+    if (!nullToAbsent || formatCode != null) {
+      map['format_code'] = Variable<String>(formatCode);
+    }
     map['difficulty'] = Variable<int>(difficulty);
     map['stem_json'] = Variable<String>(stemJson);
     if (!nullToAbsent || optionsJson != null) {
@@ -4196,6 +4227,9 @@ class QuestionRow extends DataClass implements Insertable<QuestionRow> {
           ? const Value.absent()
           : Value(conceptId),
       type: Value(type),
+      formatCode: formatCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(formatCode),
       difficulty: Value(difficulty),
       stemJson: Value(stemJson),
       optionsJson: optionsJson == null && nullToAbsent
@@ -4241,6 +4275,7 @@ class QuestionRow extends DataClass implements Insertable<QuestionRow> {
       topicId: serializer.fromJson<String?>(json['topicId']),
       conceptId: serializer.fromJson<String?>(json['conceptId']),
       type: serializer.fromJson<String>(json['type']),
+      formatCode: serializer.fromJson<String?>(json['formatCode']),
       difficulty: serializer.fromJson<int>(json['difficulty']),
       stemJson: serializer.fromJson<String>(json['stemJson']),
       optionsJson: serializer.fromJson<String?>(json['optionsJson']),
@@ -4271,6 +4306,7 @@ class QuestionRow extends DataClass implements Insertable<QuestionRow> {
       'topicId': serializer.toJson<String?>(topicId),
       'conceptId': serializer.toJson<String?>(conceptId),
       'type': serializer.toJson<String>(type),
+      'formatCode': serializer.toJson<String?>(formatCode),
       'difficulty': serializer.toJson<int>(difficulty),
       'stemJson': serializer.toJson<String>(stemJson),
       'optionsJson': serializer.toJson<String?>(optionsJson),
@@ -4299,6 +4335,7 @@ class QuestionRow extends DataClass implements Insertable<QuestionRow> {
     Value<String?> topicId = const Value.absent(),
     Value<String?> conceptId = const Value.absent(),
     String? type,
+    Value<String?> formatCode = const Value.absent(),
     int? difficulty,
     String? stemJson,
     Value<String?> optionsJson = const Value.absent(),
@@ -4324,6 +4361,7 @@ class QuestionRow extends DataClass implements Insertable<QuestionRow> {
     topicId: topicId.present ? topicId.value : this.topicId,
     conceptId: conceptId.present ? conceptId.value : this.conceptId,
     type: type ?? this.type,
+    formatCode: formatCode.present ? formatCode.value : this.formatCode,
     difficulty: difficulty ?? this.difficulty,
     stemJson: stemJson ?? this.stemJson,
     optionsJson: optionsJson.present ? optionsJson.value : this.optionsJson,
@@ -4353,6 +4391,9 @@ class QuestionRow extends DataClass implements Insertable<QuestionRow> {
       topicId: data.topicId.present ? data.topicId.value : this.topicId,
       conceptId: data.conceptId.present ? data.conceptId.value : this.conceptId,
       type: data.type.present ? data.type.value : this.type,
+      formatCode: data.formatCode.present
+          ? data.formatCode.value
+          : this.formatCode,
       difficulty: data.difficulty.present
           ? data.difficulty.value
           : this.difficulty,
@@ -4399,6 +4440,7 @@ class QuestionRow extends DataClass implements Insertable<QuestionRow> {
           ..write('topicId: $topicId, ')
           ..write('conceptId: $conceptId, ')
           ..write('type: $type, ')
+          ..write('formatCode: $formatCode, ')
           ..write('difficulty: $difficulty, ')
           ..write('stemJson: $stemJson, ')
           ..write('optionsJson: $optionsJson, ')
@@ -4429,6 +4471,7 @@ class QuestionRow extends DataClass implements Insertable<QuestionRow> {
     topicId,
     conceptId,
     type,
+    formatCode,
     difficulty,
     stemJson,
     optionsJson,
@@ -4458,6 +4501,7 @@ class QuestionRow extends DataClass implements Insertable<QuestionRow> {
           other.topicId == this.topicId &&
           other.conceptId == this.conceptId &&
           other.type == this.type &&
+          other.formatCode == this.formatCode &&
           other.difficulty == this.difficulty &&
           other.stemJson == this.stemJson &&
           other.optionsJson == this.optionsJson &&
@@ -4485,6 +4529,7 @@ class QuestionsCompanion extends UpdateCompanion<QuestionRow> {
   final Value<String?> topicId;
   final Value<String?> conceptId;
   final Value<String> type;
+  final Value<String?> formatCode;
   final Value<int> difficulty;
   final Value<String> stemJson;
   final Value<String?> optionsJson;
@@ -4511,6 +4556,7 @@ class QuestionsCompanion extends UpdateCompanion<QuestionRow> {
     this.topicId = const Value.absent(),
     this.conceptId = const Value.absent(),
     this.type = const Value.absent(),
+    this.formatCode = const Value.absent(),
     this.difficulty = const Value.absent(),
     this.stemJson = const Value.absent(),
     this.optionsJson = const Value.absent(),
@@ -4538,6 +4584,7 @@ class QuestionsCompanion extends UpdateCompanion<QuestionRow> {
     this.topicId = const Value.absent(),
     this.conceptId = const Value.absent(),
     required String type,
+    this.formatCode = const Value.absent(),
     required int difficulty,
     required String stemJson,
     this.optionsJson = const Value.absent(),
@@ -4573,6 +4620,7 @@ class QuestionsCompanion extends UpdateCompanion<QuestionRow> {
     Expression<String>? topicId,
     Expression<String>? conceptId,
     Expression<String>? type,
+    Expression<String>? formatCode,
     Expression<int>? difficulty,
     Expression<String>? stemJson,
     Expression<String>? optionsJson,
@@ -4600,6 +4648,7 @@ class QuestionsCompanion extends UpdateCompanion<QuestionRow> {
       if (topicId != null) 'topic_id': topicId,
       if (conceptId != null) 'concept_id': conceptId,
       if (type != null) 'type': type,
+      if (formatCode != null) 'format_code': formatCode,
       if (difficulty != null) 'difficulty': difficulty,
       if (stemJson != null) 'stem_json': stemJson,
       if (optionsJson != null) 'options_json': optionsJson,
@@ -4629,6 +4678,7 @@ class QuestionsCompanion extends UpdateCompanion<QuestionRow> {
     Value<String?>? topicId,
     Value<String?>? conceptId,
     Value<String>? type,
+    Value<String?>? formatCode,
     Value<int>? difficulty,
     Value<String>? stemJson,
     Value<String?>? optionsJson,
@@ -4656,6 +4706,7 @@ class QuestionsCompanion extends UpdateCompanion<QuestionRow> {
       topicId: topicId ?? this.topicId,
       conceptId: conceptId ?? this.conceptId,
       type: type ?? this.type,
+      formatCode: formatCode ?? this.formatCode,
       difficulty: difficulty ?? this.difficulty,
       stemJson: stemJson ?? this.stemJson,
       optionsJson: optionsJson ?? this.optionsJson,
@@ -4702,6 +4753,9 @@ class QuestionsCompanion extends UpdateCompanion<QuestionRow> {
     }
     if (type.present) {
       map['type'] = Variable<String>(type.value);
+    }
+    if (formatCode.present) {
+      map['format_code'] = Variable<String>(formatCode.value);
     }
     if (difficulty.present) {
       map['difficulty'] = Variable<int>(difficulty.value);
@@ -4768,6 +4822,7 @@ class QuestionsCompanion extends UpdateCompanion<QuestionRow> {
           ..write('topicId: $topicId, ')
           ..write('conceptId: $conceptId, ')
           ..write('type: $type, ')
+          ..write('formatCode: $formatCode, ')
           ..write('difficulty: $difficulty, ')
           ..write('stemJson: $stemJson, ')
           ..write('optionsJson: $optionsJson, ')
@@ -9459,6 +9514,7 @@ typedef $$QuestionsTableCreateCompanionBuilder = QuestionsCompanion Function({
   Value<String?> topicId,
   Value<String?> conceptId,
   required String type,
+  Value<String?> formatCode,
   required int difficulty,
   required String stemJson,
   Value<String?> optionsJson,
@@ -9486,6 +9542,7 @@ typedef $$QuestionsTableUpdateCompanionBuilder = QuestionsCompanion Function({
   Value<String?> topicId,
   Value<String?> conceptId,
   Value<String> type,
+  Value<String?> formatCode,
   Value<int> difficulty,
   Value<String> stemJson,
   Value<String?> optionsJson,
@@ -9551,6 +9608,11 @@ class $$QuestionsTableFilterComposer
 
   ColumnFilters<String> get type => $composableBuilder(
     column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get formatCode => $composableBuilder(
+    column: $table.formatCode,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -9684,6 +9746,11 @@ class $$QuestionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get formatCode => $composableBuilder(
+    column: $table.formatCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get difficulty => $composableBuilder(
     column: $table.difficulty,
     builder: (column) => ColumnOrderings(column),
@@ -9798,6 +9865,11 @@ class $$QuestionsTableAnnotationComposer
   GeneratedColumn<String> get type =>
       $composableBuilder(column: $table.type, builder: (column) => column);
 
+  GeneratedColumn<String> get formatCode => $composableBuilder(
+    column: $table.formatCode,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get difficulty => $composableBuilder(
     column: $table.difficulty,
     builder: (column) => column,
@@ -9902,6 +9974,7 @@ class $$QuestionsTableTableManager
                 Value<String?> topicId = const Value.absent(),
                 Value<String?> conceptId = const Value.absent(),
                 Value<String> type = const Value.absent(),
+                Value<String?> formatCode = const Value.absent(),
                 Value<int> difficulty = const Value.absent(),
                 Value<String> stemJson = const Value.absent(),
                 Value<String?> optionsJson = const Value.absent(),
@@ -9928,6 +10001,7 @@ class $$QuestionsTableTableManager
                 topicId: topicId,
                 conceptId: conceptId,
                 type: type,
+                formatCode: formatCode,
                 difficulty: difficulty,
                 stemJson: stemJson,
                 optionsJson: optionsJson,
@@ -9956,6 +10030,7 @@ class $$QuestionsTableTableManager
                 Value<String?> topicId = const Value.absent(),
                 Value<String?> conceptId = const Value.absent(),
                 required String type,
+                Value<String?> formatCode = const Value.absent(),
                 required int difficulty,
                 required String stemJson,
                 Value<String?> optionsJson = const Value.absent(),
@@ -9982,6 +10057,7 @@ class $$QuestionsTableTableManager
                 topicId: topicId,
                 conceptId: conceptId,
                 type: type,
+                formatCode: formatCode,
                 difficulty: difficulty,
                 stemJson: stemJson,
                 optionsJson: optionsJson,

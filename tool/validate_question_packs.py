@@ -29,6 +29,7 @@ Exit status: 0 when clean, 1 when any error is found.
 
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -282,6 +283,23 @@ def main():
             qtype = question.get("type")
             if qtype not in KNOWN_TYPES:
                 err(where, f"unknown type {qtype!r}")
+            # Optional: the named format (see docs/question-formats.md). The
+            # app's parser rejects an unknown code and a mechanism that does
+            # not fit the stored type; this catches a typo before a build.
+            format_code = question.get("formatCode")
+            if format_code is not None:
+                if not isinstance(format_code, str) or not re.match(
+                    r"^[A-Z][A-Z0-9_]*$", format_code
+                ):
+                    err(
+                        where,
+                        f"formatCode {format_code!r} must be an UPPER_SNAKE code",
+                    )
+                elif format_code in KNOWN_TYPES and format_code != qtype:
+                    err(
+                        where,
+                        f"formatCode {format_code!r} contradicts type {qtype!r}",
+                    )
             elif exam in EXAM_TYPE_CODES and qtype not in EXAM_TYPE_CODES[exam]:
                 pair = f"{exam} {qtype}"
                 exam_type_mismatch[pair] = exam_type_mismatch.get(pair, 0) + 1

@@ -60,8 +60,10 @@ packs, so it cannot be met in a mock until one is authored (r100 panel).
 ## Rollout plan
 
 1. (done) Core taxonomy + tests.
-2. Persist `formatCode` on questions (pack JSON, parser, schema column) and
-   validate it; the audit reports per-format coverage.
+2. (done) Persist `formatCode` on questions (pack JSON, parser, schema
+   column v15) and validate it (the parser rejects an unknown code or one
+   whose mechanism does not fit the stored type; the pack validator checks
+   the shape). The audit still reports per-format coverage.
 3. ORDERING mechanism end to end (closest to OPTION: reuse option UI with an
    ordered selection), then STATEMENT_GRID, then TEXT.
 4. Author formats per chapter alongside the per-type coverage work.

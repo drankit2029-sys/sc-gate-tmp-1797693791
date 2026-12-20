@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/core/question/question.dart';
+import 'package:study_companion/core/question/question_format.dart';
 
 Map<String, Object?> mcqJson({
   String id = 'q1',
@@ -77,6 +78,27 @@ void main() {
       expect((q.answer as OptionAnswer).keys, ['A']);
       expect(q.solutionSteps, hasLength(1));
       expect(q.tags, ['recall']);
+    });
+
+    test('the named format is kept and must fit the stored type', () {
+      final named = parseQuestion(
+        mcqJson()..['formatCode'] = 'ASSERTION_REASON',
+      );
+      expect(named.formatCode, 'ASSERTION_REASON');
+      expect(named.format, QuestionFormat.assertionReason);
+      // Absent: nothing stored, the type's default applies at read time.
+      expect(parseQuestion(mcqJson()).formatCode, isNull);
+      expect(
+        () => parseQuestion(mcqJson()..['formatCode'] = 'NOPE'),
+        throwsA(isA<QuestionParseException>()),
+      );
+      // An option-mechanism format cannot be stored under a numeric type.
+      expect(
+        () => parseQuestion(
+          mcqJson(type: 'NUM_INT', answer: 4)..['formatCode'] = 'ASSERTION_REASON',
+        ),
+        throwsA(isA<QuestionParseException>()),
+      );
     });
 
     test('rejects missing id, bad type, bad difficulty, bad answer key', () {

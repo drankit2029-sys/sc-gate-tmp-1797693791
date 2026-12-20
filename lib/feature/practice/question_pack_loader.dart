@@ -218,6 +218,7 @@ class QuestionPackLoader {
               topicId: Value(q.topicId),
               conceptId: Value(q.conceptId),
               type: q.type.code,
+              formatCode: Value(q.formatCode),
               difficulty: q.difficulty,
               stemJson: jsonEncode({
                 'text': q.stem,

@@ -96,6 +96,19 @@ void main() {
     expect(mcq.randomKey, isNot(0));
   });
 
+  test('the named format is stored with the question', () async {
+    final named = testPackJson.replaceFirst(
+      '"type": "MCQ_SINGLE"',
+      '"type": "MCQ_SINGLE", "formatCode": "ASSERTION_REASON"',
+    );
+    await QuestionPackLoader(
+      repository: repo,
+      bundle: FakePackBundle(content: named),
+    ).load();
+    final mcq = await repo.getQuestion('t_phy_mcq_1');
+    expect(mcq!.formatCode, 'ASSERTION_REASON');
+  });
+
   test(
     'an unchanged pack is not re-upserted when a stamp store is given',
     () async {

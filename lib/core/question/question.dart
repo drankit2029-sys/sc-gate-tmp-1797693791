@@ -6,6 +6,7 @@
 library;
 
 import 'dart:convert';
+import 'question_format.dart';
 
 /// Supported question types (all categories the product promises).
 enum QuestionType {
@@ -112,6 +113,7 @@ final class Question {
     this.topicId,
     this.conceptId,
     required this.type,
+    this.formatCode,
     required this.difficulty,
     required this.stem,
     this.imageAsset,
@@ -145,7 +147,16 @@ final class Question {
   final String? topicId;
   final String? conceptId;
   final QuestionType type;
+
+  /// The named format code when the pack states one; null means the default
+  /// for [type]. [format] resolves it.
+  final String? formatCode;
   final int difficulty;
+
+  /// The named format, or the one [type] implies when the pack names none.
+  QuestionFormat get format =>
+      QuestionFormat.fromCode(formatCode) ??
+      QuestionFormat.defaultForType(type);
   final String stem;
 
   /// The passage part of a paragraph parent's stem.
@@ -538,6 +549,24 @@ Question parseQuestion(Map<String, Object?> json) {
   final type = QuestionType.fromCode(typeCode);
   if (type == null) throw QuestionParseException('unknown type "$typeCode"');
 
+  // Optional, but a typo is an error: falling back silently would present the
+  // question as a different format than the author meant (r100 panel).
+  final rawFormat = json['formatCode'];
+  final format = rawFormat == null
+      ? null
+      : QuestionFormat.fromCode(rawFormat is String ? rawFormat : null);
+  if (rawFormat != null && format == null) {
+    throw QuestionParseException('unknown formatCode "$rawFormat"');
+  }
+  // The mechanism the format grades with must be the one the stored type
+  // implies, or the renderer and the answer model disagree.
+  if (format != null &&
+      format.mechanism != QuestionFormat.defaultForType(type).mechanism) {
+    throw QuestionParseException(
+      'formatCode "${format.code}" cannot be graded as type "$typeCode"',
+    );
+  }
+
   final rawDifficulty = json['difficulty'];
   if (rawDifficulty is! int ||
       rawDifficulty < kMinDifficulty ||
@@ -729,6 +758,7 @@ Question parseQuestion(Map<String, Object?> json) {
     topicId: json['topicId'] is String ? json['topicId'] as String : null,
     conceptId: json['conceptId'] is String ? json['conceptId'] as String : null,
     type: type,
+    formatCode: format?.code,
     difficulty: rawDifficulty,
     stem: stem,
     imageAsset: imageAsset,
