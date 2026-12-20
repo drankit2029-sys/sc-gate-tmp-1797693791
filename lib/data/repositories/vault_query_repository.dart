@@ -95,3 +95,172 @@ extension DueQueueQueries on CardRepository {
         return (await query.getSingle()).read(earliest);
       });
 }
+
+/// Card writes and history: create, edit, delete, restore.
+///
+/// The last big cluster of CardRepository; [_watchTicking] and the
+/// overridable entry points stay on the class.
+extension CardWriteQueries on CardRepository {
+/// Inserts a mistake card; the scheduler treats it as new.
+Future<int> insertCard({
+  required String front,
+  required String back,
+  String cardType = 'mistake',
+  String? cause,
+  String? imagePath,
+  String? syllabusItemId,
+  List<String> tags = const <String>[],
+  int? sourceAttemptId,
+}) {
+  final now = DateTime.now();
+  return _db
+      .into(_db.cards)
+      .insert(
+        CardsCompanion.insert(
+          front: front,
+          back: back,
+          cardType: cardType,
+          cause: Value(cause),
+          imagePath: Value(imagePath),
+          syllabusItemId: Value(syllabusItemId),
+          tagsJson: Value(encodeTags(tags)),
+          sourceAttemptId: Value(sourceAttemptId),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+}
+
+/// Inserts Anki-style memory cards in one transaction; returns how many
+/// were added.
+///
+/// Fronts already present as memory cards are skipped, as are repeats
+/// within [entries] - importing a deck twice never duplicates it. One
+/// transaction and one front preload keeps a 1000-card deck from paying a
+/// transaction and a full-table scan per card. New cards have no due time,
+/// so they enter the new-card queue.
+Future<int> insertMemoryCards(
+  Iterable<
+    ({String front, String back, String? syllabusItemId, List<String> tags})
+  >
+  entries,
+) => _db.transaction(() async {
+  final list = entries.toList();
+  if (list.isEmpty) return 0;
+  final fronts = {for (final entry in list) entry.front};
+  final existing = await (_db.select(
+    _db.cards,
+  )..where((t) => t.cardType.equals('memory') & t.front.isIn(fronts))).get();
+  final seen = {for (final row in existing) row.front};
+  final now = DateTime.now();
+  var added = 0;
+  for (final entry in list) {
+    if (!seen.add(entry.front)) continue;
+    await _db
+        .into(_db.cards)
+        .insert(
+          CardsCompanion.insert(
+            front: entry.front,
+            back: entry.back,
+            cardType: 'memory',
+            syllabusItemId: Value(entry.syllabusItemId),
+            tagsJson: Value(encodeTags(entry.tags)),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    added++;
+  }
+  return added;
+});
+
+/// Updates the user-editable fields of [card] and bumps its updated time.
+///
+/// Writes only those columns with a `WHERE id` update (returns whether a
+/// row was affected). `replace()` used to re-INSERT a card deleted in the
+/// meantime and overwrote the scheduling columns from the editor's stale
+/// snapshot (lost update).
+Future<bool> updateCard(
+  CardRow card, {
+  required String front,
+  required String back,
+  // Required (null clears): an omitted optional used to silently wipe the
+  // stored value (r94 panel).
+  required String? cause,
+  required String? syllabusItemId,
+  List<String> tags = const <String>[],
+}) async {
+  final affected =
+      await (_db.update(_db.cards)..where((t) => t.id.equals(card.id))).write(
+        CardsCompanion(
+          front: Value(front),
+          back: Value(back),
+          cause: Value(cause),
+          syllabusItemId: Value(syllabusItemId),
+          tagsJson: Value(encodeTags(tags)),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+  return affected > 0;
+}
+
+/// Whether any card (other than [exceptCardId]) still points at
+/// [imagePath].
+///
+/// One image can be shared by several cards (restore, undo, imported
+/// backups), so deleting a card must not delete the file out from under
+/// the others (round 33 panel).
+Future<bool> isImageReferenced(String imagePath, {int? exceptCardId}) async {
+  // Two rows are enough: either one is not the excepted card, or none is.
+  final rows =
+      await (_db.select(_db.cards)
+            ..where((t) => t.imagePath.equals(imagePath))
+            ..limit(2))
+          .get();
+  return rows.any((row) => row.id != exceptCardId);
+}
+
+/// Deletes the card and, through the foreign-key cascade, its reviews.
+Future<int> deleteCard(int id) =>
+    (_db.delete(_db.cards)..where((t) => t.id.equals(id))).go();
+
+/// Reviews of [cardId], oldest first, for an undo snapshot.
+Future<List<ReviewRow>> reviewsForCard(int cardId) =>
+    (_db.select(_db.reviews)
+          ..where((t) => t.cardId.equals(cardId))
+          ..orderBy([(t) => OrderingTerm.asc(t.id)]))
+        .get();
+
+/// Reinserts [card] and its [reviews] in one transaction.
+///
+/// The card gets a new auto-increment id, so every review is re-pointed at
+/// it. Either the whole history comes back or nothing does: a partial undo
+/// would leave the card looking reviewed with no matching review rows.
+Future<int> restoreCard(CardRow card, List<ReviewRow> reviews) {
+  return _db.transaction(() async {
+    // The row is turned into a companion by the generator, not by hand:
+    // a hand-listed companion silently misses any column added later. The
+    // id stays absent so the restore gets a fresh one.
+    final cardId = await _db
+        .into(_db.cards)
+        .insert(card.toCompanion(false).copyWith(id: const Value.absent()));
+    for (final review in reviews) {
+      await _db
+          .into(_db.reviews)
+          .insert(
+            ReviewsCompanion.insert(
+              cardId: cardId,
+              reviewedAt: review.reviewedAt,
+              rating: review.rating,
+              elapsedDays: review.elapsedDays,
+              scheduledDaysBefore: review.scheduledDaysBefore,
+              stabilityAfter: review.stabilityAfter,
+              difficultyAfter: review.difficultyAfter,
+              stateAfter: review.stateAfter,
+            ),
+          );
+    }
+    return cardId;
+  });
+}
+}
