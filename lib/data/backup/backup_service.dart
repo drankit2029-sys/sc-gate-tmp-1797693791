@@ -275,7 +275,6 @@ class BackupService {
       await input.close();
     }
   }
-
 }
 
 /// Runs [_writeZipArchive] on a background isolate.

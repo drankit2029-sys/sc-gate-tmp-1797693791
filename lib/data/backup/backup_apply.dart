@@ -50,7 +50,10 @@ extension BackupApply on BackupService {
       for (final entry in restoredPaths.entries) {
         final fileEntry = entryByName[entry.key];
         if (fileEntry == null) continue;
-        final bytes = BackupService._readCapped(fileEntry, BackupService.maxEntryBytes);
+        final bytes = BackupService._readCapped(
+          fileEntry,
+          BackupService.maxEntryBytes,
+        );
         restoredBytes += bytes.length;
         if (restoredBytes > BackupService.maxBackupBytes) {
           throw FormatException(
