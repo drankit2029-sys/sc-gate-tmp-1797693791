@@ -431,6 +431,9 @@ class _ReviewScreenState extends State<ReviewScreen>
 
   /// Puts the card and its review history back after an Undo tap.
   Future<void> _undoGrade(RecordedReview recorded) async {
+    // The snackbar action outlives its grade: a tap during the NEXT grade's
+    // save would interleave two writes and skew the session cursor (r97).
+    if (_saving) return;
     try {
       await widget.reviews.undoRecordedReview(recorded);
       if (!mounted) return;

@@ -14,11 +14,12 @@ import '../../data/db/app_database.dart';
 import '../../data/repositories/study_repository.dart';
 
 /// Settings key for the serialized [ForgetRiskModel].
-const String revisionModelKey = 'revision_model_v2';
-
-/// Pre-v2 key: the payload version moved to 2 while the key still said v1.
-/// A stored model there is read once and re-saved under the new key.
-const String legacyRevisionModelKey = 'revision_model_v1';
+///
+/// The key names the model generation, not the payload version: v3 is the
+/// first fit gated by a chronological holdout, and older payloads (trained
+/// without it) are deliberately not migrated - they fail [ForgetRiskModel.
+/// fromJson] and retrain (r97 panel).
+const String revisionModelKey = 'revision_model_v3';
 
 /// Settings key for the student's opt-out (`false` disables training and use).
 const String revisionModelEnabledKey = 'revision_model_enabled_v1';
@@ -38,9 +39,7 @@ Future<bool> revisionModelEnabled(SettingsRepository settings) async {
 
 /// Loads the stored model; an untrained model when absent or corrupt.
 Future<ForgetRiskModel> loadRevisionModel(SettingsRepository settings) async {
-  final raw =
-      await settings.getJson(revisionModelKey) ??
-      await settings.getJson(legacyRevisionModelKey);
+  final raw = await settings.getJson(revisionModelKey);
   if (raw == null) return ForgetRiskModel.untrained();
   try {
     final decoded = jsonDecode(raw);

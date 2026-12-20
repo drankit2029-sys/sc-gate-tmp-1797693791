@@ -23,8 +23,16 @@ String dueInLabel(DateTime due, DateTime now) {
   if (delta.inMinutes < 1) return 'in less than a minute';
   if (delta.inMinutes < 60) return 'in ${delta.inMinutes} min';
   if (delta.inHours < 24) return 'in ${delta.inHours} h';
-  if (delta.inDays == 1) return 'tomorrow';
-  if (delta.inDays < 7) return 'in ${delta.inDays} days';
+  // Day counts are calendar days, like [dueChipLabel]: a 25-hour gap is
+  // tomorrow only when it lands on tomorrow's date, and duration.inDays
+  // called a 7-calendar-day gap "in 6 days" (r97 panel).
+  final localDue = due.toLocal();
+  final localNow = now.toLocal();
+  final days = DateTime.utc(localDue.year, localDue.month, localDue.day)
+      .difference(DateTime.utc(localNow.year, localNow.month, localNow.day))
+      .inDays;
+  if (days == 1) return 'tomorrow';
+  if (days < 7) return 'in $days days';
   final local = due.toLocal();
   String two(int value) => value.toString().padLeft(2, '0');
   return 'on ${local.year}-${two(local.month)}-${two(local.day)}';

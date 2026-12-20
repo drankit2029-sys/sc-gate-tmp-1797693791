@@ -115,10 +115,7 @@ void main() {
     // ... and no ticker runs: the first tick used to auto-submit the test
     // one second in (r97 panel).
     await tester.pump(const Duration(seconds: 3));
-    expect(
-      find.byKey(const ValueKey('quick-test-results')),
-      findsNothing,
-    );
+    expect(find.byKey(const ValueKey('quick-test-results')), findsNothing);
 
     await _disposeStartedTest(tester);
   });
