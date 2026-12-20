@@ -17,12 +17,15 @@ Code: `lib/core/question/question_format.dart` (`QuestionFormat`,
 | NUMERIC | typed number (+ tolerance) | shipped |
 | MATRIX | row -> columns mapping | shipped |
 | PASSAGE | shared passage with child questions | shipped |
-| ORDERING | arrange items in a sequence | shipped |
-| TEXT | normalised free-text comparator | shipped |
+| ORDERING | arrange items in a sequence | shipped (no bundled question yet) |
+| TEXT | normalised free-text comparator | shipped (no bundled question yet) |
 | STATEMENT_GRID | per-statement true/false marks | shipped |
 
 `implementedMechanisms` lists what the app can grade end to end; a format
 whose mechanism is not in it must not be offered in practice or tests.
+"Shipped" is about the grader, not the bank: a mechanism marked "no bundled
+question yet" is implemented and tested but has no content in the bundled
+packs, so it cannot be met in a mock until one is authored (r100 panel).
 
 ## Formats by mechanism
 

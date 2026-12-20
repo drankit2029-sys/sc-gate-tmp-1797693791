@@ -954,6 +954,39 @@ void main() {
     expect(await _cards(freshDb), before);
   });
 
+  test('an image no card references is not written', () async {
+    final image = File('${tempDir.path}/kept.png')..writeAsBytesSync(<int>[1]);
+    final card = (await _insertCard(
+      db,
+      front: 'with image',
+      imagePath: image.path,
+    )).toJson();
+    final jsonBytes = utf8.encode(
+      jsonEncode(
+        _payload(
+          cards: <Map<String, dynamic>>[card],
+          files: <String, String>{
+            image.path: 'kept.png',
+            '/stray.png': 'stray.png',
+          },
+        ),
+      ),
+    );
+    final archive = Archive()
+      ..addFile(ArchiveFile('data.json', jsonBytes.length, jsonBytes))
+      ..addFile(ArchiveFile('files/kept.png', 1, <int>[1]))
+      ..addFile(ArchiveFile('files/stray.png', 1, <int>[1]));
+    final zip = await _writeZip(tempDir, 'stray-image.zip', archive);
+    final filesDir = Directory('${tempDir.path}/stray-files');
+
+    await BackupService(freshDb).importAll(zipFile: zip, filesDir: filesDir);
+
+    final written = <String>[
+      for (final entity in filesDir.listSync()) entity.uri.pathSegments.last,
+    ];
+    expect(written, ['kept.png']);
+  });
+
   test(
     'a transaction failure removes the already written image files',
     () async {

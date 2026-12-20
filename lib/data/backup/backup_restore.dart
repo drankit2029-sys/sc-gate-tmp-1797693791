@@ -129,7 +129,26 @@ extension BackupRestore on BackupService {
     // failed import cannot corrupt the previous images.
     final restoredPaths = <String, String>{};
     final usedDestinations = <String>{};
-    for (final name in files.values.toSet()) {
+    // Only images a card still references: a crafted backup could
+    // otherwise write up to 10,000 files / 512 MiB that nothing reads
+    // (r100 panel). The map's key is the path stored on the card, so an
+    // unreferenced entry has no reader by construction.
+    // Both stored forms count: `image_path` keeps the exporting device's
+    // path and `imagePath` is the archive-name alias older exports write.
+    final referencedImages = <String>{
+      for (final row in _rows(tables, 'cards'))
+        for (final key in const <String>['image_path', 'imagePath'])
+          if (row[key] case final String value) value,
+    };
+    for (final name
+        in files.entries
+            .where(
+              (entry) =>
+                  referencedImages.contains(entry.key) ||
+                  referencedImages.contains(entry.value),
+            )
+            .map((entry) => entry.value)
+            .toSet()) {
       final entryName = 'files/$name';
       final entry = entryByName[entryName];
       if (entry == null) continue;
