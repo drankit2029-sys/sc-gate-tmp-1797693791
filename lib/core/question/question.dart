@@ -719,7 +719,11 @@ Question parseQuestion(Map<String, Object?> json) {
   return Question(
     id: id,
     exam: exam,
-    examMask: mask is int ? mask : 0,
+    // A stale mask must not drop the row from the exam filters, which match
+    // on the mask bit: keep only known bits, then make sure the row's own
+    // exam bit is present (the authored packs once carried 8 for
+    // JEE Advanced, so 8 & 2 == 0 silently hid 95% of them) (r96 panel).
+    examMask: (mask is int ? mask & knownExamMask : 0) | examMaskFor(exam),
     subject: subject,
     chapterId: chapterId,
     topicId: json['topicId'] is String ? json['topicId'] as String : null,

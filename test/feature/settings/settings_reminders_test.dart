@@ -220,6 +220,29 @@ void main() {
     expect(last.bottom, closeTo(891 - 24, 1));
   });
 
+  testWidgets('the ad privacy row explains when the form cannot open', (
+    tester,
+  ) async {
+    // On this host the UMP form is unavailable (Android only), so the row
+    // must say so instead of doing nothing (r96 panel: the snackbar path
+    // had no test).
+    await _pumpSettings(
+      tester,
+      screen: SettingsScreen(purchaseService: _FakePurchaseController()),
+    );
+    final row = find.byKey(const ValueKey('settings-ad-privacy'));
+    if (row.evaluate().isEmpty) return; // Platform-gated row.
+    await tester.ensureVisible(row);
+    await tester.tap(row);
+    // The UMP gateway waits for consent info that never arrives in a test
+    // host: the snackbar path fires only after the gateway timeout.
+    await tester.pump(const Duration(seconds: 16));
+    expect(
+      find.textContaining('Ad privacy options are not available'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('plain-row trailing chevrons sit on the 16 px content rail', (
     tester,
   ) async {

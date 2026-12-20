@@ -57,6 +57,15 @@ void main() {
   });
 
   group('parseQuestion', () {
+    test('a stale examMask normalizes to the row exam bit', () {
+      // The authored packs once carried examMask 8 for JEE Advanced, so
+      // 8 & 2 == 0 silently hid 95% of them from the mask-based filters.
+      final q = parseQuestion(
+        mcqJson()..['exam'] = 'JEE_ADV'..['examMask'] = 8,
+      );
+      expect(q.examMask, jeeAdvancedExamMask);
+    });
+
     test('parses a valid MCQ', () {
       final q = parseQuestion(mcqJson());
       expect(q.id, 'q1');

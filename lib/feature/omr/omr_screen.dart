@@ -219,8 +219,15 @@ class _OmrScreenState extends State<OmrScreen> {
         }
         // Nothing holds the paper any more (submitted, salvaged or
         // discarded): sweep its JSON and key rows in the same pass, or they
-        // linger forever (r94 panel).
-        await _forgetPaperIfNoDraftFor(paperId);
+        // linger forever (r94 panel). Only the forget case waits out the
+        // post-route draft flush, so a just-flushed draft is not orphaned
+        // (r96 panel); a held paper never waits, so resume cards still
+        // appear on the first frame.
+        final held = found.any((entry) => entry.paperId == paperId);
+        if (mounted && !held) {
+          await _waitDraftFlush();
+          if (mounted) await _forgetPaperIfNoDraftFor(paperId);
+        }
       }
       if (!mounted) return;
       setState(() => _resumable = found);
