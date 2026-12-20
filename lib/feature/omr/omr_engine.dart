@@ -196,6 +196,9 @@ class QuestionResult {
     required this.dropped,
     required this.marks,
     required this.syllabusItemId,
+    // Marks.standard.correct, spelled out: a property access is not a
+    // constant expression in a default value.
+    this.maxMarks = 4,
     this.numeric = false,
     this.timeSpentMs = 0,
     this.partial = 0,
@@ -225,6 +228,11 @@ class QuestionResult {
           : null,
       dropped: json['dropped'] == true,
       marks: asInt(json['marks']),
+      // Older stored results predate per-question schemes: the standard
+      // total is the only value they could have used.
+      maxMarks: json['max_marks'] is int
+          ? json['max_marks'] as int
+          : Marks.standard.correct,
       syllabusItemId: json['syllabus_item_id'] is String
           ? json['syllabus_item_id'] as String
           : '',
@@ -280,6 +288,10 @@ class QuestionResult {
   /// a dropped question.
   final int marks;
 
+  /// The question's maximum (its scheme's correct total): a wrong answer
+  /// loses [marks] below this, and a skipped one loses all of it.
+  final int maxMarks;
+
   /// Non-final marks: the positive partial award for a multi-key question
   /// (1-3), or 0. [marks] stays the awarded total (the wrong-option penalty
   /// included), so [OmrResult] sums remain right.
@@ -320,6 +332,8 @@ class QuestionResult {
     if (expectedText != null) 'expected_text': expectedText,
     'dropped': dropped,
     'marks': marks,
+    // Legacy payloads stay byte-identical for a standard question.
+    if (maxMarks != Marks.standard.correct) 'max_marks': maxMarks,
     // Zero keeps the legacy payload byte-identical; a non-final award is
     // written once the partial scheme exists.
     if (partial != 0) 'partial': partial,
@@ -638,6 +652,7 @@ OmrResult grade(
         marks: marks,
         partial: partial,
         syllabusItemId: question.syllabusItemId,
+        maxMarks: scheme.correct,
         numeric: question.type == QuestionType.numeric,
         timeSpentMs: timeSpentMs[index] ?? 0,
         optionTexts: question.options ?? const <String>[],
@@ -653,7 +668,11 @@ OmrResult grade(
     if (dropped) {
       chapter.dropped++;
       chapter.correct++;
-    } else if (selected.isEmpty) {
+      // A decimal numeric answer carries no selected options: bucket on
+      // whether an answer exists at all, or every JEE Advanced decimal -
+      // right or wrong - counted as unattempted in the chapter lines while
+      // the totals counted it (r97 panel).
+    } else if (selected.isEmpty && givenText == null) {
       chapter.unattempted++;
     } else if (correct == true) {
       chapter.correct++;

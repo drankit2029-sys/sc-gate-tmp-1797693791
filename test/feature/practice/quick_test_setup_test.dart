@@ -110,6 +110,15 @@ void main() {
 
     final screen = tester.widget<QuickTestScreen>(find.byType(QuickTestScreen));
     expect(screen.duration, Duration.zero);
+    // The label says so instead of a red 00:00 ...
+    expect(find.text('Untimed'), findsOneWidget);
+    // ... and no ticker runs: the first tick used to auto-submit the test
+    // one second in (r97 panel).
+    await tester.pump(const Duration(seconds: 3));
+    expect(
+      find.byKey(const ValueKey('quick-test-results')),
+      findsNothing,
+    );
 
     await _disposeStartedTest(tester);
   });

@@ -67,6 +67,17 @@ abstract final class AttemptMutations {
       answers.remove(index);
       return;
     }
+    // A decimal numeric answer is text, not a selected option: rebuilding
+    // from selectedOptions dropped it, and the keypad still showed the old
+    // digits while the answer graded as unattempted (r97 panel).
+    final text = current.numericText;
+    if (text != null && text.isNotEmpty) {
+      final marked = !current.isMarkedForReview;
+      answers[index] = marked
+          ? Answer.markedForReview(numericText: text)
+          : Answer.numericText(text);
+      return;
+    }
     final selected = current.selectedOptions;
     if (selected.length == 1 && selected.single < 0) {
       // A negative numeric answer cannot go through Answer.multi (which

@@ -244,8 +244,11 @@ class AttemptDraft with DraftClock {
       if (index is! int || index < 0 || index >= questionCount) continue;
       final rawOption = map['o'];
       if (rawOption is String) {
-        // A decimal numeric entry, canonical text.
-        restored[index] = Answer.numericText(rawOption);
+        // A decimal numeric entry, canonical text; the review mark rides
+        // along or re-marking after a resume would drop the value (r97).
+        restored[index] = map['m'] == true
+            ? Answer.markedForReview(numericText: rawOption)
+            : Answer.numericText(rawOption);
         continue;
       }
       final options = <int>[];

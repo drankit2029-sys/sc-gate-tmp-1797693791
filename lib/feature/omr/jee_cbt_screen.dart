@@ -409,7 +409,12 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   void _clearAnswer() {
     if (_answers[_index] == null) return;
     if (_isNumeric(_index)) {
-      _numeric[_index] = NumericEntry.empty;
+      // Keep the paper's numeric mode: an Advanced question accepts two
+      // decimals, and an integer-mode entry silently disabled the dot key
+      // after Clear (r97 panel).
+      _numeric[_index] = _advanced
+          ? NumericEntry.decimal()
+          : NumericEntry.empty;
     }
     AttemptMutations.clearAnswer(_answers, _index);
     scheduleDraftSave();

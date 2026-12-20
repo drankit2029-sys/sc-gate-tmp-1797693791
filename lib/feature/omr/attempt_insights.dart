@@ -116,8 +116,12 @@ List<ChapterCauseStat> summarizeChapterCausesFrom(
       wrong[chapter] = (wrong[chapter] ?? 0) + 1;
       // Dropped questions award marks to everyone: not a loss.
       if (question.dropped) continue;
-      // Wrong: 4 - (-1) = 5 marks gone; skipped: 4 - 0 = 4.
-      final lostHere = (4 - question.marks).clamp(0, 5);
+      // Wrong: max - (-1); skipped: max - 0. The max is the question's own
+      // scheme (+3 for a JEE Advanced single), not a hard-coded 4 (r97).
+      final lostHere = (question.maxMarks - question.marks).clamp(
+        0,
+        question.maxMarks + 1,
+      );
       lost[chapter] = (lost[chapter] ?? 0) + lostHere;
     }
   }

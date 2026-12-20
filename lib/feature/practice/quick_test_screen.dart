@@ -295,15 +295,20 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
           startedAt: Value(_startedAt),
         ),
       );
-      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (!mounted || _results != null) return;
-        // Derived from wall time, not one second per tick: a throttled or
-        // backgrounded isolate would otherwise let the shown time drift
-        // behind reality and auto-submit late.
-        final next = widget.duration - widget.clock().difference(_startedAt);
-        setState(() => _remaining = next.isNegative ? Duration.zero : next);
-        if (_remaining == Duration.zero) _submit(auto: true);
-      });
+      // An untimed sitting (zero duration) runs no ticker at all: the first
+      // tick used to compute 0 - elapsed < 0 and auto-submit after one
+      // second (r97 panel).
+      if (widget.duration > Duration.zero) {
+        _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+          if (!mounted || _results != null) return;
+          // Derived from wall time, not one second per tick: a throttled or
+          // backgrounded isolate would otherwise let the shown time drift
+          // behind reality and auto-submit late.
+          final next = widget.duration - widget.clock().difference(_startedAt);
+          setState(() => _remaining = next.isNegative ? Duration.zero : next);
+          if (_remaining == Duration.zero) _submit(auto: true);
+        });
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -475,12 +480,14 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
     });
     _numeric.text = _numericAnswers[_index] ?? '';
     _text.text = _textAnswers[_index] ?? '';
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted || _results != null) return;
-      final next = widget.duration - widget.clock().difference(_startedAt);
-      setState(() => _remaining = next.isNegative ? Duration.zero : next);
-      if (_remaining == Duration.zero) _submit(auto: true);
-    });
+    if (widget.duration > Duration.zero) {
+      _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (!mounted || _results != null) return;
+        final next = widget.duration - widget.clock().difference(_startedAt);
+        setState(() => _remaining = next.isNegative ? Duration.zero : next);
+        if (_remaining == Duration.zero) _submit(auto: true);
+      });
+    }
     return true;
   }
 
@@ -1207,6 +1214,28 @@ class _TimerLabel extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    // An untimed sitting has no clock: 00:00 in the error role read as
+    // "time is up" when nothing was counting (r97 panel).
+    if (total == Duration.zero) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.timer_off_outlined,
+            size: 18,
+            color: scheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            'Untimed',
+            key: const ValueKey('quick-test-timer'),
+            style: theme.textTheme.titleSmall?.copyWith(
+              color: scheme.onSurface,
+            ),
+          ),
+        ],
+      );
+    }
     final low = remaining.inSeconds < 60;
     // One mm:ss formatter with the OMR timer, not a second copy.
     final clock = formatMmSs(remaining);

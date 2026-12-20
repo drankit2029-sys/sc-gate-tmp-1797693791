@@ -167,7 +167,10 @@ class OmrResultView extends StatelessWidget {
                 ),
               if (result.droppedAwarded > 0)
                 _StatChip(
-                  label: 'Dropped · +4 each',
+                  // A dropped question awards its own scheme, not a fixed
+                  // +4 (a JEE Advanced single is +3) (r97 panel).
+                  label:
+                      'Dropped · +${result.perQuestion.where((q) => q.dropped).firstOrNull?.maxMarks ?? 4} each',
                   value: result.droppedAwarded,
                   color: theme.colorScheme.tertiary,
                 ),

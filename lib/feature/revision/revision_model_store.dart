@@ -63,11 +63,7 @@ Future<void> saveRevisionModel(
 /// One labelled example: [features] as seen at review time, [lapsed] when
 /// the answer was forgotten (FSRS grade 1, "Again"), and when it happened so
 /// a chronological holdout can split it.
-typedef RevisionSample = ({
-  List<double> features,
-  bool lapsed,
-  DateTime at,
-});
+typedef RevisionSample = ({List<double> features, bool lapsed, DateTime at});
 
 /// Rebuilds training samples from stored review history.
 ///

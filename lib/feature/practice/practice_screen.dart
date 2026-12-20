@@ -428,11 +428,12 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
   void _setTopicFilter(String? topic) {
     if (_topicFilter == topic) return;
-    // The topic narrows the already-sampled rows, so no re-query is needed.
-    setState(() {
-      _topicFilter = topic;
-      _restartSession();
-    });
+    // The topic is part of the SQL sample: chips come from the whole bank
+    // inventory, so a rare topic is usually absent from the 400-row window
+    // and "no questions match" was a lie (r97 panel). Re-query instead of
+    // pruning the sample.
+    setState(() => _topicFilter = topic);
+    unawaited(_reloadSample());
   }
 
   void _setWeakOnly(bool weakOnly) {

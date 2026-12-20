@@ -124,11 +124,13 @@ Future<AttemptArchive> archiveAttempt({
       // The draft is deleted in the same transaction as the insert: a kill
       // can no longer leave a resumable duplicate (round 25/33 panel).
       clearDraftKey: draftKey,
+      // Mastery folds in the SAME transaction: a failure rolls the attempt
+      // back (the draft is kept) instead of leaving an unfolded attempt
+      // behind with no reconciliation (r96/r97 panel).
+      inTransaction: questions == null
+          ? null
+          : () => recordMockMastery(questions, result, now: now),
     );
-    // Mastery folds in the SAME transaction: a failure rolls the attempt
-    // back (the draft is kept) instead of leaving an unfolded attempt
-    // behind with no reconciliation (r96 panel).
-    await recordMockMastery(questions, result, now: now);
   });
   return (attemptId: attemptId, error: save.error, draftSaved: save.draftSaved);
 }

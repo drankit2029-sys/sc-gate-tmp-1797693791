@@ -257,8 +257,7 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       // The holdout is only meaningful chronologically: train on the older
       // examples, score on the newer ones, and use the model only when it
       // beats the FSRS baseline out of sample (r96 panel).
-      final chronological = data.toList()
-        ..sort((a, b) => a.at.compareTo(b.at));
+      final chronological = data.toList()..sort((a, b) => a.at.compareTo(b.at));
       final validated =
           distinctCards.length >= ForgetRiskModel.minDistinctCards &&
           ForgetRiskModel.beatsBaseline([

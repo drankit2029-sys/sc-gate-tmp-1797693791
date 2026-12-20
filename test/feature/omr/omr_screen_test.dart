@@ -8,6 +8,7 @@ import 'dart:io';
 import 'dart:ui' show Tristate;
 
 import 'package:drift/native.dart';
+
 import 'dart:ui' show CheckedState;
 
 import 'package:flutter/semantics.dart';

@@ -795,44 +795,44 @@ class _SyllabusItemTile extends StatelessWidget {
                   onTapHint: 'Advance stage',
                   onLongPressHint: 'Choose stage',
                   child: InkWell(
-                  key: ValueKey('syllabus-item-${item.id}'),
-                  onTap: onAdvance,
-                  onLongPress: onLongPress,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 56),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(item.title, style: theme.textTheme.titleSmall),
-                          const SizedBox(height: 4),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              for (final exam in item.exams)
-                                _ExamBadge(
-                                  key: ValueKey(
-                                    'syllabus-exam-badge-${item.id}-$exam',
+                    key: ValueKey('syllabus-item-${item.id}'),
+                    onTap: onAdvance,
+                    onLongPress: onLongPress,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 56),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(item.title, style: theme.textTheme.titleSmall),
+                            const SizedBox(height: 4),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                for (final exam in item.exams)
+                                  _ExamBadge(
+                                    key: ValueKey(
+                                      'syllabus-exam-badge-${item.id}-$exam',
+                                    ),
+                                    exam: exam,
                                   ),
-                                  exam: exam,
-                                ),
-                              if (unitLabel.isNotEmpty)
-                                Text(
-                                  unitLabel,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: theme.colorScheme.onSurfaceVariant,
+                                if (unitLabel.isNotEmpty)
+                                  Text(
+                                    unitLabel,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
                                   ),
-                                ),
-                            ],
-                          ),
-                        ],
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
                   ),
                 ),
               ),

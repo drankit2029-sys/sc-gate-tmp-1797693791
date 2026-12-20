@@ -186,7 +186,9 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
           const SizedBox(height: FeatureMetrics.pageGap),
           Row(
             children: [
-              Expanded(child: Heading('Time', style: theme.textTheme.titleSmall)),
+              Expanded(
+                child: Heading('Time', style: theme.textTheme.titleSmall),
+              ),
               // A practice mode, not an exam simulation: untimed drills are
               // part of the full testing environment the brief asks for.
               FilterChip(

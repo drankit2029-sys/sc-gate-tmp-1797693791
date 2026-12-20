@@ -58,6 +58,18 @@ void main() {
       expect(answers[0]!.selectedOptions, <int>{3});
     });
 
+    test('marking keeps a decimal numeric answer', () {
+      // The JEE Advanced keypad accepts decimals: marking must not rebuild
+      // the answer from selectedOptions and lose the entered text (r97).
+      final answers = <int, Answer>{0: Answer.numericText('0.25')};
+      AttemptMutations.toggleMark(answers, 0);
+      expect(answers[0]!.isMarkedForReview, isTrue);
+      expect(answers[0]!.numericText, '0.25');
+      AttemptMutations.toggleMark(answers, 0);
+      expect(answers[0]!.isMarkedForReview, isFalse);
+      expect(answers[0]!.numericText, '0.25');
+    });
+
     test('toggling flips the mark and restores the option', () {
       final answers = <int, Answer>{};
 
