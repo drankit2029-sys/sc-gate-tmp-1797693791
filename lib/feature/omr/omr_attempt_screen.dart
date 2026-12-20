@@ -72,23 +72,10 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   late OmrTimer _timer;
   late DateTime _startedAt;
 
-  final Map<int, Answer> _answers = <int, Answer>{};
-  int _index = 0;
-
-  /// Questions the student has seen: the palette separates "not answered"
-  /// (visited) from "not visited" with a dash, and its legend promises that
-  /// distinction (r94 panel).
-  final Set<int> _visited = <int>{};
-  bool _submitted = false;
+  /// The answer sheet and run flags, shared with the JEE shell.
+  final AttemptRun _run = AttemptRun();
   bool _stallPromptOpen = false;
   DateTime _lastInteractionAt = DateTime.now();
-  OmrResult? _result;
-  String? _saveError;
-
-  /// Id of the attempt saved for the shown result; the bulk Vault action
-  /// needs it (null when the save failed).
-  int? _savedAttemptId;
-  bool _draftSaved = true;
 
   late final AttemptTicker _ticker;
 
@@ -153,13 +140,13 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     _timer.start();
     if (_questions.isNotEmpty) {
       _timer.enterQuestion(0);
-      _visited.add(0);
+      _run.visited.add(0);
     }
     _attemptRunning = true;
     _ticker = AttemptTicker(
       readTimer: () => _timer,
       interval: widget.tickInterval,
-      canExpire: () => mounted && _result == null && !resumePromptOpen,
+      canExpire: () => mounted && _run.result == null && !resumePromptOpen,
       onExpired: () => unawaited(_finishAttempt()),
     );
     _startTimers();
@@ -230,7 +217,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
     if (widget.mode == OmrMode.burstDrill) {
       _stallTimer = Timer.periodic(const Duration(seconds: 30), (_) {
-        if (!mounted || _result != null || _stallPromptOpen) return;
+        if (!mounted || _run.result != null || _stallPromptOpen) return;
         if (DateTime.now().difference(_lastInteractionAt) <
             BurstDrill.stallThreshold) {
           return;
@@ -246,20 +233,20 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   }
 
   @override
-  bool get draftWritable => !_submitted && _result == null;
+  bool get draftWritable => !_run.submitted && _run.result == null;
 
   @override
   Future<bool> writeDraft() async {
     final draft = buildAttemptDraft(
       paperId: _paper.paperId,
       mode: widget.mode.name,
-      index: _index,
+      index: _run.index,
       startedAt: _startedAt,
       timer: _timer,
-      submitted: _submitted,
-      answers: _answers,
+      submitted: _run.submitted,
+      answers: _run.answers,
       // The palette's visited marks survive a resume like the JEE shell's.
-      visited: _visited.toList()..sort(),
+      visited: _run.visited.toList()..sort(),
       paperFingerprint: paperContentFingerprint(_paper),
     );
     // A failed draft write must never interrupt the attempt, but the
@@ -308,17 +295,17 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       clock: widget.clock,
     );
     setState(() {
-      _answers
+      _run.answers
         ..clear()
         ..addAll(restored.answers);
-      _index = restored.index;
-      _visited
+      _run.index = restored.index;
+      _run.visited
         ..addAll(draft.visited)
-        ..add(_index);
+        ..add(_run.index);
       _startedAt = draft.startedAt;
     });
     // The resumed question may be far past the first palette rows.
-    _revealPaletteBubble(_index);
+    _revealPaletteBubble(_run.index);
     final timer = restored.timer;
     if (timer == null) return;
     // Resume from the stored remaining time minus the time spent dead -
@@ -358,10 +345,10 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
   void _selectOption(int option) {
     AttemptMutations.selectOption(
-      _answers,
-      _index,
+      _run.answers,
+      _run.index,
       option,
-      multi: _questions[_index].isMultiKey,
+      multi: _questions[_run.index].isMultiKey,
     );
     _noteInteraction();
     scheduleDraftSave();
@@ -369,15 +356,15 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   }
 
   void _clearAnswer() {
-    if (_answers[_index] == null) return;
-    AttemptMutations.clearAnswer(_answers, _index);
+    if (_run.answers[_run.index] == null) return;
+    AttemptMutations.clearAnswer(_run.answers, _run.index);
     _noteInteraction();
     scheduleDraftSave();
     setState(() {});
   }
 
   void _toggleMark() {
-    AttemptMutations.toggleMark(_answers, _index);
+    AttemptMutations.toggleMark(_run.answers, _run.index);
     _noteInteraction();
     scheduleDraftSave();
     setState(() {});
@@ -387,8 +374,8 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     if (index < 0 || index >= _questions.length) return;
     _timer.enterQuestion(index);
     setState(() {
-      _index = index;
-      _visited.add(index);
+      _run.index = index;
+      _run.visited.add(index);
     });
     _noteInteraction();
     scheduleDraftSave();
@@ -436,8 +423,8 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   }
 
   Future<void> _confirmSubmit() async {
-    if (_submitted) return;
-    final answered = AnswerSheet(_answers).answeredCount;
+    if (_run.submitted) return;
+    final answered = AnswerSheet(_run.answers).answeredCount;
     final total = _questions.length;
     final confirmed = await confirmAttemptSubmit(
       context,
@@ -453,8 +440,8 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   }
 
   Future<void> _finishAttempt() async {
-    if (_submitted) return;
-    _submitted = true;
+    if (_run.submitted) return;
+    _run.submitted = true;
     _attemptRunning = false;
     _ticker.stop();
     _stallTimer?.cancel();
@@ -463,7 +450,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
     final outcome = await gradeAndArchive(
       paper: _paper,
-      answers: _answers,
+      answers: _run.answers,
       timer: _timer,
       startedAt: _startedAt,
       draftKey: _draftKey,
@@ -476,26 +463,26 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
     if (!mounted) return;
     setState(() {
-      _result = result;
-      _saveError = save.error;
-      _draftSaved = save.draftSaved;
-      _savedAttemptId = save.attemptId;
+      _run.result = result;
+      _run.saveError = save.error;
+      _run.draftSaved = save.draftSaved;
+      _run.savedAttemptId = save.attemptId;
     });
     if (save.error == null) widget.onAttemptSubmitted?.call();
   }
 
   void _reattempt() {
     setState(() {
-      _answers.clear();
-      _index = 0;
-      _visited
+      _run.answers.clear();
+      _run.index = 0;
+      _run.visited
         ..clear()
         ..add(0);
-      _result = null;
-      _saveError = null;
-      _draftSaved = true;
-      _savedAttemptId = null;
-      _submitted = false;
+      _run.result = null;
+      _run.saveError = null;
+      _run.draftSaved = true;
+      _run.savedAttemptId = null;
+      _run.submitted = false;
       _startedAt = DateTime.now().toUtc();
       _timer = _buildTimer();
       _timer.start();
@@ -509,12 +496,12 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
   @override
   Widget build(BuildContext context) {
-    final result = _result;
+    final result = _run.result;
     // A live sitting is not abandoned by one stray back gesture: the draft
     // survives either way, but the clock keeps running, so leaving is worth
     // a confirmation (r92 panel).
     final attemptActive =
-        result == null && !_submitted && _questions.isNotEmpty;
+        result == null && !_run.submitted && _questions.isNotEmpty;
     return AttemptLeaveGuard(
       active: attemptActive,
       draftFlusher: flushDraft,
@@ -555,18 +542,18 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
                     paper: _paper,
                     mode: widget.mode,
                     timeSpent: _timer.snapshotTimeSpent(),
-                    saveError: _saveError,
-                    draftSaved: _draftSaved,
+                    saveError: _run.saveError,
+                    draftSaved: _run.draftSaved,
                     chapterTitles: _chapterTitles,
                     onReattempt: _reattempt,
                     onDone: () => Navigator.of(context).maybePop(),
                     onAddWrongAnswersToVault:
-                        _savedAttemptId == null || widget.cards == null
+                        _run.savedAttemptId == null || widget.cards == null
                         ? null
                         : (wrong) => addWrongAnswersToVault(
                             context,
                             widget.cards!,
-                            _savedAttemptId!,
+                            _run.savedAttemptId!,
                             wrong,
                           ),
                   ),
@@ -606,9 +593,9 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
               children: [
                 AttemptPaletteCard(
                   questions: _questions,
-                  answers: _answers,
-                  visited: _visited,
-                  currentIndex: _index,
+                  answers: _run.answers,
+                  visited: _run.visited,
+                  currentIndex: _run.index,
                   paletteScroll: _paletteScroll,
                   paletteKeys: _paletteKeys,
                   onGoTo: _goTo,
@@ -623,13 +610,13 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
                   switchInCurve: MotionTokens.swapInCurve,
                   switchOutCurve: MotionTokens.swapOutCurve,
                   child: KeyedSubtree(
-                    key: ValueKey('omr-question-$_index'),
+                    key: ValueKey('omr-question-$_run.index'),
                     // The current question is marked twice: the palette ring
                     // (where you are in the grid) and this rail (which answer
                     // panel is live). See _CurrentQuestionMarker.
                     child: CurrentQuestionMarker(
-                      index: _index,
-                      child: _questionCard(context, _questions[_index]),
+                      index: _run.index,
+                      child: _questionCard(context, _questions[_run.index]),
                     ),
                   ),
                 ),
