@@ -301,8 +301,8 @@ List<double> revisionFeatures(
   Scheduler? scheduler,
 }) {
   final r = revisionRetrievability(candidate, now, scheduler: scheduler);
-  final elapsedDays = now.difference(candidate.lastReviewedAt).inMinutes /
-      (60 * 24);
+  final elapsedDays =
+      now.difference(candidate.lastReviewedAt).inMinutes / (60 * 24);
   return <double>[
     (1 - r).clamp(0.0, 1.0),
     (candidate.difficulty / 10).clamp(0.0, 1.0),

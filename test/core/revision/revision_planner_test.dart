@@ -217,19 +217,13 @@ void main() {
   });
 
   test('the top driver names the largest weighted feature', () {
-    final model = ForgetRiskModel(
-      weights: const [0, 1, 5, 0],
-      samples: 100,
-    );
+    final model = ForgetRiskModel(weights: const [0, 1, 5, 0], samples: 100);
     expect(model.topDriver(const [0.9, 0.2, 1]), 'hard cards');
     expect(ForgetRiskModel.untrained().topDriver(const [1, 1, 1]), isNull);
   });
 
   test('chapter risk carries the model top driver when ready', () {
-    final model = ForgetRiskModel(
-      weights: const [0, 0, 10, 0],
-      samples: 100,
-    );
+    final model = ForgetRiskModel(weights: const [0, 0, 10, 0], samples: 100);
     final rows = rankChapterRisks(
       candidates: [_candidate(id: 'a', difficulty: 9)],
       now: _now,
