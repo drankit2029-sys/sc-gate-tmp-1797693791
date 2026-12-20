@@ -149,9 +149,7 @@ class QuestionRepository {
   /// pack shares are deleted.
   Future<void> retirePacksNotIn(Set<String> livePackIds) async {
     final t = _db.packQuestions;
-    final rows = await (_db.selectOnly(
-      t,
-    )..addColumns([t.packId])).get();
+    final rows = await (_db.selectOnly(t)..addColumns([t.packId])).get();
     final known = <String>{
       for (final row in rows)
         if (row.read(t.packId) case final String packId) packId,

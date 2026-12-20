@@ -42,10 +42,7 @@ void main() {
   });
 
   test('a pack dropped from the bundle is retired from the bank', () async {
-    await QuestionPackLoader(
-      repository: repo,
-      bundle: FakePackBundle(),
-    ).load();
+    await QuestionPackLoader(repository: repo, bundle: FakePackBundle()).load();
     expect(await repo.countQuestions(), 2);
 
     // The pack is no longer in the asset list: its ledger rows and its
