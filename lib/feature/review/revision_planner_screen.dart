@@ -169,6 +169,7 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
   /// whole pass on every tick.
   List<RevisionCandidate>? _derivedFor;
   int? _derivedDay;
+  int? _derivedMinute;
   int? _derivedBudget;
   ForgetRiskModel? _derivedModel;
   ForgetRiskModel? _planModel;
@@ -190,7 +191,12 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       _forecastCache = forecastRevision(candidates: candidates, now: now);
       _derivedModel = _model;
     }
+    // The plan reads isDue(now), which changes by the minute: a day-keyed
+    // cache kept a card that became due while the screen sat open out of the
+    // shown plan (r97 panel). Risks and the forecast stay day-keyed.
+    final minute = now.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute;
     if (!sameBase ||
+        _derivedMinute != minute ||
         _derivedBudget != _budgetMinutes ||
         !identical(_planModel, _model)) {
       _planCache = buildRevisionPlan(
@@ -200,6 +206,7 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
         model: _model,
       );
       _derivedBudget = _budgetMinutes;
+      _derivedMinute = minute;
       _planModel = _model;
     }
     _derivedFor = candidates;

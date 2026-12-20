@@ -604,6 +604,12 @@ final class ChapterRevisionRisk {
 }
 
 /// Chapters ranked by risk, strongest first (stable on chapter id).
+///
+/// The rank is the mean predicted lapse probability, not the "lost marks and
+/// cause mix" the brief sketches for this surface: the cause mix is shown as
+/// text and marks lost needs per-question maxima the planner does not carry.
+/// A deliberate, documented deviation (r97 panel); revisit when the attempt
+/// model exposes effective marks per candidate.
 List<ChapterRevisionRisk> rankChapterRisks({
   required List<RevisionCandidate> candidates,
   required DateTime now,
