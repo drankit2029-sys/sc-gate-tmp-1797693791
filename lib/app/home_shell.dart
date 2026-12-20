@@ -256,7 +256,13 @@ class _HomeShellState extends State<_HomeShell> {
           }
           final walWarning = await eraseAllUserData(
             container.db,
-            clearQuarantine: clearQuarantinedDatabases,
+            // A leftover copy is the old profile: report it rather than
+            // claim a complete wipe (the erase warning branch needs a throw).
+            clearQuarantine: () async {
+              if (await clearQuarantinedDatabases() > 0) {
+                throw StateError('quarantined copies remain');
+              }
+            },
           );
           // The WAL can keep pre-delete frames when a reader held it open:
           // do not claim a complete wipe then.

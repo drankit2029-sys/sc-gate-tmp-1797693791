@@ -19,7 +19,7 @@ import 'web_storage_status.dart';
 Future<String?> quarantineLocalDatabase() async => null;
 
 /// No local database files on the web (see [quarantineLocalDatabase]).
-Future<void> clearQuarantinedDatabases() async {}
+Future<int> clearQuarantinedDatabases() async => 0;
 
 Future<AppDatabaseOpenResult> openAppDatabase() async {
   // A missing or unreachable wasm module/worker would otherwise hang the

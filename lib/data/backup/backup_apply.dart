@@ -99,6 +99,10 @@ extension BackupApply on BackupService {
         await _db.delete(_db.topicStats).go();
         await _db.delete(_db.settings).go();
         await _db.delete(_db.entitlement).go();
+        // AUTOINCREMENT high-water marks are metadata the table deletes keep:
+        // without this the restored profile's next ids continue from the old
+        // one's maximum (erase_all.dart documents the same rule - r99 panel).
+        await _db.customStatement('DELETE FROM sqlite_sequence');
 
         final restoredAttemptIds = <int>{
           for (final row in attemptRows) AttemptRow.fromJson(row).id,
@@ -256,7 +260,17 @@ extension BackupApply on BackupService {
       // error - but a silent one would hide old rows in free pages (r97).
       String? warning;
       try {
-        await _db.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').get();
+        final rows = await _db
+            .customSelect('PRAGMA wal_checkpoint(TRUNCATE)')
+            .get();
+        // The pragma RETURNS a row instead of throwing when it cannot
+        // truncate; a busy checkpoint can still be followed by a
+        // successful VACUUM, so ignoring it reported no warning while
+        // pre-import frames remained in the log (r99 panel).
+        final checkpoint = walCheckpointWarning(
+          rows.isEmpty ? null : rows.first.data['busy'] as int?,
+        );
+        if (checkpoint != null) warning = checkpoint;
         await _db.customStatement('VACUUM');
       } catch (_) {
         warning = 'the database file could not be compacted';

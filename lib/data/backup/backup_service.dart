@@ -33,6 +33,7 @@ import 'package:drift/drift.dart' show Value;
 import '../../core/drafts/draft_keys.dart';
 import '../../core/fsrs/fsrs.dart';
 import '../../core/import/json_depth.dart';
+import '../db/erase_all.dart';
 import '../db/app_database.dart';
 import 'backup_archive.dart';
 

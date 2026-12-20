@@ -62,19 +62,23 @@ Future<String?> quarantineLocalDatabase() async {
 ///
 /// Quarantine keeps a copy for manual recovery on purpose, but an explicit
 /// "Delete all my data" must not leave a complete copy of the database
-/// behind (round 36 panel).
-Future<void> clearQuarantinedDatabases() async {
+/// behind (round 36 panel). Returns how many copies could not be deleted, so
+/// the caller can report a leftover instead of a flat success (r99 panel).
+Future<int> clearQuarantinedDatabases() async {
   final supportDir = await getApplicationSupportDirectory();
-  if (!await supportDir.exists()) return;
+  if (!await supportDir.exists()) return 0;
+  var failed = 0;
   await for (final entity in supportDir.list()) {
     final name = entity.uri.pathSegments.last;
     if (!name.startsWith('study_companion.sqlite.corrupt-')) continue;
     try {
       await entity.delete(recursive: true);
     } catch (_) {
-      // Best effort: one locked file must not abort the wipe.
+      // One locked file must not abort the wipe - it is counted instead.
+      failed++;
     }
   }
+  return failed;
 }
 
 Future<AppDatabaseOpenResult> openAppDatabase() async {
