@@ -153,25 +153,25 @@ extension CardWriteQueries on CardRepository {
     )..where((t) => t.cardType.equals('memory') & t.front.isIn(fronts))).get();
     final seen = {for (final row in existing) row.front};
     final now = DateTime.now();
-    var added = 0;
-    for (final entry in list) {
-      if (!seen.add(entry.front)) continue;
-      await _db
-          .into(_db.cards)
-          .insert(
-            CardsCompanion.insert(
-              front: entry.front,
-              back: entry.back,
-              cardType: 'memory',
-              syllabusItemId: Value(entry.syllabusItemId),
-              tagsJson: Value(encodeTags(entry.tags)),
-              createdAt: now,
-              updatedAt: now,
-            ),
-          );
-      added++;
+    // One batch, not one awaited insert per card: a 1000-card deck import
+    // meant 1000 round trips to the database isolate (r98 panel).
+    final rows = <CardsCompanion>[
+      for (final entry in list)
+        if (seen.add(entry.front))
+          CardsCompanion.insert(
+            front: entry.front,
+            back: entry.back,
+            cardType: 'memory',
+            syllabusItemId: Value(entry.syllabusItemId),
+            tagsJson: Value(encodeTags(entry.tags)),
+            createdAt: now,
+            updatedAt: now,
+          ),
+    ];
+    if (rows.isNotEmpty) {
+      await _db.batch((batch) => batch.insertAll(_db.cards, rows));
     }
-    return added;
+    return rows.length;
   });
 
   /// Updates the user-editable fields of [card] and bumps its updated time.

@@ -38,10 +38,11 @@ Map<String, List<String>> apiTypeReasons(XmlElement manifest) {
       fields[key] = child;
       key = null;
     }
-    out[fields['NSPrivacyAccessedAPIType']!.innerText] = fields['NSPrivacyAccessedAPITypeReasons']!
-        .findElements('string')
-        .map((reason) => reason.innerText)
-        .toList();
+    out[fields['NSPrivacyAccessedAPIType']!.innerText] =
+        fields['NSPrivacyAccessedAPITypeReasons']!
+            .findElements('string')
+            .map((reason) => reason.innerText)
+            .toList();
   }
   return out;
 }

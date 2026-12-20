@@ -585,6 +585,37 @@ class QuestionRepository {
     return next;
   }
 
+  /// One attempt row from a graded answer.
+  ///
+  /// Shared by the one-at-a-time and batched paths (the batched path lives in
+  /// mastery_repository.dart, a part of this library): the 15-field insert
+  /// was written twice and a new column had to be added in both (r98 panel).
+  QuestionAttemptsCompanion _attemptRow({
+    required Question question,
+    required SubmittedAnswer submitted,
+    required QuestionGrade grade,
+    required String mode,
+    required DateTime at,
+    int timeSpentMs = 0,
+    String? sessionId,
+  }) => QuestionAttemptsCompanion.insert(
+    sessionId: sessionId == null ? const Value.absent() : Value(sessionId),
+    questionId: question.id,
+    subject: question.subject,
+    chapterId: question.chapterId,
+    topicId: Value(question.topicId),
+    type: question.type.code,
+    difficulty: question.difficulty,
+    userAnswerJson: Value(jsonEncode(submitted.toJson())),
+    correct: grade.correct,
+    score: Value(grade.score),
+    partialCredit: Value(grade.partiallyCorrect),
+    timeSpentMs: Value(timeSpentMs),
+    mode: Value(mode),
+    exam: Value(question.exam),
+    createdAt: at,
+  );
+
   Future<MasteryState> recordAttempt({
     required QuestionAttemptsCompanion attempt,
     required String topicKey,
@@ -632,22 +663,14 @@ class QuestionRepository {
       // streaks, while [score] still moves mastery (r94 panel).
       correct: grade.correct ? true : (grade.partiallyCorrect ? null : false),
       now: at,
-      attempt: QuestionAttemptsCompanion.insert(
-        sessionId: sessionId == null ? const Value.absent() : Value(sessionId),
-        questionId: question.id,
-        subject: question.subject,
-        chapterId: question.chapterId,
-        topicId: Value(question.topicId),
-        type: question.type.code,
-        difficulty: question.difficulty,
-        userAnswerJson: Value(jsonEncode(submitted.toJson())),
-        correct: grade.correct,
-        score: Value(grade.score),
-        partialCredit: Value(grade.partiallyCorrect),
-        timeSpentMs: Value(timeSpentMs),
-        mode: Value(mode),
-        exam: Value(question.exam),
-        createdAt: at,
+      attempt: _attemptRow(
+        question: question,
+        submitted: submitted,
+        grade: grade,
+        mode: mode,
+        at: at,
+        timeSpentMs: timeSpentMs,
+        sessionId: sessionId,
       ),
     );
   }

@@ -173,24 +173,14 @@ extension SubmittedAttemptQueries on QuestionRepository {
         await _db
             .into(_db.questionAttempts)
             .insert(
-              QuestionAttemptsCompanion.insert(
-                sessionId: attempt.sessionId == null
-                    ? const Value.absent()
-                    : Value(attempt.sessionId!),
-                questionId: attempt.question.id,
-                subject: attempt.question.subject,
-                chapterId: attempt.question.chapterId,
-                topicId: Value(attempt.question.topicId),
-                type: attempt.question.type.code,
-                difficulty: attempt.question.difficulty,
-                userAnswerJson: Value(jsonEncode(attempt.submitted.toJson())),
-                correct: grade.correct,
-                score: Value(grade.score),
-                partialCredit: Value(grade.partiallyCorrect),
-                timeSpentMs: Value(attempt.timeSpentMs),
-                mode: Value(attempt.mode),
-                exam: Value(attempt.question.exam),
-                createdAt: at,
+              _attemptRow(
+                question: attempt.question,
+                submitted: attempt.submitted,
+                grade: grade,
+                mode: attempt.mode,
+                at: at,
+                timeSpentMs: attempt.timeSpentMs,
+                sessionId: attempt.sessionId,
               ),
             );
         await _upsertMastery(

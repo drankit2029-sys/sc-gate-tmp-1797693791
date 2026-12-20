@@ -59,7 +59,9 @@ void main() {
 
   Future<void> pumpHarness(WidgetTester tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: _Harness(key: key, timer: timer)),
+      MaterialApp(
+        home: _Harness(key: key, timer: timer),
+      ),
     );
   }
 
