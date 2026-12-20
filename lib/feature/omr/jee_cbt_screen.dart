@@ -479,10 +479,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
 
     if (!mounted) return;
     setState(() {
-      _run.result = result;
-      _run.saveError = save.error;
-      _run.draftSaved = save.draftSaved;
-      _run.savedAttemptId = save.attemptId;
+      _run.recordSubmit(result, save);
     });
   }
 

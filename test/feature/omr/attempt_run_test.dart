@@ -1,8 +1,8 @@
 // The shared run state: one reset rule for both attempt shells.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:study_companion/core/attempt/answer.dart';
 import 'package:study_companion/feature/omr/attempt_run.dart';
+import 'package:study_companion/feature/omr/omr_engine.dart';
 
 void main() {
   test('reset clears the sheet, the index and the result flags', () {
@@ -25,6 +25,27 @@ void main() {
     expect(run.saveError, isNull);
     expect(run.savedAttemptId, isNull);
     expect(run.draftSaved, isTrue);
+  });
+
+  test('a submit is recorded in one place', () {
+    final run = AttemptRun();
+    const result = OmrResult(
+      rawScore: 4,
+      maxScore: 4,
+      correct: 1,
+      wrong: 0,
+      unattempted: 0,
+      droppedAwarded: 0,
+      perQuestion: <QuestionResult>[],
+      chapterBreakdown: <String, ChapterBreakdown>{},
+    );
+
+    run.recordSubmit(result, (attemptId: 3, error: null, draftSaved: false));
+
+    expect(run.result, same(result));
+    expect(run.savedAttemptId, 3);
+    expect(run.saveError, isNull);
+    expect(run.draftSaved, isFalse);
   });
 
   test('a restored draft re-adds its index to the visited marks', () {

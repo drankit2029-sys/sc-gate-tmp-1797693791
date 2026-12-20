@@ -462,10 +462,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
     if (!mounted) return;
     setState(() {
-      _run.result = result;
-      _run.saveError = save.error;
-      _run.draftSaved = save.draftSaved;
-      _run.savedAttemptId = save.attemptId;
+      _run.recordSubmit(result, save);
     });
     if (save.error == null) widget.onAttemptSubmitted?.call();
   }

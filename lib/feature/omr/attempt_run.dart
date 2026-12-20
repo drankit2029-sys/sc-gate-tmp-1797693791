@@ -7,6 +7,7 @@
 /// repaint.
 library;
 
+import 'attempt_submit.dart';
 import 'omr_engine.dart';
 
 class AttemptRun {
@@ -49,6 +50,17 @@ class AttemptRun {
       ..addAll(visited)
       ..add(index);
     this.index = index;
+  }
+
+  /// Stores what a submit produced, for the result view.
+  ///
+  /// One owner for the four fields the result screen reads: the two shells
+  /// assigned them in identical setState blocks.
+  void recordSubmit(OmrResult result, AttemptArchive save) {
+    this.result = result;
+    saveError = save.error;
+    draftSaved = save.draftSaved;
+    savedAttemptId = save.attemptId;
   }
 
   /// Clears everything for a reattempt.
