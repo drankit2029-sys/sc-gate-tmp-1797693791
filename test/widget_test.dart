@@ -112,9 +112,8 @@ void main() {
       ),
     );
 
-    TextButton resetButton() => tester.widget<TextButton>(
-      find.byKey(const ValueKey('startup-reset')),
-    );
+    TextButton resetButton() =>
+        tester.widget<TextButton>(find.byKey(const ValueKey('startup-reset')));
 
     // Cancelling the dialog changes nothing.
     await tester.tap(find.byKey(const ValueKey('startup-reset')));
