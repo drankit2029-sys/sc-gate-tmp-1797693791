@@ -1056,7 +1056,9 @@ String revisionCoachLine(ChapterRevisionRisk risk) {
   // The streak hint is the most actionable line: first, so the two-fragment
   // cut never drops it (appended last it vanished whenever a cause and a
   // driver already filled both slots - r97 panel).
-  if (risk.worstWrongStreak >= 3) {
+  // Only when the drill can actually serve something: the button is shown
+  // for every chapter, but with nothing due it can only say so (r99 panel).
+  if (risk.worstWrongStreak >= 3 && risk.dueCount > 0) {
     fragments.insert(0, 'Several wrong in a row - a short drill helps now.');
   }
   if (risk.dueCount > 0) {

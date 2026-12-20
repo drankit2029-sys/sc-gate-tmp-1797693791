@@ -123,6 +123,26 @@ void main() {
     expect(revisionCoachLine(risk(<String, int>{})), 'No clear pattern yet.');
   });
 
+  test('the streak hint only suggests a drill that can start', () {
+    ChapterRevisionRisk risk({required int due, required int streak}) =>
+        ChapterRevisionRisk(
+          chapterId: 'c',
+          itemCount: 3,
+          dueCount: due,
+          averageRetrievability: 0.5,
+          worstWrongStreak: streak,
+          causes: const <String, int>{},
+          riskScore: 0.5,
+          topDriver: null,
+        );
+    // Nothing due: the drill can only answer "nothing to drill" (r99 panel).
+    expect(
+      revisionCoachLine(risk(due: 0, streak: 5)),
+      isNot(contains('drill helps')),
+    );
+    expect(revisionCoachLine(risk(due: 2, streak: 5)), contains('drill helps'));
+  });
+
   testWidgets('a broken deck asset warns without blanking the plan', (
     tester,
   ) async {

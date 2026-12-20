@@ -14,7 +14,6 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:drift/drift.dart' show Value;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/question/option_order.dart';
@@ -305,20 +304,16 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
         _startedAt = widget.clock().toUtc();
       });
       if (session.isEmpty) return;
-      await widget.questions.insertSession(
-        TestSessionsCompanion.insert(
-          id: _sessionId,
-          mode: 'quick_test',
-          exam: widget.examFilter ?? 'MIXED',
-          configJson: Value(
+      await widget.questions.startSession(
+        id: _sessionId,
+        mode: 'quick_test',
+        exam: widget.examFilter ?? 'MIXED',
+        configJson:
             '{"count":${session.length},'
             '"durationMin":${widget.duration.inMinutes}}',
-          ),
-          questionIdsJson: Value(jsonEncode([for (final q in session) q.id])),
-          state: const Value('running'),
-          createdAt: DateTime.now().toUtc(),
-          startedAt: Value(_startedAt),
-        ),
+        questionIdsJson: jsonEncode([for (final q in session) q.id]),
+        createdAt: DateTime.now().toUtc(),
+        startedAt: _startedAt,
       );
       // An untimed sitting (zero duration) runs no ticker at all: the first
       // tick used to compute 0 - elapsed < 0 and auto-submit after one

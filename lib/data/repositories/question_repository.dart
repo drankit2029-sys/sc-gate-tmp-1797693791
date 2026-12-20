@@ -548,8 +548,35 @@ class QuestionRepository {
     );
   }
 
-  Future<void> insertSession(TestSessionsCompanion entry) async {
-    await _db.into(_db.testSessions).insert(entry);
+  /// Opens a test session row (a quick test, drill or mock sitting).
+  ///
+  /// The companion shape stays private: the feature layer describes the
+  /// sitting, not the table, so a column rename never reaches a screen
+  /// (r99 panel).
+  Future<void> startSession({
+    required String id,
+    required String mode,
+    required String exam,
+    required DateTime createdAt,
+    DateTime? startedAt,
+    String? configJson,
+    String? questionIdsJson,
+    String state = 'running',
+  }) async {
+    await _db
+        .into(_db.testSessions)
+        .insert(
+          TestSessionsCompanion.insert(
+            id: id,
+            mode: mode,
+            exam: exam,
+            configJson: Value(configJson ?? '{}'),
+            questionIdsJson: Value(questionIdsJson ?? '[]'),
+            state: Value(state),
+            createdAt: createdAt,
+            startedAt: Value(startedAt),
+          ),
+        );
   }
 
   Future<void> markSessionSubmitted(
