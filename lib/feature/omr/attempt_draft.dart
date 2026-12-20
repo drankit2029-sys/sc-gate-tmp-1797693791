@@ -333,23 +333,23 @@ Future<bool?> showAttemptResumeDialog(
     builder: (context) => PopScope(
       canPop: false,
       child: AlertDialog(
-      title: const Text('Resume this attempt?'),
-      content: Text(
-        'An unfinished attempt with $answered answered or marked '
-        'question${answered == 1 ? '' : 's'} was found.',
-      ),
-      actions: [
-        TextButton(
-          key: ValueKey('$prefix-draft-start-over'),
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Start over'),
+        title: const Text('Resume this attempt?'),
+        content: Text(
+          'An unfinished attempt with $answered answered or marked '
+          'question${answered == 1 ? '' : 's'} was found.',
         ),
-        FilledButton(
-          key: ValueKey('$prefix-draft-resume'),
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Resume'),
-        ),
-      ],
+        actions: [
+          TextButton(
+            key: ValueKey('$prefix-draft-start-over'),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Start over'),
+          ),
+          FilledButton(
+            key: ValueKey('$prefix-draft-resume'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Resume'),
+          ),
+        ],
       ),
     ),
   );
