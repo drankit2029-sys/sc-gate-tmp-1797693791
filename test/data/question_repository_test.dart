@@ -133,4 +133,45 @@ void main() {
     );
     expect(byTag.map((row) => row.id), contains('both'));
   });
+
+  test('subject counts come back in one grouped query that honours the mask',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = QuestionRepository(db);
+    await ensureBundledQuestionsLoaded(
+      repo,
+      loader: QuestionPackLoader(
+        repository: repo,
+        bundle: FakePackBundle(
+          content: jsonEncode({
+            'pack_id': 'count_v1',
+            'version': 1,
+            'questions': [
+              // Main and Advanced.
+              _q('p_both', 'PHYSICS', 'P-1', examMask: 3),
+              // NEET only.
+              _q('p_neet', 'PHYSICS', 'P-1', exam: 'NEET', examMask: 4),
+              _q('m_main', 'MATHEMATICS', 'M-1', examMask: 1),
+            ],
+          }),
+        ),
+      ),
+    );
+
+    expect(await repo.countQuestionsBySubject(), <String, int>{
+      'PHYSICS': 2,
+      'MATHEMATICS': 1,
+    });
+    // Membership is the mask: the NEET-only row is not in a Main count.
+    expect(await repo.countQuestionsBySubject(exams: {'JEE_MAIN'}),
+        <String, int>{'PHYSICS': 1, 'MATHEMATICS': 1});
+    expect(await repo.countQuestionsBySubject(exams: {'NEET'}),
+        <String, int>{'PHYSICS': 1});
+    // Types narrow it too, and an empty match is an empty map, not an error.
+    expect(
+      await repo.countQuestionsBySubject(exams: {'NEET'}, types: {'NUMERIC'}),
+      isEmpty,
+    );
+  });
 }
