@@ -198,6 +198,28 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('the resume prompt ignores a back-button dismissal', (
+    tester,
+  ) async {
+    final paper = loadFixture();
+    await pumpAttempt(tester, paper);
+    await tapKey(tester, const ValueKey('omr-option-0-0'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await unmount(tester);
+
+    await pumpAttempt(tester, paper);
+    await tester.pumpAndSettle();
+    expect(find.text('Resume this attempt?'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    // Still there: a null answer would leave the stored draft behind while
+    // the fresh session runs on and overwrites it (r98 panel).
+    expect(find.text('Resume this attempt?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('omr-draft-start-over')));
+    await tester.pumpAndSettle();
+    await unmount(tester);
+  });
+
   testWidgets('a draft restores only onto the exact paper it was saved for', (
     tester,
   ) async {

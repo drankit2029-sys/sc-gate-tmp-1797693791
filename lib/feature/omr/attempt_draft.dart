@@ -327,7 +327,12 @@ Future<bool?> showAttemptResumeDialog(
     // draft: the next answer change overwrote it, so "dismissed" silently
     // became "discard" (r96 panel). The student must choose.
     barrierDismissible: false,
-    builder: (context) => AlertDialog(
+    // The system back button must not dismiss it either: a null answer
+    // leaves the stored draft in place while the screen keeps running, and
+    // the next edit overwrites it (r98 panel).
+    builder: (context) => PopScope(
+      canPop: false,
+      child: AlertDialog(
       title: const Text('Resume this attempt?'),
       content: Text(
         'An unfinished attempt with $answered answered or marked '
@@ -345,6 +350,7 @@ Future<bool?> showAttemptResumeDialog(
           child: const Text('Resume'),
         ),
       ],
+      ),
     ),
   );
 }

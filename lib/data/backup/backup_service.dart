@@ -621,6 +621,13 @@ class BackupService {
     final questionAttemptRows = version >= 3
         ? _rows(tables, 'question_attempts')
         : const <Map<String, dynamic>>[];
+    // Normalized once, at the source: a backup written before DB v6 predates
+    // the score columns and the format version was never bumped for them, so
+    // both the validation pass and the insert used to throw a bare TypeError
+    // (r98 panel). The v5->v6 migration's rule is the default.
+    for (var i = 0; i < questionAttemptRows.length; i++) {
+      questionAttemptRows[i] = _withAttemptDefaults(questionAttemptRows[i]);
+    }
     final testSessionRows = version >= 3
         ? _rows(tables, 'test_sessions')
         : const <Map<String, dynamic>>[];
@@ -743,19 +750,9 @@ class BackupService {
 
     final questionAttemptIds = <int>{};
     for (final row in questionAttemptRows) {
-      // Backups written before DB v6 predate the score columns and the
-      // format version was never bumped for them, so fromJson threw a bare
-      // TypeError instead of restoring or being rejected cleanly (r98
-      // panel). The v5->v6 migration's rule is the default here too.
-      final correct = row['correct'];
-      final filled = <String, Object?>{
-        'score': correct == true || correct == 1 ? 1 : 0,
-        'partial_credit': false,
-        ...row,
-      };
       final QuestionAttemptRow attempt;
       try {
-        attempt = QuestionAttemptRow.fromJson(filled);
+        attempt = QuestionAttemptRow.fromJson(row);
       } on TypeError catch (error) {
         // A crafted or newer backup with a wrong field type must be a named
         // format error, not an anonymous crash mid-restore.
@@ -1213,4 +1210,17 @@ Object? _decodeNestedJson(String text) {
       error: 'backup data.json is not valid JSON: ${error.message}',
     );
   }
+}
+
+/// Fills the columns a backup written before DB v6 lacks.
+///
+/// Older rows had no partial credit and a right answer scored 1 - exactly
+/// what the v5->v6 migration applied to stored rows.
+Map<String, dynamic> _withAttemptDefaults(Map<String, dynamic> row) {
+  final correct = row['correct'];
+  return <String, dynamic>{
+    'score': correct == true || correct == 1 ? 1 : 0,
+    'partial_credit': false,
+    ...row,
+  };
 }
