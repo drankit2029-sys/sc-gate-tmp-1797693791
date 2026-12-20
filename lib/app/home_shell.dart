@@ -67,6 +67,20 @@ class _HomeShellState extends State<_HomeShell> {
   int _index = _vaultIndex;
   bool _storageBannerDismissed = false;
 
+  /// Bumped when the profile is replaced (import or erase).
+  ///
+  /// The tabs stay alive across a replacement, so the Review sitting kept
+  /// its graded-id sets from the old profile: after an import, restored
+  /// cards whose ids collided with graded ones were filtered out of the
+  /// queue, and after an erase (ids restart) a new card could never appear
+  /// again. The key forces the tab to rebuild as a new sitting (r99 panel).
+  int _profileGeneration = 0;
+
+  void _renewProfileTabs() {
+    if (!mounted) return;
+    setState(() => _profileGeneration++);
+  }
+
   /// Lets the dashboard's Add-mistake action open the Vault's add sheet.
   final GlobalKey<VaultListScreenState> _vaultKey =
       GlobalKey<VaultListScreenState>();
@@ -168,6 +182,9 @@ class _HomeShellState extends State<_HomeShell> {
         ),
       ),
       _reviewIndex => ReviewScreen(
+        // A profile replacement rebuilds the sitting (see
+        // _profileGeneration): its graded sets belong to the old rows.
+        key: ValueKey('review-profile-$_profileGeneration'),
         cards: container.cards,
         reviews: container.reviews,
         settings: container.settings,
@@ -210,6 +227,7 @@ class _HomeShellState extends State<_HomeShell> {
           } catch (_) {
             // No blocker on this platform: nothing to clear.
           }
+          _renewProfileTabs();
           await widget.onProfileImported?.call();
         },
         // Cancel scheduled notifications and stop/wash the blocker first
@@ -254,6 +272,7 @@ class _HomeShellState extends State<_HomeShell> {
           // Appearance control stops showing (and cannot write back) a value
           // that no longer exists (r93 panel). The callback falls back to
           // ThemeMode.system when the row is gone.
+          _renewProfileTabs();
           await widget.onProfileImported?.call();
           return leftovers.isEmpty ? null : leftovers.join(' and ');
         },

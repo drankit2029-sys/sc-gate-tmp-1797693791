@@ -157,8 +157,11 @@ class ReviewSession {
     // check off it made an "Again" card look permanently ungraded-and-
     // suppressed and it never rejoined (r96 panel).
     if (!_gradedEverIds.contains(item.cardId)) return false;
-    final gradedDue = _gradedDueAt[item.cardId];
-    return gradedDue != null && gradedDue != item.dueAt;
+    // containsKey, not a null check: a never-reviewed card was graded with a
+    // null due date, and `gradedDue != null` then said "not rescheduled"
+    // forever, so its fresh emission was suppressed (r99 panel).
+    if (!_gradedDueAt.containsKey(item.cardId)) return false;
+    return _gradedDueAt[item.cardId] != item.dueAt;
   }
 
   /// Rolls a [grade] back after an Undo: the card is unmarked, the completed
