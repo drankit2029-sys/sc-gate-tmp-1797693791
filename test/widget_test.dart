@@ -122,7 +122,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('startup-reset')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('startup-reset-confirm')));
-    await tester.pumpAndSettle();
+    // Bounded pumps: pumpAndSettle would run past the snackbar's display
+    // time and dismiss it before the assertion.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(resets, 1);
     // A failed rename is reported, not swallowed and not an unhandled error.
     expect(find.textContaining('Could not start fresh'), findsOneWidget);

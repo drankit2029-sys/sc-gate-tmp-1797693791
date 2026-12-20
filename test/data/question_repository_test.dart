@@ -134,6 +134,17 @@ void main() {
     expect(byTag.map((row) => row.id), contains('both'));
   });
 
+  test('the ledger probe survives a multi-row ledger', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repo = QuestionRepository(db);
+    expect(await repo.hasPackQuestions(), isFalse);
+    await repo.recordPackQuestions('pack_a', ['q1', 'q2']);
+    // drift's getSingleOrNull throws on two rows; the caller swallowed the
+    // error and the backfill guard stayed off (r98 panel).
+    expect(await repo.hasPackQuestions(), isTrue);
+  });
+
   test(
     'subject counts come back in one grouped query that honours the mask',
     () async {

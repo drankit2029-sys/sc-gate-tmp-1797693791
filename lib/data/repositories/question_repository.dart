@@ -54,8 +54,16 @@ class QuestionRepository {
   /// full: the loader must do one full reload before reconciliation can
   /// trust the ledger (r97 panel).
   Future<bool> hasPackQuestions() async {
-    final row = await _db.select(_db.packQuestions).getSingleOrNull();
-    return row != null;
+    // EXISTS, not getSingleOrNull: drift's single-or-null throws once the
+    // ledger holds more than one row - i.e. exactly after the first pack
+    // load - and the caller swallowed that, leaving the backfill guard
+    // dead when a partial ledger needed it (r98 panel).
+    final exists = await _db
+        .selectOnly(_db.packQuestions)
+        .addColumns([_db.packQuestions.packId])
+        .limit(1)
+        .getSingleOrNull();
+    return exists != null;
   }
 
   /// Adds [ids] to one pack's ledger without retiring anything.
