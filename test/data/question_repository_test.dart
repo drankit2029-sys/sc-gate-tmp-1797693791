@@ -229,9 +229,7 @@ void main() {
       );
       expect(main[('PHYSICS', 'MCQ_SINGLE')], 1);
       expect(main[('MATHEMATICS', 'MCQ_SINGLE')], 1);
-      final neet = await repo.countQuestionsBySubjectAndType(
-        exams: {'NEET'},
-      );
+      final neet = await repo.countQuestionsBySubjectAndType(exams: {'NEET'});
       expect(neet[('PHYSICS', 'MCQ_SINGLE')], 1);
       // A subject with no rows of a type is simply absent, never an error.
       expect(neet[('MATHEMATICS', 'MCQ_SINGLE')], isNull);

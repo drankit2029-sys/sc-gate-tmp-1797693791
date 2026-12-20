@@ -132,7 +132,6 @@ class QuickTestScreen extends StatefulWidget {
 }
 
 class _QuickTestScreenState extends State<QuickTestScreen> {
-
   /// Runs [fn] through [setState]; the draft extension cannot call the
   /// protected member itself.
   void _update(VoidCallback fn) => setState(fn);
