@@ -17,6 +17,9 @@ class AttemptRun {
   /// distinction.
   final Set<int> visited = <int>{};
   int index = 0;
+
+  /// When the sitting began (its clock, drafts and saved attempt all read it).
+  late DateTime startedAt;
   bool submitted = false;
   String? saveError;
 

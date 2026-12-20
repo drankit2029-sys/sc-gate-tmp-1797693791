@@ -102,7 +102,6 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
         AttemptLifecycle<JeeCbtScreen> {
   late final List<PaperQuestion> _questions;
   late OmrTimer _timer;
-  late DateTime _startedAt;
 
   /// The answer sheet and run flags, shared with the OMR shell.
   final AttemptRun _run = AttemptRun();
@@ -123,7 +122,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _questions = widget.paper.questions;
-    _startedAt = DateTime.now().toUtc();
+    _run.startedAt = DateTime.now().toUtc();
     _timer = _buildTimer();
     // The exam window opens with the attempt (R2-5): no separate pre-exam
     // formality step exists in this flow.
@@ -212,7 +211,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     final draft = buildAttemptDraft(
       paperId: widget.paper.paperId,
       index: _run.index,
-      startedAt: _startedAt,
+      startedAt: _run.startedAt,
       timer: _timer,
       submitted: _run.submitted,
       answers: _run.answers,
@@ -291,7 +290,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
         ..addAll(draft.visited)
         ..add(restored.index);
       _run.index = restored.index;
-      _startedAt = draft.startedAt;
+      _run.startedAt = draft.startedAt;
     });
     final timer = restored.timer;
     if (timer == null) return;
@@ -469,7 +468,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       paper: widget.paper,
       answers: _run.answers,
       timer: _timer,
-      startedAt: _startedAt,
+      startedAt: _run.startedAt,
       draftKey: _draftKey,
       attempts: widget.attempts,
       questions: widget.questions,
@@ -489,16 +488,9 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
 
   void _reattempt() {
     setState(() {
-      _run.answers.clear();
+      _run.reset();
       _numeric.clear();
-      _run.visited.clear();
-      _run.index = 0;
-      _run.result = null;
-      _run.saveError = null;
-      _run.draftSaved = true;
-      _run.savedAttemptId = null;
-      _run.submitted = false;
-      _startedAt = DateTime.now().toUtc();
+      _run.startedAt = DateTime.now().toUtc();
       _timer = _buildTimer();
       _timer.start();
       if (_questions.isNotEmpty) {

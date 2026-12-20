@@ -70,7 +70,6 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   late final PaperImport _paper;
   late final List<PaperQuestion> _questions;
   late OmrTimer _timer;
-  late DateTime _startedAt;
 
   /// The answer sheet and run flags, shared with the JEE shell.
   final AttemptRun _run = AttemptRun();
@@ -130,7 +129,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       _paper = source;
     }
     _questions = _paper.questions;
-    _startedAt = DateTime.now().toUtc();
+    _run.startedAt = DateTime.now().toUtc();
     _timer = _buildTimer();
     // The exam window opens with the attempt (R2-5): there is no separate
     // pre-exam formality step in this flow, so the window and the answering
@@ -241,7 +240,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       paperId: _paper.paperId,
       mode: widget.mode.name,
       index: _run.index,
-      startedAt: _startedAt,
+      startedAt: _run.startedAt,
       timer: _timer,
       submitted: _run.submitted,
       answers: _run.answers,
@@ -302,7 +301,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       _run.visited
         ..addAll(draft.visited)
         ..add(_run.index);
-      _startedAt = draft.startedAt;
+      _run.startedAt = draft.startedAt;
     });
     // The resumed question may be far past the first palette rows.
     _revealPaletteBubble(_run.index);
@@ -452,7 +451,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       paper: _paper,
       answers: _run.answers,
       timer: _timer,
-      startedAt: _startedAt,
+      startedAt: _run.startedAt,
       draftKey: _draftKey,
       attempts: widget.attempts,
       questions: widget.questions,
@@ -473,17 +472,8 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
   void _reattempt() {
     setState(() {
-      _run.answers.clear();
-      _run.index = 0;
-      _run.visited
-        ..clear()
-        ..add(0);
-      _run.result = null;
-      _run.saveError = null;
-      _run.draftSaved = true;
-      _run.savedAttemptId = null;
-      _run.submitted = false;
-      _startedAt = DateTime.now().toUtc();
+      _run.reset();
+      _run.startedAt = DateTime.now().toUtc();
       _timer = _buildTimer();
       _timer.start();
       if (_questions.isNotEmpty) _timer.enterQuestion(0);
