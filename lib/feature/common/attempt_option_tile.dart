@@ -8,7 +8,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../omr/omr_engine.dart';
+import '../../core/attempt/answer.dart';
 import 'feature_colors.dart';
 import 'feature_metrics.dart';
 import 'motion.dart';
