@@ -220,27 +220,18 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
 
   @override
   Future<bool> writeDraft() async {
-    final draft = AttemptDraft(
+    final draft = buildAttemptDraft(
       paperId: widget.paper.paperId,
       index: _index,
       startedAt: _startedAt,
-      savedAt: DateTime.now().toUtc(),
-      // After a submit, this write is the rescue copy of a failed insert.
-      // It keeps the clock: with no clock the next open rebuilt a FULL
-      // timer and the failed submit became a free pause (r95 panel). An
-      // expired copy is salvaged on reopen - graded again and re-inserted -
-      // which retries exactly the insert that failed.
-      remainingMs: _timer.remaining.inMilliseconds,
-      windowMs: _submitted || _timer.windowDuration == null
-          ? null
-          : _timer.windowRemaining.inMilliseconds,
-      answers: AttemptDraft.encodeAnswers(_answers),
+      timer: _timer,
+      submitted: _submitted,
+      answers: _answers,
       visited: _visited.toList()..sort(),
       numeric: <int, String>{
         for (final entry in _numeric.entries)
           if (entry.value.isNotEmpty) entry.key: entry.value.text,
       },
-      timeSpentMs: timeSpentMsFrom(_timer),
       paperFingerprint: paperContentFingerprint(widget.paper),
     );
     try {

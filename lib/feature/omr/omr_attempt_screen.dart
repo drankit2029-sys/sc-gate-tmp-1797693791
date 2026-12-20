@@ -256,25 +256,16 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
   @override
   Future<bool> writeDraft() async {
-    final draft = AttemptDraft(
+    final draft = buildAttemptDraft(
       paperId: _paper.paperId,
       mode: widget.mode.name,
       index: _index,
       startedAt: _startedAt,
-      savedAt: DateTime.now().toUtc(),
-      // After a submit, this write is the rescue copy of a failed insert.
-      // It keeps the clock: with no clock the next open rebuilt a FULL
-      // timer and the failed submit became a free pause (r95 panel). An
-      // expired copy is salvaged on reopen - graded again and re-inserted -
-      // which retries exactly the insert that failed.
-      remainingMs: _timer.remaining.inMilliseconds,
-      windowMs: _submitted || _timer.windowDuration == null
-          ? null
-          : _timer.windowRemaining.inMilliseconds,
-      answers: AttemptDraft.encodeAnswers(_answers),
+      timer: _timer,
+      submitted: _submitted,
+      answers: _answers,
       // The palette's visited marks survive a resume like the JEE shell's.
       visited: _visited.toList()..sort(),
-      timeSpentMs: timeSpentMsFrom(_timer),
       paperFingerprint: paperContentFingerprint(_paper),
     );
     try {

@@ -11,7 +11,47 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/repositories/study_repository.dart';
+import '../../core/attempt/answer.dart';
+import '../common/omr_timer.dart';
 import 'attempt_draft.dart';
+
+/// The draft both attempt shells persist.
+///
+/// The two `writeDraft` copies had to be fixed twice (the rescue-copy clock
+/// rule after a failed submit, the palette's visited marks), so the shape has
+/// one owner now; [mode] and [numeric] are the shell-specific parts.
+AttemptDraft buildAttemptDraft({
+  required String paperId,
+  required int index,
+  required DateTime startedAt,
+  required OmrTimer timer,
+  required bool submitted,
+  required Map<int, Answer> answers,
+  required List<int> visited,
+  required String? paperFingerprint,
+  String? mode,
+  Map<int, String> numeric = const <int, String>{},
+}) => AttemptDraft(
+  paperId: paperId,
+  mode: mode,
+  index: index,
+  startedAt: startedAt,
+  savedAt: DateTime.now().toUtc(),
+  // After a submit, this write is the rescue copy of a failed insert. It
+  // keeps the clock: with no clock the next open rebuilt a FULL timer and
+  // the failed submit became a free pause (r95 panel). An expired copy is
+  // salvaged on reopen - graded again and re-inserted - which retries
+  // exactly the insert that failed.
+  remainingMs: timer.remaining.inMilliseconds,
+  windowMs: submitted || timer.windowDuration == null
+      ? null
+      : timer.windowRemaining.inMilliseconds,
+  answers: AttemptDraft.encodeAnswers(answers),
+  visited: visited,
+  numeric: numeric,
+  timeSpentMs: timeSpentMsFrom(timer),
+  paperFingerprint: paperFingerprint,
+);
 
 /// How long after an attempt screen pops a debounced draft flush may still
 /// land: dispose (which flushes) runs after the exit animation, and the
