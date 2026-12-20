@@ -7,7 +7,6 @@
 /// repaint.
 library;
 
-import '../../core/attempt/answer.dart';
 import 'omr_engine.dart';
 
 class AttemptRun {
