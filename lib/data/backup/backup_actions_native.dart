@@ -12,6 +12,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../db/capture_store.dart';
 import 'backup_actions.dart';
 import 'backup_service.dart';
 
@@ -163,6 +164,10 @@ SettingsBackupActions createNativeBackupActions({
           zipFile: File(path),
           filesDir: filesDir,
         );
+        // The replaced profile's camera/cropper copies belonged to data
+        // that is gone now: leaving them kept old photos after a "replace"
+        // (r97 panel). Best effort - the import already committed.
+        await clearAppCacheCopies();
         return 'Imported ${counts.cards} cards, ${counts.reviews} reviews, '
             '${counts.progress} progress rows, ${counts.attempts} attempts, '
             '${counts.questionAttempts} practice attempts, '

@@ -165,11 +165,26 @@ Future<void> clearCapturedImages({bool? cacheIsAppPrivate}) async {
       }
     }
   }
-  // Erase-all also owns the app cache: camera originals, cropper outputs and
-  // any backup zip staged by the picker live there, so copies of the same
-  // photos survived "Delete all my data" (round 35 panel).
+  failed += await clearAppCacheCopies(cacheIsAppPrivate: cacheIsAppPrivate);
+  if (failed > 0) {
+    throw StateError('$failed captured file(s) could not be deleted');
+  }
+}
+
+/// Deletes this app's staged copies from the cache (camera originals,
+/// cropper outputs, backup zips).
+///
+/// Shared by erase-all and an import replace: both discard the profile the
+/// cache copies belonged to, and leaving them meant old photos survived a
+/// "replace" while erase treats the same files as user data (r97 panel).
+///
+/// Returns how many entries could not be deleted (the caller decides:
+/// erase reports it, an import ignores it). [cacheIsAppPrivate] overrides
+/// the platform rule for tests.
+Future<int> clearAppCacheCopies({bool? cacheIsAppPrivate}) async {
+  var failed = 0;
   final cache = await getTemporaryDirectory();
-  if (!await cache.exists()) return;
+  if (!await cache.exists()) return 0;
   final appOwnsCache =
       cacheIsAppPrivate ?? (Platform.isAndroid || Platform.isIOS);
   await for (final entity in cache.list()) {
@@ -184,14 +199,11 @@ Future<void> clearCapturedImages({bool? cacheIsAppPrivate}) async {
     try {
       await entity.delete(recursive: true);
     } catch (_) {
-      // One locked entry must not abort the wipe of the rest - it is
-      // counted and reported instead.
+      // One locked entry must not abort the wipe of the rest.
       failed++;
     }
   }
-  if (failed > 0) {
-    throw StateError('$failed captured file(s) could not be deleted');
-  }
+  return failed;
 }
 
 /// Deletes files in the captures folder that [referenced] does not name.

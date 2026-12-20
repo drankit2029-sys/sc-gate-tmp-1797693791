@@ -7,6 +7,9 @@ Future<String> persistCapturedImage(String sourcePath) async => sourcePath;
 /// Web has no writable captures folder: nothing to clear.
 Future<void> clearCapturedImages({bool? cacheIsAppPrivate}) async {}
 
+/// Web has no shared cache of staged copies.
+Future<int> clearAppCacheCopies({bool? cacheIsAppPrivate}) async => 0;
+
 /// Web has no captures folder: nothing to sweep.
 Future<int> sweepUnreferencedCaptures(
   Set<String> referenced, {
