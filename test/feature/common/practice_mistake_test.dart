@@ -30,28 +30,31 @@ Question _question() => const Question(
 );
 
 void main() {
-  test('the filed card lists the displayed order and names the same keys', () async {
-    final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
-    final question = _question();
-    await filePracticeMistake(CardRepository(db), question);
+  test(
+    'the filed card lists the displayed order and names the same keys',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final question = _question();
+      await filePracticeMistake(CardRepository(db), question);
 
-    final card = (await db.select(db.cards).get()).single;
-    final display = displayOptions(question);
-    // The front lists the options exactly as the attempt showed them (the
-    // rotation can reorder), not the authored order (r97 panel).
-    final frontOptions = card.front
-        .split('\n')
-        .where((line) => RegExp(r'^[A-D]\. ').hasMatch(line))
-        .toList();
-    expect(frontOptions, <String>[
-      for (final entry in display) '${entry.label}. ${entry.option.text}',
-    ]);
-    // The back names the letter the student actually saw for the key.
-    final keyed = display.firstWhere((entry) => entry.option.key == 'A');
-    expect(card.back, contains('${keyed.label}: newton'));
-    // And the card is re-attemptable: the stem and the options are on it.
-    expect(card.front, contains('Which unit is force?'));
-    expect(card.syllabusItemId, 'phy-04-laws-of-motion');
-  });
+      final card = (await db.select(db.cards).get()).single;
+      final display = displayOptions(question);
+      // The front lists the options exactly as the attempt showed them (the
+      // rotation can reorder), not the authored order (r97 panel).
+      final frontOptions = card.front
+          .split('\n')
+          .where((line) => RegExp(r'^[A-D]\. ').hasMatch(line))
+          .toList();
+      expect(frontOptions, <String>[
+        for (final entry in display) '${entry.label}. ${entry.option.text}',
+      ]);
+      // The back names the letter the student actually saw for the key.
+      final keyed = display.firstWhere((entry) => entry.option.key == 'A');
+      expect(card.back, contains('${keyed.label}: newton'));
+      // And the card is re-attemptable: the stem and the options are on it.
+      expect(card.front, contains('Which unit is force?'));
+      expect(card.syllabusItemId, 'phy-04-laws-of-motion');
+    },
+  );
 }
