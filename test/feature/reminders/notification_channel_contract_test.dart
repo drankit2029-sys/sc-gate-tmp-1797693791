@@ -88,10 +88,7 @@ void main() {
     // permission is declared) and time-based repetition.
     final specifics = schedule['platformSpecifics']! as Map<Object?, Object?>;
     expect(specifics['scheduleMode'], 'inexactAllowWhileIdle');
-    expect(
-      schedule['matchDateTimeComponents'],
-      DateTimeComponents.time.index,
-    );
+    expect(schedule['matchDateTimeComponents'], DateTimeComponents.time.index);
   });
 
   test('initialize runs once for many schedules', () async {
