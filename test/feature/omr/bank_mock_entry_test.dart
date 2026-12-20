@@ -105,9 +105,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('a biology-only bank still starts the NEET mock', (
-    tester,
-  ) async {
+  testWidgets('a biology-only bank still starts the NEET mock', (tester) async {
     // BIOLOGY is a real stored label (1,553 shipped rows) and the sampler maps
     // it into BOTANY/ZOOLOGY; the pre-start coverage counted exact subjects,
     // so a biology-only bank disabled Start with a false "no questions"

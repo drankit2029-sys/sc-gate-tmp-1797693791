@@ -104,6 +104,10 @@ class UmpAdsConsentGateway implements AdsConsentGateway {
     // Errors are surfaced to the caller (Settings shows a message): with a
     // withdrawn-consent control, silence would look like nothing happened.
     final completer = Completer<void>();
+    // The returned future is not optional to handle: the callback is not
+    // guaranteed on a platform error, and an unhandled rejection left the
+    // completer pending so a Settings tap hung until its timeout (r100
+    // panel).
     ConsentForm.showPrivacyOptionsForm((FormError? error) {
       if (completer.isCompleted) return;
       if (error == null) {
@@ -111,6 +115,12 @@ class UmpAdsConsentGateway implements AdsConsentGateway {
       } else {
         completer.completeError(
           StateError('UMP privacy options failed (${error.errorCode})'),
+        );
+      }
+    }).catchError((Object error) {
+      if (!completer.isCompleted) {
+        completer.completeError(
+          StateError('UMP privacy options failed ($error)'),
         );
       }
     });

@@ -11,6 +11,10 @@ library;
 
 import 'dart:math';
 
+import '../import/paper_import.dart' show ExamConfigs;
+import '../question/question.dart';
+import 'exam_weights.dart';
+
 /// Whether a bank question labelled [questionSubject] serves a section
 /// asking for [sectionSubject].
 ///
@@ -22,10 +26,6 @@ bool subjectServesSection(String questionSubject, String sectionSubject) =>
     questionSubject == sectionSubject ||
     (questionSubject == 'BIOLOGY' &&
         (sectionSubject == 'BOTANY' || sectionSubject == 'ZOOLOGY'));
-
-import '../import/paper_import.dart' show ExamConfigs;
-import '../question/question.dart';
-import 'exam_weights.dart';
 
 /// One section of a mock paper (e.g. NEET Physics, 45 questions).
 final class MockSectionSpec {
