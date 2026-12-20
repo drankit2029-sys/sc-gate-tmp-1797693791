@@ -666,5 +666,4 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   // box is unchanged on purpose: the legend line already ends at x381 of the
   // 382 px content edge, so growing the swatch wraps the last key onto a
   // second run and changes the palette card height.
-
 }
