@@ -603,10 +603,13 @@ void main() {
 
     testWidgets('due card names the earliest next due', (tester) async {
       final now = DateTime.now();
-      // Two future cards; the nearer one must win. The offsets stay away from
-      // hour/day boundaries so the humanized label is not clock-race brittle.
-      await _insertCard(db, dueAt: now.add(const Duration(days: 5)));
-      await _insertCard(db, dueAt: now.add(const Duration(days: 3, hours: 2)));
+      // Anchored at midday: the label counts CALENDAR days, so a due time
+      // two hours after now was the next day's date whenever the test ran
+      // near midnight ("in 4 days" - a real gate flake, r100).
+      final base = DateTime(now.year, now.month, now.day, 12);
+      // Two future cards; the nearer one must win.
+      await _insertCard(db, dueAt: base.add(const Duration(days: 5)));
+      await _insertCard(db, dueAt: base.add(const Duration(days: 3, hours: 2)));
 
       await _pumpDashboard(tester, db);
 
