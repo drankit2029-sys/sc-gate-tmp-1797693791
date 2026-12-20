@@ -5,7 +5,9 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/core/import/paper_import.dart';
+import 'package:study_companion/feature/common/omr_timer.dart';
 import 'package:study_companion/feature/omr/attempt_draft.dart';
+import 'package:study_companion/feature/omr/attempt_draft_autosave.dart';
 import 'package:study_companion/feature/omr/omr_engine.dart';
 
 /// A two-question paper; the parameters make one content edit at a time.
@@ -33,6 +35,38 @@ PaperImport _paper({String firstStem = 'Q1', int firstKey = 1}) => PaperImport(
 );
 
 void main() {
+  test('the shared draft builder keeps the window only before a submit', () {
+    final now = DateTime(2026, 1, 1, 9);
+    final timer = OmrTimer(
+      answeringDuration: const Duration(minutes: 10),
+      windowDuration: const Duration(minutes: 12),
+      clock: () => now,
+    )
+      ..startWindow()
+      ..start();
+
+    AttemptDraft build({required bool submitted}) => buildAttemptDraft(
+      paperId: 'paper-1',
+      index: 2,
+      startedAt: now,
+      timer: timer,
+      submitted: submitted,
+      answers: const <int, Answer>{},
+      visited: const <int>[1, 2],
+      paperFingerprint: null,
+    );
+
+    // The exam window is part of a live draft: a resumed sitting must not
+    // get a full window back.
+    expect(build(submitted: false).windowMs, isNotNull);
+    // After a submit the draft is only the rescue copy of a failed insert:
+    // it keeps the clock but no window.
+    final rescue = build(submitted: true);
+    expect(rescue.windowMs, isNull);
+    expect(rescue.remainingMs, timer.remaining.inMilliseconds);
+    expect(rescue.visited, <int>[1, 2]);
+  });
+
   test('a JSON round-trip keeps the stored fields', () {
     final draft = AttemptDraft(
       paperId: 'paper-1',
