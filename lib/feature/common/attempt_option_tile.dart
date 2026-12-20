@@ -38,6 +38,7 @@ List<Widget> attemptOptionTiles({
   required Answer? answer,
   required void Function(int option) onSelect,
   required AttemptOptionStyle style,
+  bool multi = false,
 }) {
   final tiles = <Widget>[];
   for (var option = 0; option < options.length; option++) {
@@ -49,6 +50,7 @@ List<Widget> attemptOptionTiles({
         selected: answer?.selectedOptions.contains(option) ?? false,
         onTap: () => onSelect(option),
         style: style,
+        multi: multi,
       ),
     );
     // A trailing gap would stack with the footer's controlGap and push the
@@ -69,6 +71,7 @@ class AttemptOptionTile extends StatelessWidget {
     required this.selected,
     required this.onTap,
     required this.style,
+    this.multi = false,
   });
 
   /// Question index (part of the widget keys, not the content).
@@ -84,6 +87,13 @@ class AttemptOptionTile extends StatelessWidget {
   final VoidCallback? onTap;
 
   final AttemptOptionStyle style;
+
+  /// Whether the question accepts several keys.
+  ///
+  /// A multi-key question is a set of checkboxes, not a radio group: a
+  /// screen reader announcing "mutually exclusive" was wrong for every JEE
+  /// Advanced multi-correct and NEET multi-key item (r98 panel).
+  final bool multi;
 
   @override
   Widget build(BuildContext context) {
@@ -133,7 +143,7 @@ class AttemptOptionTile extends StatelessWidget {
           // exclusive group with a composed label - `selected` alone carried
           // no role and read as a plain "selected" node (r97 panel).
           checked: selected,
-          inMutuallyExclusiveGroup: true,
+          inMutuallyExclusiveGroup: !multi,
           label:
               'Option ${jee ? String.fromCharCode(65 + option) : option + 1}: '
               '$text${selected ? ', selected' : ''}',

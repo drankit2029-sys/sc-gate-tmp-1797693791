@@ -703,6 +703,9 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
           answer: answer,
           onSelect: _selectOption,
           style: AttemptOptionStyle.neet,
+          // A multi-key question toggles a set: the rows are not a radio
+          // group then (r98 panel).
+          multi: _questions[_index].answerKeySet.length > 1,
         ),
         const SizedBox(height: FeatureMetrics.controlGap),
         Wrap(

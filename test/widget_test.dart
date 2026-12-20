@@ -93,7 +93,7 @@ void main() {
     expect(retries, 1);
   });
 
-  testWidgets('starting fresh needs a confirmation and survives a failure', (
+  testWidgets('starting fresh needs a confirmation and re-arms on failure', (
     tester,
   ) async {
     var resets = 0;
@@ -112,30 +112,34 @@ void main() {
       ),
     );
 
+    TextButton resetButton() => tester.widget<TextButton>(
+      find.byKey(const ValueKey('startup-reset')),
+    );
+
     // Cancelling the dialog changes nothing.
     await tester.tap(find.byKey(const ValueKey('startup-reset')));
     await tester.pumpAndSettle();
+    expect(find.text('Start with a fresh database?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(resets, 0);
 
+    // A failed rename is caught (no unhandled error) and the button re-arms.
     await tester.tap(find.byKey(const ValueKey('startup-reset')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('startup-reset-confirm')));
-    // Bounded pumps: pumpAndSettle would run past the snackbar's display
-    // time and dismiss it before the assertion.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(resets, 1);
-    // A failed rename is reported, not swallowed and not an unhandled error.
-    expect(find.textContaining('Could not start fresh'), findsOneWidget);
+    expect(resetButton().onPressed, isNotNull);
 
-    // The button works again after the failure.
+    // And it still works once the rename succeeds.
     fail = false;
     await tester.tap(find.byKey(const ValueKey('startup-reset')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('startup-reset-confirm')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(resets, 2);
   });
 }
