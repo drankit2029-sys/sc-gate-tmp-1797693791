@@ -3,6 +3,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -435,6 +436,38 @@ void main() {
     final local = now.toLocal();
     expect(dates.single.day, DateTime(local.year, local.month, local.day));
     expect(dates.single.count, 3);
+  });
+
+  test('a failing inTransaction rolls back the attempt and the draft clear',
+      () async {
+    final now = DateTime.utc(2026, 5, 1, 10);
+    final attempts = AttemptRepository(db);
+    // A resumable quick-log draft, in the settings table the transaction
+    // clears on commit.
+    final settings = SettingsRepository(db);
+    await settings.setJson('quick-log.draft', jsonEncode({'rows': []}));
+    await expectLater(
+      attempts.insertAttempt(
+        examConfig: 'neet-2025/26',
+        sourceLabel: 'Quick log',
+        sittingLabel: 'S1',
+        kind: 'quick-log',
+        durationMin: 0,
+        startedAt: now,
+        finishedAt: now,
+        maxScore: 720,
+        rawScore: 500,
+        createdAt: now,
+        clearDraftKey: 'quick-log.draft',
+        inTransaction: () async => throw StateError('fold failed'),
+      ),
+      throwsA(isA<StateError>()),
+    );
+    // Neither the attempt nor the draft clear survived the rollback.
+    final keptDraft = await settings.getJson('quick-log.draft');
+    expect(keptDraft, isNotNull);
+    final history = await attempts.watchAttemptSummaries().first;
+    expect(history, isEmpty);
   });
 
   test('previewSchedule matches recordReview and writes nothing', () async {

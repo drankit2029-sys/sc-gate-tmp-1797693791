@@ -42,6 +42,11 @@ class AttemptRepository {
     String? summaryJson,
     DateTime? createdAt,
     String? clearDraftKey,
+    // Runs inside the same transaction as the insert (and the draft clear):
+    // a failure rolls the attempt back and keeps the draft, instead of
+    // leaving an attempt with no mastery fold and nothing to reconcile it
+    // (r96 panel). Keep to writes against this database.
+    Future<void> Function()? inTransaction,
   }) {
     return _db.transaction(() async {
       final id = await _db
@@ -71,6 +76,7 @@ class AttemptRepository {
           _db.settings,
         )..where((t) => t.key.equals(clearDraftKey))).go();
       }
+      if (inTransaction != null) await inTransaction();
       return id;
     });
   }

@@ -61,7 +61,9 @@ void main() {
       // The authored packs once carried examMask 8 for JEE Advanced, so
       // 8 & 2 == 0 silently hid 95% of them from the mask-based filters.
       final q = parseQuestion(
-        mcqJson()..['exam'] = 'JEE_ADV'..['examMask'] = 8,
+        mcqJson()
+          ..['exam'] = 'JEE_ADV'
+          ..['examMask'] = 8,
       );
       expect(q.examMask, jeeAdvancedExamMask);
     });

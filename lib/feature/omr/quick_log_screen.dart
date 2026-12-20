@@ -321,6 +321,24 @@ class _QuickLogScreenState extends State<QuickLogScreen>
         4 * rows.fold<int>(0, (sum, r) => sum + r.correct) -
         rows.fold<int>(0, (sum, r) => sum + r.wrong);
     final maxScore = 4 * rows.fold<int>(0, (sum, r) => sum + r.attempted);
+    // The log is an aggregate, not per-question results: fold each chapter
+    // row into topic mastery so the weak-topic coach and targeted practice
+    // can use a mock sat elsewhere. The fold rides the insert transaction
+    // (r96 panel): a failure rolls the attempt back and keeps the draft
+    // instead of saving an unfolded log.
+    final questions = widget.questions;
+    final outcomes = <({String topicKey, double score, int difficulty, bool correct})>[
+      for (final row in log.rows)
+        if (row.attempted > 0)
+          (
+            topicKey: row.syllabusItemId,
+            score: row.correct / row.attempted,
+            // The log carries tallies only: a middle difficulty is the fair
+            // assumption for weighing the evidence.
+            difficulty: 3,
+            correct: row.wrong == 0,
+          ),
+    ];
     try {
       await widget.attempts.insertAttempt(
         examConfig: _examConfig,
@@ -338,6 +356,9 @@ class _QuickLogScreenState extends State<QuickLogScreen>
         // between the insert and a separate delete offered the saved log
         // back for restore and produced a duplicate attempt.
         clearDraftKey: QuickLogScreen.draftKey,
+        inTransaction: questions == null
+            ? null
+            : () => questions.recordTopicOutcomes(outcomes, now: now),
       );
     } catch (error) {
       if (!mounted) return;
@@ -346,29 +367,6 @@ class _QuickLogScreenState extends State<QuickLogScreen>
         _error = 'Could not save: $error';
       });
       return;
-    }
-    // The log is an aggregate, not per-question results: fold each chapter row
-    // into topic mastery so the weak-topic coach and targeted practice can use
-    // a mock sat elsewhere. Best effort - the attempt is already saved and the
-    // mastery can be rebuilt from it.
-    final questions = widget.questions;
-    if (questions != null) {
-      for (final row in log.rows) {
-        if (row.attempted == 0) continue;
-        try {
-          await questions.recordTopicOutcome(
-            topicKey: row.syllabusItemId,
-            score: row.correct / row.attempted,
-            // The log carries tallies only: a middle difficulty is the fair
-            // assumption for weighing the evidence.
-            difficulty: 3,
-            correct: row.wrong == 0,
-            now: now,
-          );
-        } catch (_) {
-          // Best effort.
-        }
-      }
     }
     if (!mounted) return;
     if (questions != null) {
