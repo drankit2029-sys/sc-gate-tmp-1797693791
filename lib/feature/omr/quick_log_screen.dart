@@ -69,6 +69,13 @@ class _QuickLogScreenState extends State<QuickLogScreen>
   /// True while the restore prompt is open (see [flushDraft]).
   bool _restorePromptPending = false;
 
+  /// Whether the one restore pass has finished.
+  ///
+  /// An empty form proves nothing before it: the stored draft may be the
+  /// only copy and the pass could not even read it (seed still loading, or
+  /// failed). Deleting on close then erased the unsaved log (r99 panel).
+  bool _restoreDone = false;
+
   /// True when the restore prompt was dismissed without an answer. The
   /// stored draft is then the only copy of those tallies, so the empty form's
   /// dispose flush must not delete it.
@@ -139,6 +146,9 @@ class _QuickLogScreenState extends State<QuickLogScreen>
     try {
       if (_draftRestoreDismissed && !_hasDraftContent) return;
       if (!_hasDraftContent) {
+        // Only once the restore pass has run: before it, an empty form may
+        // be hiding the stored draft that is the only copy (r99 panel).
+        if (!_restoreDone) return;
         await widget.settings.removeJson(QuickLogScreen.draftKey);
       } else {
         await widget.settings.setJson(
@@ -267,7 +277,11 @@ class _QuickLogScreenState extends State<QuickLogScreen>
             return bySubject != 0 ? bySubject : a.title.compareTo(b.title);
           });
       });
-      await _restoreDraft();
+      try {
+        await _restoreDraft();
+      } finally {
+        _restoreDone = true;
+      }
     } catch (_) {
       // Without a seed the chapter picker is empty and the save error says so.
     }

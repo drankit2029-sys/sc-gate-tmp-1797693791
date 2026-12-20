@@ -99,7 +99,6 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
         AttemptDraftAutosave<JeeCbtScreen>,
         WidgetsBindingObserver,
         AttemptLifecycle<JeeCbtScreen> {
-
   late final List<PaperQuestion> _questions;
   late OmrTimer _timer;
   late DateTime _startedAt;
@@ -621,5 +620,4 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       ],
     );
   }
-
 }
