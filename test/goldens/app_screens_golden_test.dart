@@ -42,6 +42,7 @@ import 'package:study_companion/feature/omr/jee_cbt_screen.dart';
 import 'package:study_companion/feature/omr/omr_screen.dart';
 import 'package:study_companion/feature/practice/practice_screen.dart';
 import 'package:study_companion/feature/practice/question_pack_loader.dart';
+import 'package:study_companion/feature/report/progress_report_screen.dart';
 import 'package:study_companion/feature/reminders/reminder_scheduler.dart';
 import 'package:study_companion/feature/revision/memory_decks.dart';
 import 'package:study_companion/feature/review/review_screen.dart';
@@ -161,6 +162,42 @@ void main() {
           brightness: brightness,
         );
         await _expectGolden(tester, 'revision_planner_$mode');
+        await _unmount(tester);
+      });
+
+      testWidgets('Progress report · $mode', (tester) async {
+        // The report has no clock of its own, but the digest window is the
+        // last seven days: attempts dated off the seeded instant keep the
+        // render stable from one run to the next.
+        final questions = QuestionRepository(db);
+        for (final row in <(String, String, String, bool)>[
+          ('NEET', 'PHYSICS', 'phy-01-units-and-measurements', true),
+          ('NEET', 'BOTANY', 'bio-08-cell-the-unit-of-life', false),
+          ('JEE_MAIN', 'MATHEMATICS', 'math-01-sets-and-relations', false),
+        ]) {
+          await questions.insertAttempt(
+            QuestionAttemptsCompanion.insert(
+              questionId: 'golden-q',
+              subject: row.$2,
+              chapterId: row.$3,
+              type: 'MCQ_SINGLE',
+              difficulty: 2,
+              correct: row.$4,
+              exam: Value(row.$1),
+              createdAt: seededAt.subtract(const Duration(days: 1)),
+            ),
+          );
+        }
+        await _pumpScreen(
+          tester,
+          ProgressReportScreen(
+            questions: questions,
+            attempts: AttemptRepository(db),
+            reviews: ReviewRepository(db, SettingsRepository(db)),
+          ),
+          brightness: brightness,
+        );
+        await _expectGolden(tester, 'progress_report_$mode');
         await _unmount(tester);
       });
 
