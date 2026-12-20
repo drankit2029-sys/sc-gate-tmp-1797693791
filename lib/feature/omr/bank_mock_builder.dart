@@ -68,7 +68,8 @@ Future<BankMockBuild> buildBankMockPaper({
     pattern: pattern,
     seed: seed ?? (DateTime.now().millisecondsSinceEpoch & 0x7fffffff),
     weights: weights,
-    accepts: (question) => isMockGradeable(question) && question.exam == examTag,
+    accepts: (question) =>
+        isMockGradeable(question) && question.exam == examTag,
   );
   if (paper.questionCount == 0) {
     return const BankMockBuild(
