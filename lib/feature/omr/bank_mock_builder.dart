@@ -12,6 +12,16 @@ part of 'omr_screen.dart';
 /// most ~200 questions, and loading the whole bank first was minutes of
 /// decode at a million rows - and the spread sampler tops up any chapter the
 /// window missed.
+/// The bank exam tag one mock pattern draws from.
+///
+/// Shared by the build and the pre-start coverage line, so the sheet can
+/// never promise questions from a different exam than the paper draws.
+String mockExamTag(MockPattern pattern) => switch (pattern.examConfig) {
+  ExamConfigs.neet => 'NEET',
+  ExamConfigs.jeeMain => 'JEE_MAIN',
+  _ => 'JEE_ADV',
+};
+
 Future<BankMockBuild> buildBankMockPaper({
   required QuestionRepository questions,
   required MockPattern pattern,
@@ -35,11 +45,7 @@ Future<BankMockBuild> buildBankMockPaper({
   } catch (_) {
     // The shortfall message stays honest if the load fails.
   }
-  final examTag = switch (pattern.examConfig) {
-    ExamConfigs.neet => 'NEET',
-    ExamConfigs.jeeMain => 'JEE_MAIN',
-    _ => 'JEE_ADV',
-  };
+  final examTag = mockExamTag(pattern);
   // Every type some section can take, so a section is not starved by the
   // small SQL window (a section with no type restriction accepts all).
   final patternTypes = <String>{

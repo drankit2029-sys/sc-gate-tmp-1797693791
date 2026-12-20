@@ -63,6 +63,7 @@ import 'paper_keys.dart';
 import 'quick_log_screen.dart';
 
 part 'bank_mock_builder.dart';
+part 'mock_prestart_sheet.dart';
 part 'omr_attempt_screen.dart';
 
 /// True when an imported paper opens the JEE CBT instead of NEET bubbling.
@@ -595,15 +596,62 @@ class _OmrScreenState extends State<OmrScreen> {
   /// existing attempt engine (OMR for NEET, CBT for JEE Main).
   Future<void> _startBankMock(MockPattern pattern) async {
     if (_buildingMock) return;
+    final questions = widget.questions;
+    if (questions == null) return;
     _buildingMock = true;
     try {
-      await _buildBankMock(pattern);
+      // Load the bundled packs before counting: on a fresh install the
+      // coverage line must reflect what the mock will actually draw from.
+      // Idempotent, so the build's own ensure is a no-op after this.
+      try {
+        if (widget.ensureBankLoaded != null) {
+          await widget.ensureBankLoaded!();
+        } else {
+          await ensureBundledQuestionsLoaded(
+            questions,
+            loader: QuestionPackLoader(
+              repository: questions,
+              settings: widget.settings,
+            ),
+          );
+        }
+      } catch (_) {
+        // The sheet stays honest about an empty bank if the load fails.
+      }
+      // The pre-start sheet needs the bank's per-section supply; a failure
+      // here reads as an empty bank and the sheet says so instead of
+      // pretending the paper is ready (full-mock brief §3).
+      final coverage = <int>[];
+      for (final spec in pattern.sections) {
+        try {
+          final counts = await questions.countQuestionsBySubject(
+            exams: <String>{mockExamTag(pattern)},
+            types: spec.types?.map((type) => type.code).toSet(),
+          );
+          coverage.add(counts[spec.subject] ?? 0);
+        } catch (_) {
+          coverage.add(0);
+        }
+      }
+      if (!mounted) return;
+      final seed = await showModalBottomSheet<int>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (_) => MockPrestartSheet(
+          pattern: pattern,
+          coverage: coverage,
+          initialSeed: DateTime.now().millisecondsSinceEpoch & 0x7fffffff,
+        ),
+      );
+      if (seed == null || !mounted) return;
+      await _buildBankMock(pattern, seed: seed);
     } finally {
       _buildingMock = false;
     }
   }
 
-  Future<void> _buildBankMock(MockPattern pattern) async {
+  Future<void> _buildBankMock(MockPattern pattern, {int? seed}) async {
     final questions = widget.questions;
     if (questions == null) return;
     final build = await buildBankMockPaper(
@@ -612,6 +660,7 @@ class _OmrScreenState extends State<OmrScreen> {
       weights: _weights,
       ensureBankLoaded: widget.ensureBankLoaded,
       settings: widget.settings,
+      seed: seed,
     );
     if (!mounted) return;
     final error = build.error;

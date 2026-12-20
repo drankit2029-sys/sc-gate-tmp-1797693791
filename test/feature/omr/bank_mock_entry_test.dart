@@ -116,6 +116,12 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('omr-bank-mock-neet')));
     await tester.pumpAndSettle();
+    // The pre-start sheet says what the bank can supply before any paper is
+    // built (full-mock brief §3).
+    expect(find.text('Bank coverage'), findsOneWidget);
+    expect(find.textContaining('short by'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey('omr-mock-start')));
+    await tester.pumpAndSettle();
 
     // Two bank questions cannot fill a 180-question paper: it opens with what
     // exists and says so instead of pretending.
@@ -164,7 +170,10 @@ void main() {
       find.byKey(const ValueKey('omr-bank-mock-jee-adv')),
     );
     await tester.tap(find.byKey(const ValueKey('omr-bank-mock-jee-adv')));
-    // The attempt's countdown never settles: bounded pumps.
+    // The sheet opens first; the attempt's countdown never settles after,
+    // so bounded pumps.
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('omr-mock-start')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
@@ -187,13 +196,17 @@ void main() {
     );
 
     await tester.tap(find.byKey(const ValueKey('omr-bank-mock-neet')));
+    // The sheet settles before any attempt runs.
+    await tester.pumpAndSettle();
+
+    // Practice used to be the only place that loaded the bundled packs, so a
+    // mock started here first read an empty bank on a fresh install - the
+    // preload now runs before the coverage line is counted.
+    expect(preloads, 1);
+    await tester.tap(find.byKey(const ValueKey('omr-mock-start')));
     // The attempt's countdown never settles: bounded pumps.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-
-    // Practice used to be the only place that loaded the bundled packs, so a
-    // mock started here first read an empty bank on a fresh install.
-    expect(preloads, 1);
     expect(find.byKey(const ValueKey('omr-attempt')), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
@@ -207,6 +220,9 @@ void main() {
       QuestionsCompanion.insert(
         id: 'bad',
         exam: 'NEET',
+        // Counted for NEET, so the sheet offers Start; the paper still
+        // cannot use it (unmappable stem) and must say so.
+        examMask: const Value(4),
         subject: 'PHYSICS',
         chapterId: 'phy-04-laws-of-motion',
         type: 'MCQ_SINGLE',
@@ -219,6 +235,10 @@ void main() {
     await pump(tester);
 
     await tester.tap(find.byKey(const ValueKey('omr-bank-mock-neet')));
+    await tester.pumpAndSettle();
+    // The count sees the row, so Start is offered; the honest message comes
+    // after the build finds it unusable.
+    await tester.tap(find.byKey(const ValueKey('omr-mock-start')));
     await tester.pumpAndSettle();
 
     expect(
