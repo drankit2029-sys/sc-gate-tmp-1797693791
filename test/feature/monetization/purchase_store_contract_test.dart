@@ -36,8 +36,9 @@ class _FakeBilling extends InAppPurchasePlatform {
   Future<bool> isAvailable() async => available;
 
   @override
-  Future<ProductDetailsResponse> queryProductDetails(Set<String> identifiers) async =>
-      products;
+  Future<ProductDetailsResponse> queryProductDetails(
+    Set<String> identifiers,
+  ) async => products;
 
   @override
   Future<bool> buyNonConsumable({required PurchaseParam purchaseParam}) async {
@@ -141,11 +142,9 @@ void main() {
     // text does not.
     expect(purchase.platformHandle, isA<PurchaseDetails>());
 
-    billing.updates.add(
-      <PurchaseDetails>[
-        _details(PurchaseStatus.purchased, localReceipt: ''),
-      ],
-    );
+    billing.updates.add(<PurchaseDetails>[
+      _details(PurchaseStatus.purchased, localReceipt: ''),
+    ]);
     await Future<void>.delayed(Duration.zero);
     expect(purchase.hasReceipt, isFalse);
     await subscription.cancel();
