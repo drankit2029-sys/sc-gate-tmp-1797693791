@@ -250,7 +250,11 @@ class QuestionRepository {
     }
     Expression<bool>? byTag;
     if (unknown.isNotEmpty) byTag = t.exam.isIn(unknown);
-    return byMask == null ? byTag : byTag == null ? byMask : byMask | byTag;
+    return byMask == null
+        ? byTag
+        : byTag == null
+        ? byMask
+        : byMask | byTag;
   }
 
   /// The result can exceed [limit] by up to two rows per chapter the window

@@ -149,9 +149,20 @@ class ReviewRepository {
       await (_db.delete(
         _db.reviews,
       )..where((t) => t.id.equals(recorded.reviewId))).go();
-      await (_db.update(_db.cards)
-            ..where((t) => t.id.equals(recorded.before.id)))
-          .write(recorded.before.toCompanion(false));
+      // Only the scheduler columns: writing the whole stored row back
+      // reverted a front/back/tag/image edit made after grading (r97 panel).
+      final before = CardStateMapper.fromRow(recorded.before);
+      await (_db.update(
+        _db.cards,
+      )..where((t) => t.id.equals(recorded.before.id))).write(
+        CardStateMapper.applyTo(
+          before,
+          updatedAt: DateTime.now().toUtc(),
+          // The state model substitutes the creation time for a null due
+          // (the scheduler ignores a new card's due), but the row's real
+          // value must come back exactly: a new card stays due-less.
+        ).copyWith(dueAt: Value(recorded.before.dueAt)),
+      );
     });
   }
 

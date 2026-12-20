@@ -363,6 +363,12 @@ void main() {
       );
       expect((await _card(db, cardId))!.reps, 1);
 
+      // A content edit made between the grade and the Undo must survive it
+      // (the undo restores only the scheduler columns - r97 panel).
+      await (db.update(db.cards)..where((t) => t.id.equals(cardId))).write(
+        const CardsCompanion(front: Value('edited after grading')),
+      );
+
       await reviews.undoRecordedReview(recorded);
 
       final restored = (await _card(db, cardId))!;
@@ -372,6 +378,7 @@ void main() {
       expect(restored.phase, before.phase);
       expect(restored.reps, before.reps);
       expect(restored.lastReview, before.lastReview);
+      expect(restored.front, 'edited after grading');
       expect(await db.select(db.reviews).get(), isEmpty);
 
       // Only the latest review is undoable: a second undo would delete a row
