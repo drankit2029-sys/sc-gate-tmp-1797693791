@@ -984,6 +984,32 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('2x text scale renders the CBT without overflow', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: JeeCbtScreen(
+            paper: multiJeePaper(),
+            attempts: AttemptRepository(db),
+            settings: SettingsRepository(db),
+            tickInterval: Duration.zero,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    // An overflowing row reports a FlutterError in debug.
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('a JEE Main decimal key gets the dot and survives resume', (
     tester,
   ) async {
