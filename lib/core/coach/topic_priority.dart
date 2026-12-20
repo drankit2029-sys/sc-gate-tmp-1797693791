@@ -156,9 +156,8 @@ TopicPriority topicPriority(TopicPriorityInput input) {
     }
   }
   final reason = switch (top) {
-    'due' => input.dueCount > 0
-        ? '${input.dueCount} due'
-        : 'nothing else stands out',
+    'due' =>
+      input.dueCount > 0 ? '${input.dueCount} due' : 'nothing else stands out',
     'forgetting' => 'high forgetting risk',
     'weakness' => 'weak topic',
     'coverage' => 'not covered yet',

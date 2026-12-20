@@ -655,7 +655,8 @@ class _CoachCardState extends State<_CoachCard> {
       // countdown all count (r97 panel; see core/coach/topic_priority).
       Map<String, MasteryState> mastery = const <String, MasteryState>{};
       try {
-        mastery = await widget.questions?.masteryByTopic() ??
+        mastery =
+            await widget.questions?.masteryByTopic() ??
             const <String, MasteryState>{};
       } catch (_) {
         // Without mastery the score still ranks by error evidence.

@@ -37,10 +37,7 @@ void main() {
     expect(topicPriority(topic()).score, inInclusiveRange(0, 100));
     final base = topicPriority(topic()).score;
     expect(topicPriority(topic(dueCount: 20)).score, greaterThan(base));
-    expect(
-      topicPriority(topic(forgettingRisk: 1)).score,
-      greaterThan(base),
-    );
+    expect(topicPriority(topic(forgettingRisk: 1)).score, greaterThan(base));
     expect(
       topicPriority(topic(mastery: 0, errorRate: 1, confidence: 1)).score,
       greaterThan(base),
