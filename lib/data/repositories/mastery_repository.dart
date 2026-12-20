@@ -168,29 +168,52 @@ extension SubmittedAttemptQueries on QuestionRepository {
     if (attempts.isEmpty) return;
     final at = (now ?? DateTime.now()).toUtc();
     await _db.transaction(() async {
+      // One batch for the rows, then one mastery read and write per CHAPTER:
+      // the per-question shape ran ~3 round trips each (about 540 for a
+      // 180-question paper) and rewrote the same chapter row many times
+      // (r98 panel). The fold is the same pure sequence within a chapter,
+      // and chapters do not interact, so the result is identical.
+      await _db.batch(
+        (batch) => batch.insertAll(_db.questionAttempts, [
+          for (final attempt in attempts)
+            _attemptRow(
+              question: attempt.question,
+              submitted: attempt.submitted,
+              grade: attempt.grade,
+              mode: attempt.mode,
+              at: at,
+              timeSpentMs: attempt.timeSpentMs,
+              sessionId: attempt.sessionId,
+            ),
+        ]),
+      );
+      final byChapter = <String, List<SubmittedAttempt>>{};
       for (final attempt in attempts) {
-        final grade = attempt.grade;
-        await _db
-            .into(_db.questionAttempts)
-            .insert(
-              _attemptRow(
-                question: attempt.question,
-                submitted: attempt.submitted,
-                grade: grade,
-                mode: attempt.mode,
-                at: at,
-                timeSpentMs: attempt.timeSpentMs,
-                sessionId: attempt.sessionId,
-              ),
-            );
-        await _upsertMastery(
-          topicKey: attempt.question.chapterId,
-          score: grade.score,
-          difficulty: attempt.question.difficulty,
-          correct: grade.correct
-              ? true
-              : (grade.partiallyCorrect ? null : false),
+        (byChapter[attempt.question.chapterId] ??= []).add(attempt);
+      }
+      for (final entry in byChapter.entries) {
+        final existing = await (_db.select(
+          _db.topicStats,
+        )..where((t) => t.topicId.equals(entry.key))).getSingleOrNull();
+        var current = _currentMastery(existing, at);
+        var lastCorrectAt = existing?.lastCorrectAt;
+        for (final attempt in entry.value) {
+          final grade = attempt.grade;
+          current = applyAttempt(
+            current,
+            score: grade.score,
+            difficulty: attempt.question.difficulty,
+            correct: grade.correct
+                ? true
+                : (grade.partiallyCorrect ? null : false),
+          );
+          if (grade.correct) lastCorrectAt = at;
+        }
+        await _writeMastery(
+          topicKey: entry.key,
+          next: current,
           now: at,
+          lastCorrectAt: lastCorrectAt,
         );
       }
     });

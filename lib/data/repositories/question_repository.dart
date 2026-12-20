@@ -542,34 +542,29 @@ class QuestionRepository {
   /// so the value lands in `topic_stats.topic_id` although it names a
   /// chapter: the column predates chapter-level mastery, and renaming it
   /// would be a schema migration with no behaviour change (r93 panel).
-  Future<MasteryState> _upsertMastery({
+  /// The mastery state a stored row decays to at [now].
+  ///
+  /// Fold into today's mastery, not the raw value a months-old row still
+  /// holds: every read decays, so the fold must too.
+  MasteryState _currentMastery(TopicStatRow? existing, DateTime now) =>
+      existing == null
+      ? const MasteryState()
+      : MasteryState(
+          mastery: decayedMastery(existing.mastery, existing.lastSeenAt, now),
+          confidence: existing.confidence,
+          attempts: existing.attemptsCount,
+          correct: existing.correctCount,
+          streakCorrect: existing.streakCorrect,
+          streakWrong: existing.streakWrong,
+        );
+
+  /// Persists one chapter's folded mastery and returns it.
+  Future<MasteryState> _writeMastery({
     required String topicKey,
-    required double score,
-    required int difficulty,
-    required bool? correct,
+    required MasteryState next,
     required DateTime now,
+    required DateTime? lastCorrectAt,
   }) async {
-    final existing = await (_db.select(
-      _db.topicStats,
-    )..where((t) => t.topicId.equals(topicKey))).getSingleOrNull();
-    final current = existing == null
-        ? const MasteryState()
-        : MasteryState(
-            // Fold into today's mastery, not the raw value a months-old
-            // row still holds: every read decays, so the fold must too.
-            mastery: decayedMastery(existing.mastery, existing.lastSeenAt, now),
-            confidence: existing.confidence,
-            attempts: existing.attemptsCount,
-            correct: existing.correctCount,
-            streakCorrect: existing.streakCorrect,
-            streakWrong: existing.streakWrong,
-          );
-    final next = applyAttempt(
-      current,
-      score: score,
-      difficulty: difficulty,
-      correct: correct,
-    );
     await _db
         .into(_db.topicStats)
         .insertOnConflictUpdate(
@@ -582,13 +577,35 @@ class QuestionRepository {
             streakCorrect: Value(next.streakCorrect),
             streakWrong: Value(next.streakWrong),
             lastSeenAt: Value(now),
-            lastCorrectAt: Value(
-              correct == true ? now : existing?.lastCorrectAt,
-            ),
+            lastCorrectAt: Value(lastCorrectAt),
             updatedAt: now,
           ),
         );
     return next;
+  }
+
+  Future<MasteryState> _upsertMastery({
+    required String topicKey,
+    required double score,
+    required int difficulty,
+    required bool? correct,
+    required DateTime now,
+  }) async {
+    final existing = await (_db.select(
+      _db.topicStats,
+    )..where((t) => t.topicId.equals(topicKey))).getSingleOrNull();
+    final next = applyAttempt(
+      _currentMastery(existing, now),
+      score: score,
+      difficulty: difficulty,
+      correct: correct,
+    );
+    return _writeMastery(
+      topicKey: topicKey,
+      next: next,
+      now: now,
+      lastCorrectAt: correct == true ? now : existing?.lastCorrectAt,
+    );
   }
 
   /// One attempt row from a graded answer.
