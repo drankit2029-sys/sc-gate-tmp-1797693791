@@ -1007,7 +1007,9 @@ class _DecksCard extends StatelessWidget {
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('Add'),
+                          // The deck name is a sibling text: by control,
+                          // every Add button read the same (r100 panel).
+                          : Text('Add', semanticsLabel: 'Add ${deck.title}'),
                     ),
                   ],
                 ),
@@ -1157,7 +1159,13 @@ class _WeakSpotsCard extends StatelessWidget {
                                 horizontal: 8,
                               ),
                             ),
-                            child: const Text('Drill'),
+                            // Same: the chapter is a sibling, so name it in
+                            // the button itself (r100 panel).
+                            child: Text(
+                              'Drill',
+                              semanticsLabel:
+                                  'Drill ${chapters[risk.chapterId] ?? (risk.chapterId.isEmpty ? 'Other' : risk.chapterId)}',
+                            ),
                           ),
                       ],
                     ),

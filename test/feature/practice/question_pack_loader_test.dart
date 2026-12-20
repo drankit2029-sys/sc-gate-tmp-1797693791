@@ -116,6 +116,11 @@ void main() {
       await db.delete(db.questions).go();
       expect((await loader.load()).inserted, 2);
 
+      // A stamp without ledger rows (an interrupted v12 backfill) must not
+      // skip: the pack's questions may be gone from the bank (r100 panel).
+      await db.delete(db.packQuestions).go();
+      expect((await loader.load()).inserted, 2);
+
       // A changed pack body is loaded again.
       final changed = QuestionPackLoader(
         repository: repo,

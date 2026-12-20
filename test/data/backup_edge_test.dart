@@ -367,6 +367,33 @@ void main() {
     );
   });
 
+  test('a malformed setting row is a named error before any use', () async {
+    final zip = await _writePayloadZip(
+      tempDir,
+      'bad-setting.zip',
+      _payload(
+        extraTables: {
+          'settings': <Object?>[
+            {'key': 42, 'value_json': '{}'},
+          ],
+        },
+      ),
+    );
+    await expectLater(
+      BackupService(freshDb).importAll(
+        zipFile: zip,
+        filesDir: Directory('${tempDir.path}/bad-setting-files'),
+      ),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains('"settings"'),
+        ),
+      ),
+    );
+  });
+
   test('unknown table keys in data.json are ignored', () async {
     final row = await _insertCard(db, front: 'known card', cause: 'A');
     final zip = await _writePayloadZip(

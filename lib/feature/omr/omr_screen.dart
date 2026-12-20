@@ -637,7 +637,8 @@ class _OmrScreenState extends State<OmrScreen> {
       for (final spec in pattern.sections) {
         var available = 0;
         for (final entry in counts.entries) {
-          if (entry.key.$1 != spec.subject) continue;
+          // The sampler's own rule: BIOLOGY serves BOTANY and ZOOLOGY.
+          if (!subjectServesSection(entry.key.$1, spec.subject)) continue;
           final types = spec.types;
           if (types != null &&
               !types.any((type) => type.code == entry.key.$2)) {

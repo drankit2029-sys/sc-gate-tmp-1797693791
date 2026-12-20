@@ -11,6 +11,18 @@ library;
 
 import 'dart:math';
 
+/// Whether a bank question labelled [questionSubject] serves a section
+/// asking for [sectionSubject].
+///
+/// Biology is stored under three labels (BIOLOGY, BOTANY, ZOOLOGY): the
+/// sampler and the pre-start coverage tally must apply the same mapping, or
+/// a section reads 0/short for rows labelled BIOLOGY and Start is disabled
+/// with a false "no questions" message (r100 panel).
+bool subjectServesSection(String questionSubject, String sectionSubject) =>
+    questionSubject == sectionSubject ||
+    (questionSubject == 'BIOLOGY' &&
+        (sectionSubject == 'BOTANY' || sectionSubject == 'ZOOLOGY'));
+
 import '../import/paper_import.dart' show ExamConfigs;
 import '../question/question.dart';
 import 'exam_weights.dart';
@@ -336,11 +348,7 @@ MockPaper buildMockPaper({
       // parent row is itself an answerable question, so the mock keeps the
       // passage family out of the pool entirely (r91 panel).
       if (question.parentId != null) return false;
-      final subjectMatch =
-          question.subject == spec.subject ||
-          (question.subject == 'BIOLOGY' &&
-              (spec.subject == 'BOTANY' || spec.subject == 'ZOOLOGY'));
-      if (!subjectMatch) return false;
+      if (!subjectServesSection(question.subject, spec.subject)) return false;
       final types = spec.types;
       if (types != null && !types.contains(question.type)) return false;
       if (accepts != null && !accepts(question)) return false;

@@ -207,6 +207,9 @@ extension BackupRestore on BackupService {
         ? _rows(tables, 'topic_stats')
         : const <Map<String, dynamic>>[];
     final settingRows = _rows(tables, 'settings');
+    // Before the first parse: a malformed row used to throw a bare TypeError
+    // here, ahead of the named-row check (r100 panel).
+    _checkRows('settings', settingRows, SettingRow.fromJson);
     final settingKeys = <String>{};
     for (final row in settingRows) {
       final key = SettingRow.fromJson(row).key;
@@ -219,6 +222,7 @@ extension BackupRestore on BackupService {
     final entitlementRows = tables.containsKey('entitlement')
         ? _rows(tables, 'entitlement')
         : const <Map<String, dynamic>>[];
+    _checkRows('entitlement', entitlementRows, EntitlementRow.fromJson);
     if (entitlementRows.length > 1) {
       throw const FormatException(
         'backup tables.entitlement must contain at most one row',
@@ -231,8 +235,6 @@ extension BackupRestore on BackupService {
     }
     // A malformed row used to abort with a raw TypeError from generated
     // fromJson, with no table or row named (r99 panel).
-    _checkRows('settings', settingRows, SettingRow.fromJson);
-    _checkRows('entitlement', entitlementRows, EntitlementRow.fromJson);
     _checkRows('attempts', attemptRows, AttemptRow.fromJson);
     _checkRows('cards', cardRows, CardRow.fromJson);
     _checkRows('reviews', reviewRows, ReviewRow.fromJson);

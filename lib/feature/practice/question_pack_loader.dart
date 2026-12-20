@@ -58,6 +58,13 @@ Future<QuestionPackLoadResult?> ensureBundledQuestionsLoaded(
 /// Packs at least this large are parsed on a worker isolate (see [load]).
 const int _offThreadParseBytes = 2 * 1024 * 1024;
 
+/// Bump when the parser's meaning changes.
+///
+/// The stamp below is content-only, so after an update that changes parse or
+/// validation the unchanged pack would be skipped and the bank would keep
+/// rows written by the old parser (r100 panel).
+const int kQuestionPackParserVersion = 1;
+
 /// Packs at least this large are stamped by length + head + tail instead of
 /// a full hash (r90 panel: the 38 MB hash ran on every mount).
 /// Content stamps already computed in this process, keyed by asset path and
@@ -157,7 +164,7 @@ class QuestionPackLoader {
       // different bundles in one process must not share a stamp (r97 panel).
       final stamp =
           _stampCache['${identityHashCode(_bundle)}:$path:${raw.length}'] ??=
-              '${raw.length}:'
+              '$kQuestionPackParserVersion:${raw.length}:'
               '${stableHash(raw)}';
       // Settings values are JSON-encoded text; compare like with like.
       final storedStamp = jsonEncode(stamp);
@@ -166,7 +173,13 @@ class QuestionPackLoader {
         // The stamp is cache, not data: a restored backup carries it even
         // though the questions table is rebuilt from assets, so an empty
         // bank must never be skipped.
-        if (!needsBackfill && unchanged && await repository.hasQuestions()) {
+        // The ledger must still list this pack: a stamp alone can outlive
+        // its rows (interrupted backfill, removed-then-readded pack), and
+        // skipping would leave its questions out of the bank (r100 panel).
+        if (!needsBackfill &&
+            unchanged &&
+            await repository.hasQuestions() &&
+            await repository.isPackRecorded(path)) {
           continue;
         }
       } catch (_) {

@@ -38,11 +38,21 @@ class QuestionRepository {
 
   final AppDatabase _db;
 
+  /// Session cache of [countQuestionsBySubjectAndType] per exam filter.
+  ///
+  /// The bank only changes through the methods below (upsert and the pack
+  /// ledger reconciliation), which clear it. Grouping a million rows took
+  /// seconds on every sheet open (r100 panel).
+  final Map<String, Map<(String, String), int>> _subjectTypeCounts =
+      <String, Map<(String, String), int>>{};
+
   Future<void> upsertQuestion(QuestionsCompanion entry) async {
+    _subjectTypeCounts.clear();
     await _db.into(_db.questions).insertOnConflictUpdate(entry);
   }
 
   Future<void> upsertQuestions(List<QuestionsCompanion> entries) async {
+    _subjectTypeCounts.clear();
     await _db.batch((b) {
       b.insertAllOnConflictUpdate(_db.questions, entries);
     });
@@ -88,6 +98,8 @@ class QuestionRepository {
   /// any more - a question shared between packs must survive. One
   /// transaction: a kill cannot leave the ledger and the bank disagreeing.
   Future<void> reconcilePackQuestions(String packId, List<String> ids) async {
+    // The bank may change below (orphaned questions are deleted).
+    _subjectTypeCounts.clear();
     await _db.transaction(() async {
       final previous = {
         for (final row in await (_db.select(
@@ -138,6 +150,21 @@ class QuestionRepository {
         }
       }
     });
+  }
+
+  /// Whether the ledger still lists [packId].
+  ///
+  /// The loader's stamp alone is not proof the pack is in the bank: an
+  /// interrupted v12 backfill or a removed-then-readded pack can leave a
+  /// stamp with no ledger rows, and skipping would keep its questions out of
+  /// the bank forever (r100 panel).
+  Future<bool> isPackRecorded(String packId) async {
+    final row =
+        await (_db.select(_db.packQuestions)
+              ..where((t) => t.packId.equals(packId))
+              ..limit(1))
+            .getSingleOrNull();
+    return row != null;
   }
 
   /// Retires every ledger pack that is no longer bundled.
@@ -523,6 +550,9 @@ class QuestionRepository {
   Future<Map<(String, String), int>> countQuestionsBySubjectAndType({
     Set<String>? exams,
   }) async {
+    final cacheKey = exams == null ? '' : (exams.toList()..sort()).join(',');
+    final cached = _subjectTypeCounts[cacheKey];
+    if (cached != null) return cached;
     final t = _db.questions;
     final count = t.id.count();
     final q = _db.selectOnly(t)
@@ -532,7 +562,7 @@ class QuestionRepository {
     final examFilter = _examFilter(t, exams);
     if (examFilter != null) q.where(examFilter);
     final rows = await q.get();
-    return <(String, String), int>{
+    return _subjectTypeCounts[cacheKey] = <(String, String), int>{
       for (final row in rows)
         if (row.read(t.subject) case final String subject)
           (subject, row.read(t.type)!): row.read(count) ?? 0,

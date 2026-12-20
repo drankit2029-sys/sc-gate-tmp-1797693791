@@ -105,6 +105,53 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('a biology-only bank still starts the NEET mock', (
+    tester,
+  ) async {
+    // BIOLOGY is a real stored label (1,553 shipped rows) and the sampler maps
+    // it into BOTANY/ZOOLOGY; the pre-start coverage counted exact subjects,
+    // so a biology-only bank disabled Start with a false "no questions"
+    // message (r100 panel).
+    await QuestionRepository(db).upsertQuestions([
+      QuestionsCompanion.insert(
+        id: 'bio1',
+        exam: 'NEET',
+        examMask: const Value(4),
+        subject: 'BIOLOGY',
+        chapterId: 'bio-08-cell-the-unit-of-life',
+        type: 'MCQ_SINGLE',
+        difficulty: 2,
+        stemJson: jsonEncode({'text': 'Powerhouse of the cell?'}),
+        optionsJson: Value(
+          jsonEncode([
+            {'key': 'A', 'text': 'mitochondria'},
+            {'key': 'B', 'text': 'ribosome'},
+          ]),
+        ),
+        answerJson: jsonEncode({'correct': 'A'}),
+        createdAt: DateTime.utc(2026, 1, 2),
+      ),
+    ]);
+    await pump(tester);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('omr-bank-mock-neet')),
+    );
+    await tester.tap(find.byKey(const ValueKey('omr-bank-mock-neet')));
+    await tester.pumpAndSettle();
+
+    final start = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('omr-mock-start')),
+    );
+    expect(start.onPressed, isNotNull);
+    await tester.tap(find.byKey(const ValueKey('omr-mock-start')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('omr-attempt')), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('a bank mock opens the attempt and reports the shortfall', (
     tester,
   ) async {

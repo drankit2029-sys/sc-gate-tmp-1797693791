@@ -50,14 +50,52 @@ enum MasteryBand {
   ///
   /// One hue at increasing strength for the top three bands, the error role
   /// for the two below the weak line - a student should see at once that the
-  /// red end is the one worth practising.
-  Color color(ColorScheme scheme) => switch (this) {
-    starting => scheme.error,
-    shaky => scheme.errorContainer,
-    developing => scheme.tertiaryContainer,
-    solid => scheme.secondaryContainer,
-    strong => scheme.primary,
-  };
+  /// red end is the one worth practising. Every fill is pushed to the 3:1
+  /// non-text contrast of WCAG 1.4.11 against the card: the container roles
+  /// are made to carry text on top, not to stand alone as 18 px data marks
+  /// (errorContainer was 1.24:1 - r100 panel).
+  Color color(ColorScheme scheme) => _readable(
+    switch (this) {
+      starting => scheme.error,
+      shaky => scheme.errorContainer,
+      developing => scheme.tertiaryContainer,
+      solid => scheme.secondaryContainer,
+      strong => scheme.primary,
+    },
+    scheme.surfaceContainerLow,
+    scheme.onSurface,
+  );
+}
+
+/// WCAG contrast ratio between two opaque colours.
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final hi = la > lb ? la : lb;
+  final lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/// [base] darkened toward [ink] until it reaches [minRatio] against
+/// [background].
+///
+/// Deterministic and theme-aware; the heatmap's contrast test holds the
+/// result to the bar in both themes.
+Color _readable(
+  Color base,
+  Color background,
+  Color ink, {
+  double minRatio = 3,
+}) {
+  var result = base;
+  for (
+    var step = 0;
+    step < 10 && _contrast(result, background) < minRatio;
+    step++
+  ) {
+    result = Color.lerp(result, ink, 0.12)!;
+  }
+  return result;
 }
 
 /// A wrapped grid of chapter cells plus its legend.

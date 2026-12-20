@@ -233,6 +233,31 @@ void main() {
       expect(neet[('PHYSICS', 'MCQ_SINGLE')], 1);
       // A subject with no rows of a type is simply absent, never an error.
       expect(neet[('MATHEMATICS', 'MCQ_SINGLE')], isNull);
+
+      // The same filter serves the same map from the session cache (r100
+      // panel: the grouped scan took seconds on every sheet open)...
+      expect(
+        identical(await repo.countQuestionsBySubjectAndType(), all),
+        isTrue,
+      );
+      // ...and a bank write clears it: the next count sees the new row.
+      await QuestionPackLoader(
+        repository: repo,
+        bundle: FakePackBundle(
+          content: jsonEncode({
+            'pack_id': 'count_v1',
+            'version': 1,
+            'questions': [
+              _q('p_both', 'PHYSICS', 'P-1', examMask: 3),
+              _q('p_neet', 'PHYSICS', 'P-1', exam: 'NEET', examMask: 4),
+              _q('m_main', 'MATHEMATICS', 'M-1', examMask: 1),
+              _q('p_new', 'PHYSICS', 'P-1', examMask: 3),
+            ],
+          }),
+        ),
+      ).load();
+      final after = await repo.countQuestionsBySubjectAndType();
+      expect(after[('PHYSICS', 'MCQ_SINGLE')], 3);
     },
   );
 }
