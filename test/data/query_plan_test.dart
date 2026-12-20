@@ -128,7 +128,10 @@ void main() {
               statement.sql.contains('COUNT'),
         ),
       ),
-      contains('idx_questions_status_exam_mask'),
+      // Either mask-leading covering index serves it; what matters is that
+      // the filter never falls back to a full bank scan (r98 panel: the
+      // new combined index is chosen first on some planners).
+      contains('idx_questions_status_exam'),
     );
   });
 

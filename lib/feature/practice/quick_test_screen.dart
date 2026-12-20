@@ -734,7 +734,10 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
       final answered = _isAnswered(i);
       // The question's own exam decides the scheme, exactly as in a mock:
       // Advanced numericals carry no negative mark and single MCQs +3.
-      final scheme = baseMarksFor(question);
+      final scheme = baseMarksFor(
+        question.answer,
+        advanced: question.exam == 'JEE_ADV',
+      );
       final marks = !answered
           ? 0
           : grade.correct
@@ -759,7 +762,12 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
     // an Advanced single MCQ is worth 3.
     final maxScore = _session.fold<int>(
       0,
-      (sum, question) => sum + baseMarksFor(question).correct,
+      (sum, question) =>
+          sum +
+          baseMarksFor(
+            question.answer,
+            advanced: question.exam == 'JEE_ADV',
+          ).correct,
     );
     setState(() => _results = results);
     try {

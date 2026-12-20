@@ -1,4 +1,4 @@
-/// The marking scheme one question earns under its own exam.
+/// The marking scheme a question earns in a sitting.
 ///
 /// One source for both the quick test and the bank-mock builder: they used to
 /// disagree, so the same JEE Advanced question was +4/-1 in a quick test and
@@ -7,14 +7,21 @@ library;
 
 import 'question.dart';
 
-/// Base marks for [question], before any partial-credit table.
+/// Base marks for [answer], before any partial-credit table.
+///
+/// [advanced] is the sitting's scheme, not the question's tag: a JEE
+/// Advanced paper marks every question by its rules, while the quick test
+/// has no paper and asks by the question's own exam.
 ///
 /// JEE Advanced 2026 (official paper instructions): single MCQ +3/-1,
 /// multi-correct +4 with subset awards and -1 for any wrong option,
 /// numerical +4/0. NEET and JEE Main mark every question +4/-1.
-({int correct, int wrong}) baseMarksFor(Question question) {
-  if (question.exam != 'JEE_ADV') return (correct: 4, wrong: -1);
-  return switch (question.answer) {
+({int correct, int wrong}) baseMarksFor(
+  QuestionAnswer answer, {
+  required bool advanced,
+}) {
+  if (!advanced) return (correct: 4, wrong: -1);
+  return switch (answer) {
     OptionAnswer(keys: final keys) when keys.length > 1 => (
       correct: 4,
       wrong: -1,

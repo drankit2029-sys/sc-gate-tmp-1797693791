@@ -72,8 +72,10 @@ PaperImport mockPaperToImport(MockPaper paper, {String? paperId}) {
 /// numerical +4 with NO negative mark (official Paper 1 instructions).
 PaperQuestion _paperQuestion(Question question, {bool advanced = false}) {
   final answer = question.answer;
-  // The one marking source, shared with the quick test (r98 panel).
-  final base = baseMarksFor(question);
+  // The one marking source, shared with the quick test (r98 panel). The
+  // paper's scheme decides, not the question's tag: a NEET-tagged item
+  // inside an Advanced paper is still marked by Advanced rules.
+  final base = baseMarksFor(answer, advanced: advanced);
   final marks = advanced
       ? Marks(correct: base.correct, wrong: base.wrong, unattempted: 0)
       : null;

@@ -25,6 +25,18 @@ class _HarnessState extends State<_Harness>
   int finishes = 0;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
   OmrTimer get attemptTimer => widget.timer;
 
   @override

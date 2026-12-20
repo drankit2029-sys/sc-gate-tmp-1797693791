@@ -92,4 +92,44 @@ void main() {
     await tester.pumpAndSettle();
     expect(retries, 1);
   });
+
+  testWidgets('starting fresh needs a confirmation and survives a failure', (
+    tester,
+  ) async {
+    var resets = 0;
+    var fail = true;
+    await tester.pumpWidget(
+      StartupFailureApp(
+        error: StateError('database is corrupt'),
+        onRetry: () async {},
+        onReset: () async {
+          resets++;
+          if (fail) throw StateError('disk full');
+        },
+      ),
+    );
+
+    // Cancelling the dialog changes nothing.
+    await tester.tap(find.byKey(const ValueKey('startup-reset')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(resets, 0);
+
+    await tester.tap(find.byKey(const ValueKey('startup-reset')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('startup-reset-confirm')));
+    await tester.pumpAndSettle();
+    expect(resets, 1);
+    // A failed rename is reported, not swallowed and not an unhandled error.
+    expect(find.textContaining('Could not start fresh'), findsOneWidget);
+
+    // The button works again after the failure.
+    fail = false;
+    await tester.tap(find.byKey(const ValueKey('startup-reset')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('startup-reset-confirm')));
+    await tester.pumpAndSettle();
+    expect(resets, 2);
+  });
 }

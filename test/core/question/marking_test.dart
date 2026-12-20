@@ -29,10 +29,12 @@ Question _q(
 void main() {
   test('NEET and JEE Main mark every question +4/-1', () {
     for (final exam in ['NEET', 'JEE_MAIN']) {
-      expect(baseMarksFor(_q(exam)), (correct: 4, wrong: -1));
+      expect(baseMarksFor(_q(exam).answer, advanced: exam == 'JEE_ADV'), (correct: 4, wrong: -1));
       expect(
         baseMarksFor(
-          _q(exam, answer: const NumericAnswer(2), type: QuestionType.numInt),
+          _q(exam, answer: const NumericAnswer(2), type: QuestionType.numInt)
+              .answer,
+          advanced: exam == 'JEE_ADV',
         ),
         (correct: 4, wrong: -1),
       );
@@ -41,7 +43,10 @@ void main() {
 
   test('JEE Advanced follows the 2026 per-format scheme', () {
     // Single MCQ +3/-1.
-    expect(baseMarksFor(_q('JEE_ADV')), (correct: 3, wrong: -1));
+    expect(
+      baseMarksFor(_q('JEE_ADV').answer, advanced: true),
+      (correct: 3, wrong: -1),
+    );
     // Multi-correct +4 with -1 for a wrong option.
     expect(
       baseMarksFor(
@@ -49,7 +54,8 @@ void main() {
           'JEE_ADV',
           answer: const OptionAnswer(['A', 'B']),
           type: QuestionType.mcqMulti,
-        ),
+        ).answer,
+        advanced: true,
       ),
       (correct: 4, wrong: -1),
     );
@@ -60,7 +66,8 @@ void main() {
           'JEE_ADV',
           answer: const NumericAnswer(1.25),
           type: QuestionType.numDecimal,
-        ),
+        ).answer,
+        advanced: true,
       ),
       (correct: 4, wrong: 0),
     );
