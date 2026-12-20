@@ -294,13 +294,11 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       clock: widget.clock,
     );
     setState(() {
-      _run.answers
-        ..clear()
-        ..addAll(restored.answers);
-      _run.index = restored.index;
-      _run.visited
-        ..addAll(draft.visited)
-        ..add(_run.index);
+      _run.applyRestored(
+        answers: restored.answers,
+        index: restored.index,
+        visited: draft.visited,
+      );
       _run.startedAt = draft.startedAt;
     });
     // The resumed question may be far past the first palette rows.

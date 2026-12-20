@@ -161,6 +161,12 @@ class BlockerService : Service() {
             stopForeground(true)
         }
         isRunning = false
+        // Every stop path ends here - the shade's stop, a revoked permission,
+        // the Dart stop: a stale anchor made the next session's elapsed line
+        // include the previous one (r100 panel). A START_STICKY restart after
+        // a process kill never runs this, which is what keeps a resumed
+        // session's original start time.
+        BlockerStore.setSessionStartedAt(this, 0L)
         super.onDestroy()
     }
 

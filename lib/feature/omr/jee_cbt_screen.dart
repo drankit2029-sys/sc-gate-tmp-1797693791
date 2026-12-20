@@ -279,17 +279,14 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       if (rebuilt.isNotEmpty) numeric[entry.key] = rebuilt;
     }
     setState(() {
-      _run.answers
-        ..clear()
-        ..addAll(restored.answers);
+      _run.applyRestored(
+        answers: restored.answers,
+        index: restored.index,
+        visited: draft.visited,
+      );
       _numeric
         ..clear()
         ..addAll(numeric);
-      _run.visited
-        ..clear()
-        ..addAll(draft.visited)
-        ..add(restored.index);
-      _run.index = restored.index;
       _run.startedAt = draft.startedAt;
     });
     final timer = restored.timer;
