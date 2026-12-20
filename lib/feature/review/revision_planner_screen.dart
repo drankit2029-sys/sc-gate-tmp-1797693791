@@ -6,6 +6,7 @@
 /// screen only maps stored cards into candidates and presents the result.
 library;
 
+import 'dart:async';
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -218,10 +219,27 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
 
   DateTime _now() => (widget.clock ?? DateTime.now)();
 
+  /// Re-keys the minute-based plan cache while the screen sits open.
+  ///
+  /// The cache is keyed by minute so a card that becomes due is picked up on
+  /// the next rebuild - but nothing rebuilt without a tap, so the key alone
+  /// changed nothing (r99 panel). It also rolls the daily new-card allowance
+  /// over at midnight.
+  Timer? _minuteTicker;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _minuteTicker = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _minuteTicker?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
