@@ -327,18 +327,19 @@ class _QuickLogScreenState extends State<QuickLogScreen>
     // (r96 panel): a failure rolls the attempt back and keeps the draft
     // instead of saving an unfolded log.
     final questions = widget.questions;
-    final outcomes = <({String topicKey, double score, int difficulty, bool correct})>[
-      for (final row in log.rows)
-        if (row.attempted > 0)
-          (
-            topicKey: row.syllabusItemId,
-            score: row.correct / row.attempted,
-            // The log carries tallies only: a middle difficulty is the fair
-            // assumption for weighing the evidence.
-            difficulty: 3,
-            correct: row.wrong == 0,
-          ),
-    ];
+    final outcomes =
+        <({String topicKey, double score, int difficulty, bool correct})>[
+          for (final row in log.rows)
+            if (row.attempted > 0)
+              (
+                topicKey: row.syllabusItemId,
+                score: row.correct / row.attempted,
+                // The log carries tallies only: a middle difficulty is the fair
+                // assumption for weighing the evidence.
+                difficulty: 3,
+                correct: row.wrong == 0,
+              ),
+        ];
     try {
       await widget.attempts.insertAttempt(
         examConfig: _examConfig,
