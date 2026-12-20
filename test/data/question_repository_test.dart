@@ -139,8 +139,13 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final repo = QuestionRepository(db);
-    Future<void> row(String id, String subject, DateTime at,
-        {bool correct = true, bool partial = false}) async {
+    Future<void> row(
+      String id,
+      String subject,
+      DateTime at, {
+      bool correct = true,
+      bool partial = false,
+    }) async {
       await db
           .into(db.questionAttempts)
           .insert(
