@@ -6,7 +6,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'dart:ui' show CheckedState;
+
 import 'package:drift/native.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:study_companion/core/import/paper_import.dart';
@@ -182,21 +185,21 @@ void main() {
     await tester.pump();
     final semantics = tester.ensureSemantics();
 
-    SemanticsData row(int option) => tester
+    SemanticsData rowData(int option) => tester
         .getSemantics(find.byKey(ValueKey('jee-option-0-$option')))
         .getSemanticsData();
     // A multi-correct question is a set of checkboxes, not a radio group:
     // announcing "mutually exclusive" is wrong for every JEE Advanced
     // multi-correct and NEET multi-key item (r98 panel).
-    expect(row(0).flagsCollection.isInMutuallyExclusiveGroup, isFalse);
-    expect(row(1).flagsCollection.isInMutuallyExclusiveGroup, isFalse);
+    expect(rowData(0).flagsCollection.isInMutuallyExclusiveGroup, isFalse);
+    expect(rowData(1).flagsCollection.isInMutuallyExclusiveGroup, isFalse);
 
     await tapKey(tester, const ValueKey('jee-option-0-0'));
     await tapKey(tester, const ValueKey('jee-option-0-2'));
 
-    expect(row(0).flagsCollection.isChecked, CheckedState.isTrue);
-    expect(row(1).flagsCollection.isChecked, CheckedState.isFalse);
-    expect(row(2).flagsCollection.isChecked, CheckedState.isTrue);
+    expect(rowData(0).flagsCollection.isChecked, CheckedState.isTrue);
+    expect(rowData(1).flagsCollection.isChecked, CheckedState.isFalse);
+    expect(rowData(2).flagsCollection.isChecked, CheckedState.isTrue);
     semantics.dispose();
 
     AnimatedContainer tile(int option) => tester.widget<AnimatedContainer>(
