@@ -228,6 +228,16 @@ void main() {
             .data,
         '3',
       );
+      // The ring measures the daily goal, not the backlog share: one review
+      // today against the default 20 is 5% (completed + due used to read
+      // 50%) - r99 panel.
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('dashboard-today-percent')))
+            .data,
+        '5%',
+      );
+      expect(find.text('1 / 20 reviews'), findsOneWidget);
       expect(
         tester
             .widget<Text>(

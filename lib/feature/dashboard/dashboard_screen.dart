@@ -32,6 +32,7 @@ import '../report/progress_report_screen.dart';
 import '../syllabus/syllabus_seed_loader.dart';
 import '../syllabus/syllabus_stages.dart';
 import '../vault/ui/vault_card_query.dart';
+import '../common/semantics_text.dart';
 
 /// Consecutive-day study streak.
 ///
@@ -263,8 +264,8 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           const SizedBox(height: FeatureMetrics.pageGap),
           _TodayGoalCard(
-            dueCount: _dueStream,
             activityDates: _activityStream,
+            settings: widget.settings,
             onStartReview: widget.onStartReview,
           ),
           const SizedBox(height: FeatureMetrics.pageGap),
@@ -294,10 +295,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             seedFuture: _seedFuture,
           ),
           const SizedBox(height: FeatureMetrics.sectionGap),
-          Semantics(
-            header: true,
-            child: Text('Quick actions', style: theme.textTheme.titleMedium),
-          ),
+          Heading('Quick actions', style: theme.textTheme.titleMedium),
           const SizedBox(height: FeatureMetrics.controlGap),
           // Round-34 exact counts on the outlined rows: the theme's 2 px
           // control outline is #AEB0B8 (4.93:1 on the card, 8.85 on the page)
@@ -937,20 +935,20 @@ class _CoachCardState extends State<_CoachCard> {
   }
 }
 
-/// Today's honest goal ring: it fills only with completed reviews, and the
-/// goal is completed + still due, so finishing early never shrinks it.
+/// Today's honest goal ring: it fills only with completed reviews against
+/// the student's own daily goal, so finishing early never shrinks it.
 class _TodayGoalCard extends StatefulWidget {
   const _TodayGoalCard({
-    required this.dueCount,
     required this.activityDates,
+    required this.settings,
     this.onStartReview,
   });
 
-  /// Shared ticking due count (see [_DashboardScreenState._dueStream]).
-  final Stream<int> dueCount;
-
   /// Shared with the streak card; one query instead of two.
   final Stream<List<ActivityDay>> activityDates;
+
+  /// Where the student's daily goal is stored.
+  final SettingsRepository settings;
   final VoidCallback? onStartReview;
 
   @override
@@ -958,85 +956,93 @@ class _TodayGoalCard extends StatefulWidget {
 }
 
 class _TodayGoalCardState extends State<_TodayGoalCard> {
+  /// The student's own daily goal, not completed+due: the ring used to show
+  /// the backlog share, so it never measured the goal it claims to (r99
+  /// panel). Loaded once; the default covers the first frame.
+  int _goal = ExamProfile.defaultDailyQuestionGoal;
+
+  @override
+  void initState() {
+    super.initState();
+    loadExamProfile(widget.settings)
+        .then((profile) {
+          if (mounted) setState(() => _goal = profile.dailyQuestionGoal);
+        })
+        .catchError((Object _) {
+          // The default stands; the ring never blocks on settings.
+        });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return StreamBuilder<int>(
-      stream: widget.dueCount,
-      builder: (context, dueSnapshot) {
-        return StreamBuilder<List<ActivityDay>>(
-          stream: widget.activityDates,
-          builder: (context, datesSnapshot) {
-            final due = dueSnapshot.data ?? 0;
-            final now = DateTime.now();
-            final todayStart = DateTime(now.year, now.month, now.day);
-            // The day rows carry their own counts: today's completed work is
-            // the sum of the counts on days from today on.
-            final completed = (datesSnapshot.data ?? const <ActivityDay>[])
-                .where((entry) => !entry.day.isBefore(todayStart))
-                .fold<int>(0, (sum, entry) => sum + entry.count);
-            final today = TodaySnapshot(
-              goalTotal: completed + due,
-              completed: completed,
-            );
-            return Card(
-              key: const ValueKey('dashboard-today'),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 56,
-                      height: 56,
-                      child: Stack(
-                        alignment: Alignment.center,
-                        children: [
-                          // No semanticsValue: a progress bar's value
-                          // must be numeric, and the counts line below
-                          // already reads the exact numbers out loud.
-                          CircularProgressIndicator(
-                            value: today.goalFraction,
-                            semanticsLabel: 'Today goal',
-                          ),
-                          Text(
-                            '${(today.goalFraction * 100).round()}%',
-                            key: const ValueKey('dashboard-today-percent'),
-                            style: theme.textTheme.labelSmall,
-                          ),
-                        ],
+    return StreamBuilder<List<ActivityDay>>(
+      stream: widget.activityDates,
+      builder: (context, datesSnapshot) {
+        final now = DateTime.now();
+        final todayStart = DateTime(now.year, now.month, now.day);
+        // The day rows carry their own counts: today's completed work is
+        // the sum of the counts on days from today on.
+        final completed = (datesSnapshot.data ?? const <ActivityDay>[])
+            .where((entry) => !entry.day.isBefore(todayStart))
+            .fold<int>(0, (sum, entry) => sum + entry.count);
+        final today = TodaySnapshot(goalTotal: _goal, completed: completed);
+        return Card(
+          key: const ValueKey('dashboard-today'),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 56,
+                  height: 56,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // No semanticsValue: a progress bar's value
+                      // must be numeric, and the counts line below
+                      // already reads the exact numbers out loud.
+                      CircularProgressIndicator(
+                        value: today.goalFraction,
+                        semanticsLabel: 'Today goal',
                       ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Today', style: theme.textTheme.titleMedium),
-                          const SizedBox(height: 4),
-                          Text(today.headline),
-                          Text(
-                            '${today.progressLabel} reviews',
-                            key: const ValueKey('dashboard-today-counts'),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
+                      Text(
+                        '${(today.goalFraction * 100).round()}%',
+                        key: const ValueKey('dashboard-today-percent'),
+                        style: theme.textTheme.labelSmall,
                       ),
-                    ),
-                    if (widget.onStartReview != null)
-                      IconButton.filledTonal(
-                        key: const ValueKey('dashboard-today-start'),
-                        tooltip: 'Start review',
-                        onPressed: widget.onStartReview,
-                        icon: const Icon(Icons.play_arrow),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            );
-          },
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Today', style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(today.headline),
+                      Text(
+                        '${today.progressLabel} reviews',
+                        key: const ValueKey('dashboard-today-counts'),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (widget.onStartReview != null)
+                  IconButton.filledTonal(
+                    key: const ValueKey('dashboard-today-start'),
+                    tooltip: 'Start review',
+                    onPressed: widget.onStartReview,
+                    icon: const Icon(Icons.play_arrow),
+                  ),
+              ],
+            ),
+          ),
         );
       },
     );

@@ -117,6 +117,7 @@ extension BackupApply on BackupService {
         final restoredAttemptIds = <int>{
           for (final row in attemptRows) AttemptRow.fromJson(row).id,
         };
+        final cardInserts = <CardRow>[];
         for (final row in cardRows) {
           final card = _schedulableCard(CardRow.fromJson(row));
           final imagePath = card.imagePath;
@@ -134,47 +135,44 @@ extension BackupApply on BackupService {
             if (restoredPath == null) droppedImages++;
             toInsert = toInsert.copyWith(imagePath: Value(restoredPath));
           }
-          await _db.into(_db.cards).insert(toInsert);
+          cardInserts.add(toInsert);
         }
 
-        for (final row in reviewRows) {
-          await _db.into(_db.reviews).insert(ReviewRow.fromJson(row));
-        }
-
-        for (final row in progressRows) {
-          await _db.into(_db.progress).insert(ProgressRow.fromJson(row));
-        }
-
-        for (final row in attemptRows) {
-          await _db.into(_db.attempts).insert(AttemptRow.fromJson(row));
-        }
-
-        for (final row in questionAttemptRows) {
-          await _db
-              .into(_db.questionAttempts)
-              .insert(QuestionAttemptRow.fromJson(row));
-        }
-
-        for (final row in testSessionRows) {
-          await _db.into(_db.testSessions).insert(TestSessionRow.fromJson(row));
-        }
-
-        for (final row in topicStatRows) {
-          await _db.into(_db.topicStats).insert(TopicStatRow.fromJson(row));
-        }
-
-        var restoredSettings = 0;
+        // One statement per row fsynced the whole import: the rows are
+        // already parsed and validated, so each table goes in one batch
+        // (r99 panel).
+        final settingInserts = <SettingRow>[];
         for (final row in settingRows) {
           final setting = _sanitizedSetting(row);
-          if (setting == null) continue;
-          await _db.into(_db.settings).insert(setting);
-          restoredSettings++;
+          if (setting != null) settingInserts.add(setting);
         }
-        // The replace dropped this device's own permission memory; put it
-        // back exactly as it was.
-        for (final row in deviceLocalSettings) {
-          await _db.into(_db.settings).insertOnConflictUpdate(row);
-        }
+        await _db.batch((b) {
+          b.insertAll(_db.cards, cardInserts);
+          b.insertAll(_db.reviews, [
+            for (final row in reviewRows) ReviewRow.fromJson(row),
+          ]);
+          b.insertAll(_db.progress, [
+            for (final row in progressRows) ProgressRow.fromJson(row),
+          ]);
+          b.insertAll(_db.attempts, [
+            for (final row in attemptRows) AttemptRow.fromJson(row),
+          ]);
+          b.insertAll(_db.questionAttempts, [
+            for (final row in questionAttemptRows)
+              QuestionAttemptRow.fromJson(row),
+          ]);
+          b.insertAll(_db.testSessions, [
+            for (final row in testSessionRows) TestSessionRow.fromJson(row),
+          ]);
+          b.insertAll(_db.topicStats, [
+            for (final row in topicStatRows) TopicStatRow.fromJson(row),
+          ]);
+          b.insertAll(_db.settings, settingInserts);
+          // The replace dropped this device's own permission memory; put it
+          // back exactly as it was.
+          b.insertAllOnConflictUpdate(_db.settings, deviceLocalSettings);
+        });
+        final restoredSettings = settingInserts.length;
 
         final importedEntitlement = entitlementRows.isEmpty
             ? null

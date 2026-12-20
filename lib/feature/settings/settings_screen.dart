@@ -26,6 +26,7 @@ import '../privacy/privacy_policy.dart';
 import '../reminders/reminder_scheduler.dart';
 import '../reminders/reminder_settings_section.dart';
 import '../../data/backup/backup_actions.dart';
+import '../common/semantics_text.dart';
 
 /// App version shown in About.
 ///
@@ -904,10 +905,7 @@ class _SectionHeader extends StatelessWidget {
         0,
         FeatureMetrics.controlGap,
       ),
-      child: Semantics(
-        header: true,
-        child: Text(label, style: Theme.of(context).textTheme.titleMedium),
-      ),
+      child: Heading(label, style: Theme.of(context).textTheme.titleMedium),
     );
   }
 }
