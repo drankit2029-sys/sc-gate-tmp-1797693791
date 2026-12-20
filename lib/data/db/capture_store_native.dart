@@ -73,6 +73,30 @@ Future<Map<String, String>> migrateLegacyCaptures() async {
   return moved;
 }
 
+/// Maps stored capture references to their file under the CURRENT captures
+/// folder when the stored path no longer exists there.
+///
+/// On iOS the app container path changes when the container is recreated
+/// (restore to a new device, reinstall): the database keeps the old absolute
+/// paths while the files live under the new root, and the startup sweep
+/// would delete every restored photo as unreferenced (r99 panel). Only
+/// paths whose file is missing and whose name exists in the current folder
+/// are rebased; the caller rewrites the database before sweeping.
+Future<Map<String, String>> rebaseCapturePaths(Iterable<String> stored) async {
+  final captures = await _capturesDirectory();
+  final rebased = <String, String>{};
+  for (final path in stored) {
+    if (path.isEmpty) continue;
+    final name = path.split(Platform.pathSeparator).last;
+    if (name.isEmpty) continue;
+    final target = '${captures.path}${Platform.pathSeparator}$name';
+    if (path == target) continue;
+    if (await File(path).exists()) continue;
+    if (await File(target).exists()) rebased[path] = target;
+  }
+  return rebased;
+}
+
 /// Deletes the legacy copies after the database was rewritten to the new
 /// paths. A file whose new copy is missing is kept (never lose the only
 /// copy).

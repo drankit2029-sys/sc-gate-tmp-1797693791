@@ -233,6 +233,7 @@ class _StartupFailureAppState extends State<StartupFailureApp> {
 Future<void> _sweepAbandonedCaptures(AppDatabase db) async {
   try {
     await _rewriteMigratedCapturePaths(db);
+    await _rebaseStaleCapturePaths(db);
     final images = await CardRepository(db).imagePaths();
     // The settings table is tiny; filtering here avoids a drift extension
     // import just for LIKE.
@@ -245,6 +246,26 @@ Future<void> _sweepAbandonedCaptures(AppDatabase db) async {
   } catch (_) {
     // Housekeeping must never affect startup.
   }
+}
+
+/// Rebases stored capture references left behind by a recreated app
+/// container (an iOS restore or reinstall changes the sandbox root).
+///
+/// Runs before the sweep: with the stale absolute paths still stored, every
+/// restored photo looked unreferenced and was deleted (r99 panel).
+Future<void> _rebaseStaleCapturePaths(AppDatabase db) async {
+  final images = await CardRepository(db).imagePaths();
+  final drafts = (await db.select(db.settings).get()).where(
+    (row) => row.key.startsWith(draftSettingPrefix),
+  );
+  final stored = referencedCapturePaths(
+    images,
+    drafts.map((row) => row.valueJson),
+  );
+  final rebased = await rebaseCapturePaths(stored);
+  if (rebased.isEmpty) return;
+  await CardRepository(db).rewriteImagePaths(rebased);
+  await SettingsRepository(db).rewriteDraftPaths(rebased);
 }
 
 /// Rewrites stored image references after the desktop captures folder moved

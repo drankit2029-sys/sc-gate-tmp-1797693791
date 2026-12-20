@@ -110,8 +110,12 @@ class AppContainer {
   }
 
   /// Releases the app-wide services owned by this container.
+  ///
+  /// The database too: without the close, a desktop window close left the
+  /// SQLite handle and its WAL to process teardown (r99 panel).
   Future<void> dispose() async {
     blocker.dispose();
     await purchaseService.dispose();
+    await db.close();
   }
 }

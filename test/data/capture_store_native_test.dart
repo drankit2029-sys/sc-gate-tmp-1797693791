@@ -55,6 +55,31 @@ void main() {
     },
   );
 
+  test('a stored path from an old container is rebased', () async {
+    final source = File('${temp.path}/shot.png')..writeAsBytesSync(<int>[1]);
+    final saved = await persistCapturedImage(source.path);
+    final name = saved.split(Platform.pathSeparator).last;
+    // A path under a container that no longer exists (an iOS restore or
+    // reinstall recreates the sandbox root): the file lives under the new one.
+    final stale =
+        '${temp.path}${Platform.pathSeparator}old-container'
+        '${Platform.pathSeparator}captures${Platform.pathSeparator}$name';
+
+    expect(
+      await rebaseCapturePaths(<String>[stale, saved, '']),
+      <String, String>{stale: saved},
+    );
+  });
+
+  test('a stale path with no matching file is not rebased', () async {
+    expect(
+      await rebaseCapturePaths(<String>[
+        '${temp.path}${Platform.pathSeparator}gone${Platform.pathSeparator}missing.jpg',
+      ]),
+      isEmpty,
+    );
+  });
+
   test('an unknown extension defaults to .jpg', () async {
     final source = File('${temp.path}/clip.bin')..writeAsBytesSync(<int>[9]);
 
