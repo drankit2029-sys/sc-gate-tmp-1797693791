@@ -24,7 +24,6 @@ import '../common/feature_metrics.dart';
 import '../common/page_width.dart';
 import '../common/semantics_text.dart';
 import '../syllabus/syllabus_seed_loader.dart';
-import 'review_screen.dart';
 
 /// Loads the bundled memory decks; injectable so widget tests can read the
 /// real asset without depending on the test asset bundle.
@@ -91,6 +90,7 @@ class RevisionPlannerScreen extends StatefulWidget {
     this.trainer,
     this.validator,
     this.clock,
+    this.onOpenReview,
   });
 
   final CardRepository cards;
@@ -110,6 +110,12 @@ class RevisionPlannerScreen extends StatefulWidget {
 
   /// Holdout override; null validates on a worker isolate.
   final ForgetRiskValidator? validator;
+
+  /// Opens a review sitting for the given card ids (a drill or the whole
+  /// plan). The host owns the route so Review and the planner do not import
+  /// each other (r97 panel); null explains instead of doing nothing.
+  final Future<void> Function(BuildContext context, List<int> ids)?
+  onOpenReview;
 
   /// Wall clock for the plan, forecast and daily allowance; null is the real
   /// clock. Goldens pin it so "today" is the seeded day.
@@ -421,20 +427,16 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       );
       return;
     }
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (context) => ReviewScreen(
-          cards: widget.cards,
-          reviews: widget.reviews,
-          settings: widget.settings,
-          masteryLoader: widget.masteryLoader,
-          plannedCardIds: ids,
-          // The planner promises a short burst: do not slide into the whole
-          // due queue when it ends; the session offers the rest instead.
-          restrictToPlanned: true,
+    final onDrill = widget.onOpenReview;
+    if (onDrill == null) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          content: Text('Targeted drill is not available on this screen.'),
         ),
-      ),
-    );
+      );
+      return;
+    }
+    await onDrill(context, ids);
     if (mounted) await _load();
   }
 
@@ -452,18 +454,16 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
         if (entry.candidate.id.startsWith('card-'))
           int.tryParse(entry.candidate.id.substring(5)) ?? -1,
     ].where((id) => id >= 0).toList();
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (context) => ReviewScreen(
-          cards: widget.cards,
-          reviews: widget.reviews,
-          settings: widget.settings,
-          masteryLoader: widget.masteryLoader,
-          plannedCardIds: plannedCardIds,
-          restrictToPlanned: true,
+    final onOpen = widget.onOpenReview;
+    if (onOpen == null) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          content: Text('Review is not available on this screen.'),
         ),
-      ),
-    );
+      );
+      return;
+    }
+    await onOpen(context, plannedCardIds);
     if (mounted) await _load();
   }
 

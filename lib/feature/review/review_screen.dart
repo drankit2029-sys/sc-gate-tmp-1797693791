@@ -79,6 +79,22 @@ class _ReviewScreenState extends State<ReviewScreen>
           reviews: widget.reviews,
           settings: widget.settings,
           masteryLoader: widget.masteryLoader,
+          // The drill route stays here: the planner does not import this
+          // screen back (r97 panel).
+          onOpenReview: (context, ids) => Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (context) => ReviewScreen(
+                cards: widget.cards,
+                reviews: widget.reviews,
+                settings: widget.settings,
+                masteryLoader: widget.masteryLoader,
+                plannedCardIds: ids,
+                // A short burst: do not slide into the whole due queue when
+                // it ends; the session offers the rest instead.
+                restrictToPlanned: true,
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -62,6 +62,19 @@ void main() {
               (features: sample.features, lapsed: sample.lapsed),
           ]),
           validator: (rows) async => ForgetRiskModel.beatsBaseline(rows),
+          // The real host (ReviewScreen) owns the drill route; this test
+          // supplies the same one to keep the cycle broken.
+          onOpenReview: (context, ids) => Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (context) => ReviewScreen(
+                cards: CardRepository(db),
+                reviews: ReviewRepository(db, SettingsRepository(db)),
+                settings: SettingsRepository(db),
+                plannedCardIds: ids,
+                restrictToPlanned: true,
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -24,11 +24,14 @@
 	<!--
 		Required-reason APIs used by the app, Flutter and drift/sqlite3.
 		Static cross-check of the dependency sources (2026-12-16): our own
-		code calls File.stat in the capture sweep, and file_picker_darwin,
-		permission_handler_apple, flutter_local_notifications and
-		image_picker_ios use file timestamps or UserDefaults - FileTimestamp
-		(C617.1: timestamp metadata inside the app container) and UserDefaults
-		(CA92.1) are therefore real. DiskSpace and SystemBootTime were not
+		code calls File.stat in the capture sweep, and the plugins macOS
+		actually links (file_picker_darwin, file_selector_macos,
+		flutter_local_notifications, in_app_purchase_storekit,
+		webview_flutter_wkwebview - see GeneratedPluginRegistrant.swift) use
+		file timestamps or UserDefaults - FileTimestamp (C617.1: timestamp
+		metadata inside the app container) and UserDefaults (CA92.1) are
+		therefore real. (An earlier note also named permission_handler_apple
+		and image_picker_ios, which macOS does not register - r97 panel.) DiskSpace and SystemBootTime were not
 		found in any plugin source; they are kept because the prebuilt Flutter
 		engine is the likely consumer. The final word is Xcode's Privacy
 		Report (Product > Archive > Generate Privacy Report) on the shipped
