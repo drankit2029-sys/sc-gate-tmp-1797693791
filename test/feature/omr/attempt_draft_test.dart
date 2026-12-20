@@ -37,13 +37,14 @@ PaperImport _paper({String firstStem = 'Q1', int firstKey = 1}) => PaperImport(
 void main() {
   test('the shared draft builder keeps the window only before a submit', () {
     final now = DateTime(2026, 1, 1, 9);
-    final timer = OmrTimer(
-      answeringDuration: const Duration(minutes: 10),
-      windowDuration: const Duration(minutes: 12),
-      clock: () => now,
-    )
-      ..startWindow()
-      ..start();
+    final timer =
+        OmrTimer(
+            answeringDuration: const Duration(minutes: 10),
+            windowDuration: const Duration(minutes: 12),
+            clock: () => now,
+          )
+          ..startWindow()
+          ..start();
 
     AttemptDraft build({required bool submitted}) => buildAttemptDraft(
       paperId: 'paper-1',
