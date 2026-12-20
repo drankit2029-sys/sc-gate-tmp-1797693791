@@ -11,9 +11,11 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/question/mastery.dart';
 import '../syllabus/chapter_titles.dart';
 import '../syllabus/syllabus_seed_loader.dart';
 import './exam_progress.dart';
+import './mastery_heatmap.dart';
 import '../../data/repositories/question_repository.dart';
 import '../../data/repositories/study_repository.dart';
 import '../common/feature_metrics.dart';
@@ -41,6 +43,10 @@ class ProgressReportScreen extends StatefulWidget {
 class _ProgressReportScreenState extends State<ProgressReportScreen> {
   late Future<ExamProgressReport> _report;
 
+  /// Chapter mastery from the same attempt history; its own future so a
+  /// failure there never hides the exam cards.
+  late Future<Map<String, MasteryState>> _mastery;
+
   /// Syllabus id -> chapter title; empty until loaded (ids are the fallback).
   Map<String, String> _chapterTitles = const <String, String>{};
 
@@ -48,6 +54,7 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
   void initState() {
     super.initState();
     _report = _load();
+    _mastery = widget.questions.masteryByTopic();
     unawaited(_loadChapterTitles());
   }
 
@@ -72,6 +79,7 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
   void _retry() {
     setState(() {
       _report = _load();
+      _mastery = widget.questions.masteryByTopic();
     });
   }
 
@@ -109,6 +117,30 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
                     chapterTitles: _chapterTitles,
                   ),
                 ],
+                FutureBuilder<Map<String, MasteryState>>(
+                  future: _mastery,
+                  builder: (context, snapshot) {
+                    final mastery = snapshot.data;
+                    if (mastery == null) return const SizedBox.shrink();
+                    final cells = <MasteryCell>[
+                      for (final entry in mastery.entries)
+                        if (entry.value.attempts > 0)
+                          (
+                            chapterId: entry.key,
+                            title: _chapterTitles[entry.key] ?? entry.key,
+                            mastery: entry.value.mastery,
+                            attempts: entry.value.attempts,
+                          ),
+                    ];
+                    if (cells.isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(
+                        top: FeatureMetrics.pageGap,
+                      ),
+                      child: MasteryHeatmap(cells: cells),
+                    );
+                  },
+                ),
               ],
             );
           },

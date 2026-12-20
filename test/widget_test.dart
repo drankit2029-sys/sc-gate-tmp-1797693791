@@ -98,14 +98,17 @@ void main() {
   ) async {
     var resets = 0;
     var fail = true;
+    // The reset path opens a dialog, which needs MaterialLocalizations.
     await tester.pumpWidget(
-      StartupFailureApp(
-        error: StateError('database is corrupt'),
-        onRetry: () async {},
-        onReset: () async {
-          resets++;
-          if (fail) throw StateError('disk full');
-        },
+      MaterialApp(
+        home: StartupFailureApp(
+          error: StateError('database is corrupt'),
+          onRetry: () async {},
+          onReset: () async {
+            resets++;
+            if (fail) throw StateError('disk full');
+          },
+        ),
       ),
     );
 
