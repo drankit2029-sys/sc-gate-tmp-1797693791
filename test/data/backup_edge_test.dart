@@ -155,8 +155,8 @@ void main() {
 
     await BackupService(freshDb).importAll(zipFile: zip, filesDir: filesDir);
 
-    final restored = (await freshDb.select(freshDb.questionAttempts).get())
-        .single;
+    final restored =
+        (await freshDb.select(freshDb.questionAttempts).get()).single;
     // The migration's rule: a right answer scored 1, everything else 0.
     expect(restored.score, 1);
     expect(restored.partialCredit, isFalse);

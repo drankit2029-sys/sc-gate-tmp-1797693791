@@ -68,6 +68,15 @@ class StartupFailureApp extends StatefulWidget {
 class _StartupFailureAppState extends State<StartupFailureApp> {
   bool _retrying = false;
 
+  /// The messenger of the app THIS widget builds.
+  ///
+  /// `ScaffoldMessenger.of(context)` from here resolves above our own
+  /// MaterialApp (the state's context is its parent), so it found no
+  /// Scaffold - or none at all when the widget is the root - and the reset
+  /// failure path asserted instead of reporting (r98 panel).
+  final GlobalKey<ScaffoldMessengerState> _messengerKey =
+      GlobalKey<ScaffoldMessengerState>();
+
   Future<void> _confirmReset() async {
     final onReset = widget.onReset;
     if (onReset == null || _retrying) return;
@@ -102,7 +111,7 @@ class _StartupFailureAppState extends State<StartupFailureApp> {
       // dead, and the failure is not an unhandled async error (round 37
       // panel).
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        _messengerKey.currentState?.showSnackBar(
           SnackBar(content: Text('Could not start fresh: $error')),
         );
       }
@@ -136,6 +145,7 @@ class _StartupFailureAppState extends State<StartupFailureApp> {
     return MaterialApp(
       title: 'Study Companion',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: _messengerKey,
       theme: appLightTheme(),
       darkTheme: appDarkTheme(),
       themeMode: ThemeMode.system,

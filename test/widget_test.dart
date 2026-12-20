@@ -130,6 +130,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(resets, 1);
+    // The failure is reported through the app's own messenger, not asserted.
+    expect(find.textContaining('Could not start fresh'), findsOneWidget);
     expect(resetButton().onPressed, isNotNull);
 
     // And it still works once the rename succeeds.
