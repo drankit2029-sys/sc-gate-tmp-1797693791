@@ -434,16 +434,17 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
     final chapterId = risk.chapterId.isEmpty ? null : risk.chapterId;
     // Most overdue first: the old id order drilled the oldest cards even
     // when other ones had been waiting far longer (r99 panel).
-    final drillable = <PlannerCard>[
-      for (final card in _cards)
-        if (card.syllabusItemId == chapterId &&
-            card.phase != CardPhase.newCard.name &&
-            (card.dueAt == null || !card.dueAt!.isAfter(now)))
-          card,
-    ]..sort((a, b) {
-      final byDue = (a.dueAt ?? now).compareTo(b.dueAt ?? now);
-      return byDue != 0 ? byDue : a.id.compareTo(b.id);
-    });
+    final drillable =
+        <PlannerCard>[
+          for (final card in _cards)
+            if (card.syllabusItemId == chapterId &&
+                card.phase != CardPhase.newCard.name &&
+                (card.dueAt == null || !card.dueAt!.isAfter(now)))
+              card,
+        ]..sort((a, b) {
+          final byDue = (a.dueAt ?? now).compareTo(b.dueAt ?? now);
+          return byDue != 0 ? byDue : a.id.compareTo(b.id);
+        });
     final ids = drillable.take(_drillLimit).map((card) => card.id).toList();
     if (ids.isEmpty) {
       // The button is shown for every chapter: say why nothing starts

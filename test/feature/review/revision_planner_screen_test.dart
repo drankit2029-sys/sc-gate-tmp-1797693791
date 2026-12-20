@@ -65,8 +65,9 @@ void main() {
           validator: (rows) async => ForgetRiskModel.beatsBaseline(rows),
           // The real host (ReviewScreen) owns the drill route; this test
           // supplies the same one to keep the cycle broken.
-          onOpenReview: onOpenReview ?? (context, ids) =>
-              Navigator.of(context).push<void>(
+          onOpenReview:
+              onOpenReview ??
+              (context, ids) => Navigator.of(context).push<void>(
                 MaterialPageRoute<void>(
                   builder: (context) => ReviewScreen(
                     cards: CardRepository(db),
@@ -356,10 +357,7 @@ void main() {
     final overdue = await seed('Long overdue', const Duration(days: 3));
 
     List<int>? served;
-    await pump(
-      tester,
-      onOpenReview: (context, ids) async => served = ids,
-    );
+    await pump(tester, onOpenReview: (context, ids) async => served = ids);
     final drill = find.byKey(
       const ValueKey('planner-drill-phy-04-laws-of-motion'),
     );
