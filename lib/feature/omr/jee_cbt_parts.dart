@@ -7,7 +7,7 @@ part of 'jee_cbt_screen.dart';
 extension _JeeCbtParts on _JeeCbtScreenState {
   Widget _questionCard(BuildContext context, int index) {
     final question = _questions[index];
-    final answer = _answers[index];
+    final answer = _run.answers[index];
     final options = question.options ?? const <String>[];
     final numeric = question.type == PaperQuestionType.numeric;
     final marked = answer?.isMarkedForReview ?? false;
@@ -259,10 +259,10 @@ extension _JeeCbtParts on _JeeCbtScreenState {
   Widget _bottomBar() {
     return AttemptNavBar(
       keyPrefix: 'jee',
-      isFirst: _index == 0,
-      isLast: _index == _questions.length - 1,
-      onPrevious: () => _goTo(_index - 1),
-      onNext: () => _goTo(_index + 1),
+      isFirst: _run.index == 0,
+      isLast: _run.index == _questions.length - 1,
+      onPrevious: () => _goTo(_run.index - 1),
+      onNext: () => _goTo(_run.index + 1),
     );
   }
 }

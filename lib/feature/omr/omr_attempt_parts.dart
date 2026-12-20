@@ -6,11 +6,11 @@ part of 'omr_screen.dart';
 
 extension _OmrAttemptParts on _OmrAttemptViewState {
   Widget _questionCard(BuildContext context, PaperQuestion question) {
-    final answer = _answers[_index];
+    final answer = _run.answers[_run.index];
     final options = question.options ?? const <String>[];
     final marked = answer?.isMarkedForReview ?? false;
     return AttemptQuestionCard(
-      index: _index,
+      index: _run.index,
       total: _questions.length,
       marked: marked,
       stem: question.stemText?.trim() ?? '',
@@ -27,14 +27,14 @@ extension _OmrAttemptParts on _OmrAttemptViewState {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ...attemptOptionTiles(
-          index: _index,
+          index: _run.index,
           options: options,
           answer: answer,
           onSelect: _selectOption,
           style: AttemptOptionStyle.neet,
           // A multi-key question toggles a set: the rows are not a radio
           // group then (r98 panel).
-          multi: _questions[_index].answerKeySet.length > 1,
+          multi: _questions[_run.index].answerKeySet.length > 1,
         ),
         const SizedBox(height: FeatureMetrics.controlGap),
         Wrap(
@@ -80,10 +80,10 @@ extension _OmrAttemptParts on _OmrAttemptViewState {
   Widget _bottomBar(BuildContext context) {
     return AttemptNavBar(
       keyPrefix: 'omr',
-      isFirst: _index == 0,
-      isLast: _index == _questions.length - 1,
-      onPrevious: () => _goTo(_index - 1),
-      onNext: () => _goTo(_index + 1),
+      isFirst: _run.index == 0,
+      isLast: _run.index == _questions.length - 1,
+      onPrevious: () => _goTo(_run.index - 1),
+      onNext: () => _goTo(_run.index + 1),
       // The OMR screen repaints the disabled side; the JEE shell has
       // always used the theme's own outline.
       overrideDisabledOutline: true,

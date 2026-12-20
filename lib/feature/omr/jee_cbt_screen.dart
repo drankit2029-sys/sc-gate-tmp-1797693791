@@ -32,6 +32,7 @@ import '../common/attempt_question_card.dart';
 import '../common/feature_metrics.dart';
 import '../common/motion.dart';
 import '../common/omr_timer.dart';
+import 'attempt_run.dart';
 import 'attempt_ticker.dart';
 import '../syllabus/chapter_titles.dart';
 import '../syllabus/syllabus_seed_loader.dart';
@@ -103,15 +104,9 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   late OmrTimer _timer;
   late DateTime _startedAt;
 
-  final Map<int, Answer> _answers = <int, Answer>{};
+  /// The answer sheet and run flags, shared with the OMR shell.
+  final AttemptRun _run = AttemptRun();
   final Map<int, NumericEntry> _numeric = <int, NumericEntry>{};
-  final Set<int> _visited = <int>{};
-  int _index = 0;
-  bool _submitted = false;
-  OmrResult? _result;
-  String? _saveError;
-  bool _draftSaved = true;
-  int? _savedAttemptId;
 
   late final AttemptTicker _ticker;
 
@@ -136,13 +131,13 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     _timer.start();
     if (_questions.isNotEmpty) {
       _timer.enterQuestion(0);
-      _visited.add(0);
+      _run.visited.add(0);
     }
     _attemptRunning = true;
     _ticker = AttemptTicker(
       readTimer: () => _timer,
       interval: widget.tickInterval,
-      canExpire: () => mounted && _result == null && !resumePromptOpen,
+      canExpire: () => mounted && _run.result == null && !resumePromptOpen,
       onExpired: () => unawaited(_finishAttempt()),
     );
     _startTicker();
@@ -210,18 +205,18 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       _questions[index].type == PaperQuestionType.numeric;
 
   @override
-  bool get draftWritable => !_submitted && _result == null;
+  bool get draftWritable => !_run.submitted && _run.result == null;
 
   @override
   Future<bool> writeDraft() async {
     final draft = buildAttemptDraft(
       paperId: widget.paper.paperId,
-      index: _index,
+      index: _run.index,
       startedAt: _startedAt,
       timer: _timer,
-      submitted: _submitted,
-      answers: _answers,
-      visited: _visited.toList()..sort(),
+      submitted: _run.submitted,
+      answers: _run.answers,
+      visited: _run.visited.toList()..sort(),
       numeric: <int, String>{
         for (final entry in _numeric.entries)
           if (entry.value.isNotEmpty) entry.key: entry.value.text,
@@ -285,17 +280,17 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       if (rebuilt.isNotEmpty) numeric[entry.key] = rebuilt;
     }
     setState(() {
-      _answers
+      _run.answers
         ..clear()
         ..addAll(restored.answers);
       _numeric
         ..clear()
         ..addAll(numeric);
-      _visited
+      _run.visited
         ..clear()
         ..addAll(draft.visited)
         ..add(restored.index);
-      _index = restored.index;
+      _run.index = restored.index;
       _startedAt = draft.startedAt;
     });
     final timer = restored.timer;
@@ -311,18 +306,18 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     if (index < 0 || index >= _questions.length) return;
     _timer.enterQuestion(index);
     setState(() {
-      _index = index;
-      _visited.add(index);
+      _run.index = index;
+      _run.visited.add(index);
     });
     scheduleDraftSave();
   }
 
   void _selectOption(int option) {
     AttemptMutations.selectOption(
-      _answers,
-      _index,
+      _run.answers,
+      _run.index,
       option,
-      multi: _questions[_index].isMultiKey,
+      multi: _questions[_run.index].isMultiKey,
     );
     scheduleDraftSave();
     setState(() {});
@@ -353,35 +348,35 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
         : NumericEntry.empty;
   }
 
-  NumericEntry get _entry => _numeric[_index] ?? _emptyEntryFor(_index);
+  NumericEntry get _entry => _numeric[_run.index] ?? _emptyEntryFor(_run.index);
 
   void _enterDigit(int digit) {
     final entry = _entry.appendDigit(digit);
-    _numeric[_index] = entry;
+    _numeric[_run.index] = entry;
     _applyNumeric(entry);
   }
 
   void _enterDot() {
     final entry = _entry.appendDot();
-    _numeric[_index] = entry;
+    _numeric[_run.index] = entry;
     _applyNumeric(entry);
   }
 
   void _backspace() {
     final entry = _entry.backspace();
-    _numeric[_index] = entry;
+    _numeric[_run.index] = entry;
     _applyNumeric(entry);
   }
 
   void _toggleSign() {
     final entry = _entry.toggleSign();
-    _numeric[_index] = entry;
+    _numeric[_run.index] = entry;
     _applyNumeric(entry);
   }
 
   void _clearNumeric() {
-    _numeric[_index] = _emptyEntryFor(_index);
-    _applyNumeric(_numeric[_index]!);
+    _numeric[_run.index] = _emptyEntryFor(_run.index);
+    _applyNumeric(_numeric[_run.index]!);
   }
 
   /// Mirrors the keypad text into the answer sheet. An empty entry keeps a
@@ -389,20 +384,20 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   /// the answer.
   void _applyNumeric(NumericEntry entry) {
     final value = entry.decimalValue;
-    final current = _answers[_index];
+    final current = _run.answers[_run.index];
     final marked = current?.isMarkedForReview ?? false;
     if (value == null) {
       if (marked) {
-        _answers[_index] = const Answer.markedForReview();
+        _run.answers[_run.index] = const Answer.markedForReview();
       } else {
-        _answers.remove(_index);
+        _run.answers.remove(_run.index);
       }
     } else {
       // A decimal entry keeps its exact text; an integer stays the legacy
       // int answer so every stored payload and comparison is unchanged.
       final text = entry.canonicalText;
       final decimal = text.contains('.');
-      _answers[_index] = marked
+      _run.answers[_run.index] = marked
           ? Answer.markedForReview(
               option: decimal ? null : value.toInt(),
               numericText: decimal ? text : null,
@@ -416,37 +411,37 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   }
 
   void _clearAnswer() {
-    if (_answers[_index] == null) return;
-    if (_isNumeric(_index)) {
+    if (_run.answers[_run.index] == null) return;
+    if (_isNumeric(_run.index)) {
       // Keep the paper's numeric mode: an Advanced question accepts two
       // decimals, and an integer-mode entry silently disabled the dot key
       // after Clear (r97 panel).
-      _numeric[_index] = _emptyEntryFor(_index);
+      _numeric[_run.index] = _emptyEntryFor(_run.index);
     }
-    AttemptMutations.clearAnswer(_answers, _index);
+    AttemptMutations.clearAnswer(_run.answers, _run.index);
     scheduleDraftSave();
     setState(() {});
   }
 
   void _toggleMark() {
-    final unmarking = _answers[_index]?.isMarkedForReview ?? false;
-    AttemptMutations.toggleMark(_answers, _index);
-    final option = _answers[_index]?.option;
-    final text = _answers[_index]?.numericText;
+    final unmarking = _run.answers[_run.index]?.isMarkedForReview ?? false;
+    AttemptMutations.toggleMark(_run.answers, _run.index);
+    final option = _run.answers[_run.index]?.option;
+    final text = _run.answers[_run.index]?.numericText;
     // Unmarking a numeric answer must restore its numeric type, which the
     // shared algebra cannot know about.
-    if (unmarking && text != null && _isNumeric(_index)) {
-      _answers[_index] = Answer.numericText(text);
-    } else if (unmarking && option != null && _isNumeric(_index)) {
-      _answers[_index] = Answer.numeric(option);
+    if (unmarking && text != null && _isNumeric(_run.index)) {
+      _run.answers[_run.index] = Answer.numericText(text);
+    } else if (unmarking && option != null && _isNumeric(_run.index)) {
+      _run.answers[_run.index] = Answer.numeric(option);
     }
     scheduleDraftSave();
     setState(() {});
   }
 
   Future<void> _confirmSubmit() async {
-    if (_submitted) return;
-    final answered = AnswerSheet(_answers).answeredCount;
+    if (_run.submitted) return;
+    final answered = AnswerSheet(_run.answers).answeredCount;
     final total = _questions.length;
     final advanced = widget.paper.examConfig == ExamConfigs.jeeAdvanced;
     final message = advanced
@@ -464,15 +459,15 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   }
 
   Future<void> _finishAttempt() async {
-    if (_submitted) return;
-    _submitted = true;
+    if (_run.submitted) return;
+    _run.submitted = true;
     _attemptRunning = false;
     _ticker.stop();
     _timer.finish();
 
     final outcome = await gradeAndArchive(
       paper: widget.paper,
-      answers: _answers,
+      answers: _run.answers,
       timer: _timer,
       startedAt: _startedAt,
       draftKey: _draftKey,
@@ -485,30 +480,30 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
 
     if (!mounted) return;
     setState(() {
-      _result = result;
-      _saveError = save.error;
-      _draftSaved = save.draftSaved;
-      _savedAttemptId = save.attemptId;
+      _run.result = result;
+      _run.saveError = save.error;
+      _run.draftSaved = save.draftSaved;
+      _run.savedAttemptId = save.attemptId;
     });
   }
 
   void _reattempt() {
     setState(() {
-      _answers.clear();
+      _run.answers.clear();
       _numeric.clear();
-      _visited.clear();
-      _index = 0;
-      _result = null;
-      _saveError = null;
-      _draftSaved = true;
-      _savedAttemptId = null;
-      _submitted = false;
+      _run.visited.clear();
+      _run.index = 0;
+      _run.result = null;
+      _run.saveError = null;
+      _run.draftSaved = true;
+      _run.savedAttemptId = null;
+      _run.submitted = false;
       _startedAt = DateTime.now().toUtc();
       _timer = _buildTimer();
       _timer.start();
       if (_questions.isNotEmpty) {
         _timer.enterQuestion(0);
-        _visited.add(0);
+        _run.visited.add(0);
       }
     });
     discardPendingDraft();
@@ -518,11 +513,11 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
 
   @override
   Widget build(BuildContext context) {
-    final result = _result;
+    final result = _run.result;
     // Same leave guard as the OMR shell: a live sitting is not abandoned by
     // one stray back gesture (r92 panel).
     final attemptActive =
-        result == null && !_submitted && _questions.isNotEmpty;
+        result == null && !_run.submitted && _questions.isNotEmpty;
     return AttemptLeaveGuard(
       active: attemptActive,
       draftFlusher: flushDraft,
@@ -565,17 +560,17 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
                     chapterTitles: _chapterTitles,
                     showPerQuestionReview: true,
                     timeSpent: _timer.snapshotTimeSpent(),
-                    saveError: _saveError,
-                    draftSaved: _draftSaved,
+                    saveError: _run.saveError,
+                    draftSaved: _run.draftSaved,
                     onReattempt: _reattempt,
                     onDone: () => Navigator.of(context).maybePop(),
                     onAddWrongAnswersToVault:
-                        _savedAttemptId == null || widget.cards == null
+                        _run.savedAttemptId == null || widget.cards == null
                         ? null
                         : (wrong) => addWrongAnswersToVault(
                             context,
                             widget.cards!,
-                            _savedAttemptId!,
+                            _run.savedAttemptId!,
                             wrong,
                           ),
                   ),
@@ -610,16 +605,16 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
                 switchInCurve: MotionTokens.swapInCurve,
                 switchOutCurve: MotionTokens.swapOutCurve,
                 child: KeyedSubtree(
-                  key: ValueKey('jee-question-$_index'),
-                  child: _questionCard(context, _index),
+                  key: ValueKey('jee-question-$_run.index'),
+                  child: _questionCard(context, _run.index),
                 ),
               ),
               const SizedBox(height: FeatureMetrics.omrSectionGap),
               JeePaletteCard(
                 questions: _questions,
-                answers: _answers,
-                currentIndex: _index,
-                visited: _visited,
+                answers: _run.answers,
+                currentIndex: _run.index,
+                visited: _run.visited,
                 onGoTo: _goTo,
               ),
             ],
