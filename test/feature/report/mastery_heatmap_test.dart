@@ -5,13 +5,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:study_companion/feature/report/mastery_heatmap.dart';
 
+/// The one scheme the app under test and the expectations share.
+final ColorScheme scheme = ColorScheme.fromSeed(
+  seedColor: const Color(0xFF3366AA),
+);
+
 Widget _app(List<MasteryCell> cells) => MaterialApp(
-  home: Scaffold(body: SingleChildScrollView(child: MasteryHeatmap(cells: cells))),
+  theme: ThemeData(colorScheme: scheme),
+  home: Scaffold(
+    body: SingleChildScrollView(child: MasteryHeatmap(cells: cells)),
+  ),
 );
 
 void main() {
-  final scheme = ColorScheme.fromSeed(seedColor: const Color(0xFF3366AA));
-
   test('bands split at the coach weak line', () {
     expect(MasteryBand.of(0), MasteryBand.starting);
     expect(MasteryBand.of(0.3), MasteryBand.shaky);
@@ -63,9 +69,7 @@ void main() {
 
     // Each band has its own fill from the theme roles.
     Color fillOf(String id) {
-      final box = tester.widget<Container>(
-        find.byKey(ValueKey('mastery-$id')),
-      );
+      final box = tester.widget<Container>(find.byKey(ValueKey('mastery-$id')));
       return (box.decoration! as BoxDecoration).color!;
     }
 
