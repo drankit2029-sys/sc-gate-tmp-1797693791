@@ -296,8 +296,10 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           const SizedBox(height: FeatureMetrics.pageGap),
           _CoachCard(
-            // A saved target re-loads the coach card's own copy.
-            key: ValueKey(_examProfile),
+            // A saved target updates the coach card's own copy in place: a
+            // new key would rebuild it and lose the broadcast due stream's
+            // already-delivered first value (r100).
+            externalProfile: _examProfile,
             settings: widget.settings,
             cards: widget.cards,
             attempts: widget.attempts,
@@ -612,6 +614,7 @@ class _CoachCard extends StatefulWidget {
   const _CoachCard({
     super.key,
     required this.settings,
+    this.externalProfile,
     this.questions,
     required this.cards,
     required this.attempts,
@@ -624,6 +627,10 @@ class _CoachCard extends StatefulWidget {
   });
 
   final SettingsRepository settings;
+
+  /// The dashboard's copy of the profile when it just changed (a saved
+  /// first-run target); null otherwise.
+  final ExamProfile? externalProfile;
   final CardRepository cards;
   final AttemptRepository attempts;
 
@@ -648,6 +655,16 @@ class _CoachCardState extends State<_CoachCard> {
   /// The stored profile once loaded; edits update it synchronously, so the
   /// card never shows a stale track while a future resolves.
   ExamProfile? _profile;
+
+  @override
+  void didUpdateWidget(covariant _CoachCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final external = widget.externalProfile;
+    // Identity: a saved profile is a new instance, a plain rebuild is not.
+    if (external != null && !identical(external, oldWidget.externalProfile)) {
+      setState(() => _profile = external);
+    }
+  }
 
   /// The chapter losing the most marks in recent attempts, named - the
   /// plan's targeted-practice action. Null when there is no history.

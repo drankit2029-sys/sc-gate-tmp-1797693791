@@ -349,10 +349,10 @@ void main() {
       );
 
       final cards = find.byType(Card);
-      // Due today, Today goal, Coach plan, Streak, Cause breakdown,
-      // Syllabus completion.
-      expect(cards, findsNWidgets(6));
-      for (var i = 1; i < 6; i++) {
+      // Exam target (no date yet), Due today, Today goal, Coach plan,
+      // Streak, Cause breakdown, Syllabus completion.
+      expect(cards, findsNWidgets(7));
+      for (var i = 1; i < 7; i++) {
         final above = tester.getRect(cards.at(i - 1));
         final below = tester.getRect(cards.at(i));
         expect(
