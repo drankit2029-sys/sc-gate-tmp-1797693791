@@ -122,28 +122,17 @@ extension _PracticeFilters on _PracticeScreenState {
     return value == null || !value.isFinite;
   }
 
+  /// The raw input of the on-screen question, in the core dispatch shape.
+  AnswerInputs get _inputs => (
+    numeric: _numeric.text,
+    text: _text.text,
+    selected: _selected,
+    matrix: _matrix,
+    statements: _statementMarks,
+  );
+
   bool get _canCheck {
     if (_checked) return false;
-    final answer = _current.answer;
-    if (answer is NumericAnswer) {
-      final value = num.tryParse(_numeric.text.trim());
-      return value != null && value.isFinite;
-    }
-    if (answer is OptionAnswer) return _selected.isNotEmpty;
-    if (answer is OrderedAnswer) {
-      // Every item must be placed: a partial arrangement is not an answer.
-      return _selected.length == _current.options.length;
-    }
-    if (answer is MatrixAnswer) {
-      return _matrix.values.any((cols) => cols.isNotEmpty);
-    }
-    if (answer is StatementGridAnswer) {
-      // Every statement needs a mark: a partial grid is not an answer.
-      final options = _current.options;
-      return options.isNotEmpty &&
-          options.every((o) => _statementMarks.containsKey(o.key));
-    }
-    if (answer is TextAnswer) return _text.text.trim().isNotEmpty;
-    return false;
+    return isAnswerComplete(_current, _inputs);
   }
 }

@@ -18,6 +18,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/question/option_order.dart';
+import '../../core/question/answer_inputs.dart';
 import '../../core/question/question.dart';
 import '../../core/question/marking.dart';
 
@@ -598,64 +599,23 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
 
   bool get _isLast => _index + 1 >= _session.length;
 
-  SubmittedAnswer _answerFor(int index) {
-    final question = _session[index];
-    if (question.answer is StatementGridAnswer) {
-      return SubmittedAnswer.statementMarks(
-        Map<String, bool>.of(_statements[index] ?? const {}),
-      );
-    }
-    if (question.answer is TextAnswer) {
-      // Stored as typed: the grader owns normalisation (normaliseText).
-      return SubmittedAnswer.text(_textAnswers[index] ?? '');
-    }
-    if (question.answer is MatrixAnswer) {
-      return SubmittedAnswer.matrix(<String, List<String>>{
-        for (final entry in (_matrix[index] ?? const {}).entries)
-          if (entry.value.isNotEmpty) entry.key: (entry.value.toList()..sort()),
-      });
-    }
-    if (question.answer is NumericAnswer) {
-      final value = num.tryParse((_numericAnswers[index] ?? '').trim());
-      // 'NaN'/'Infinity' parse as num but cannot be graded or stored.
-      return value == null || !value.isFinite
-          ? const SubmittedAnswer.option([])
-          : SubmittedAnswer.numeric(value);
-    }
-    final keys = _mcq[index] ?? const <String>{};
-    if (question.answer is OrderedAnswer) {
-      // Insertion order is the answer for ordering formats.
-      return SubmittedAnswer.ordered(keys.toList());
-    }
-    return SubmittedAnswer.option(keys.toList()..sort());
-  }
+  /// Raw input for [index], in the shape the core dispatch takes.
+  AnswerInputs _inputsAt(int index) => (
+    numeric: _numericAnswers[index] ?? '',
+    text: _textAnswers[index] ?? '',
+    selected: _mcq[index] ?? const <String>{},
+    matrix: _matrix[index] ?? const <String, Set<String>>{},
+    statements: _statements[index] ?? const <String, bool>{},
+  );
 
-  bool _isAnswered(int index) {
-    final question = _session[index];
-    if (question.answer is StatementGridAnswer) {
-      final marks = _statements[index];
-      return marks != null &&
-          question.options.isNotEmpty &&
-          question.options.every((o) => marks.containsKey(o.key));
-    }
-    if (question.answer is TextAnswer) {
-      return (_textAnswers[index] ?? '').trim().isNotEmpty;
-    }
-    if (question.answer is MatrixAnswer) {
-      return (_matrix[index] ?? const {}).values.any((c) => c.isNotEmpty);
-    }
-    if (question.answer is NumericAnswer) {
-      // Unparseable text is not an answer: it used to count as one and was
-      // marked -1 on submit (r89 panel). Practice already rejects it.
-      final value = num.tryParse((_numericAnswers[index] ?? '').trim());
-      return value != null && value.isFinite;
-    }
-    if (question.answer is OrderedAnswer) {
-      // A partial arrangement is not an answer.
-      return (_mcq[index]?.length ?? 0) == question.options.length;
-    }
-    return _mcq[index] != null;
-  }
+  SubmittedAnswer _answerFor(int index) =>
+      buildSubmittedAnswer(_session[index], _inputsAt(index)) ??
+      // Ungradeable entry (an unparseable number): the same empty answer
+      // the screen always built, so it is never counted as attempted.
+      const SubmittedAnswer.option([]);
+
+  bool _isAnswered(int index) =>
+      isAnswerComplete(_session[index], _inputsAt(index));
 
   /// Marks for a partly correct multi-correct answer.
   ///

@@ -21,6 +21,7 @@ import '../../core/mock/mock_paper_builder.dart'
     show jeeMainPattern, neetPattern;
 import '../../core/question/mastery.dart';
 import '../../core/question/option_order.dart';
+import '../../core/question/answer_inputs.dart';
 import '../../core/question/question.dart';
 import 'concept_clearing_screen.dart';
 import '../../data/db/app_database.dart';
@@ -451,31 +452,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
   Future<void> _check() async {
     final question = _current;
-    final SubmittedAnswer submitted;
-    final answer = question.answer;
-    if (answer is NumericAnswer) {
-      final value = num.tryParse(_numeric.text.trim());
-      // 'NaN'/'Infinity' parse as num but cannot be graded or stored.
-      if (value == null || !value.isFinite) return;
-      submitted = SubmittedAnswer.numeric(value);
-    } else if (answer is OptionAnswer) {
-      submitted = SubmittedAnswer.option(_selected.toList()..sort());
-    } else if (answer is OrderedAnswer) {
-      // Insertion order IS the answer; never sort it.
-      submitted = SubmittedAnswer.ordered(_selected.toList());
-    } else if (answer is MatrixAnswer) {
-      submitted = SubmittedAnswer.matrix(<String, List<String>>{
-        for (final entry in _matrix.entries)
-          if (entry.value.isNotEmpty) entry.key: (entry.value.toList()..sort()),
-      });
-    } else if (answer is StatementGridAnswer) {
-      submitted = SubmittedAnswer.statementMarks(Map.of(_statementMarks));
-    } else if (answer is TextAnswer) {
-      // Stored as typed: the grader owns normalisation (normaliseText).
-      submitted = SubmittedAnswer.text(_text.text);
-    } else {
-      return;
-    }
+    final submitted = buildSubmittedAnswer(question, _inputs);
+    if (submitted == null) return;
     final grade = gradeQuestion(question, submitted);
     _stopwatch.stop();
     setState(() {
