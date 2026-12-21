@@ -162,10 +162,19 @@ class QuestionPackLoader {
       // was cheaper but missed a same-length middle edit (r96 panel).
       // Bundle identity is part of the key: two same-length packs from
       // different bundles in one process must not share a stamp (r97 panel).
-      final stamp =
-          _stampCache['${identityHashCode(_bundle)}:$path:${raw.length}'] ??=
-              '$kQuestionPackParserVersion:${raw.length}:'
-              '${stableHash(raw)}';
+      final stampKeyInCache =
+          '${identityHashCode(_bundle)}:$path:${raw.length}';
+      var stamp = _stampCache[stampKeyInCache];
+      if (stamp == null) {
+        // Hashing 38 MB is the same seconds-long UI-isolate stall parsing
+        // was: a large pack hashes off-thread too (r102 panel). Small packs
+        // keep the inline path for widget tests' fake-async zone.
+        final hash = !kIsWeb && raw.length >= _offThreadParseBytes
+            ? await Isolate.run(() => stableHash(raw))
+            : stableHash(raw);
+        stamp = '$kQuestionPackParserVersion:${raw.length}:$hash';
+        _stampCache[stampKeyInCache] = stamp;
+      }
       // Settings values are JSON-encoded text; compare like with like.
       final storedStamp = jsonEncode(stamp);
       try {

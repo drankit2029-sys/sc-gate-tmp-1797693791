@@ -125,6 +125,7 @@ void main() {
           _mcq(0),
           const PaperQuestion(
             correctKey: -1,
+            correctKeyIsSet: false,
             syllabusItemId: 'math-2',
             stemText: 'Evaluate the integral',
           ),

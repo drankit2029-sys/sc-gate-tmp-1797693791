@@ -426,6 +426,16 @@ void main() {
         await _expectGolden(tester, 'shell_home_$mode');
         await _unmount(tester);
       });
+
+      testWidgets('Shell · home · a11y · $mode', (tester) async {
+        // Flutter's own accessibility guidelines over the real shell, not
+        // just raw token contrast (r102 panel).
+        await _pumpShell(tester, db, brightness);
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await _unmount(tester);
+      });
     }
   });
 
