@@ -207,6 +207,35 @@ void main() {
       );
     });
 
+    test('the dropped flag never overrides a real multi-key set', () {
+      // The import format has one flag for "dropped OR multi-correct":
+      // when the paper actually carries several keys the multi-key reading
+      // wins (r89 panel) - a dropped reading would award full marks to
+      // everyone.
+      final paper = _advPaper([
+        PaperQuestion(
+          correctKey: 0,
+          extraCorrectKeys: const <int>[2],
+          droppedOrMultiCorrect: true,
+          syllabusItemId: 'phy-chapter-1',
+          options: const <String>['A', 'B', 'C', 'D'],
+        ),
+      ]);
+
+      final right = grade(
+        paper,
+        AnswerSheet(<int, Answer>{0: Answer.multi(<int>[0, 2])}),
+      );
+      final wrong = grade(
+        paper,
+        AnswerSheet(<int, Answer>{0: Answer.mcq(1)}),
+      );
+
+      expect(right.correct, 1);
+      expect(wrong.correct, 0);
+      expect(wrong.droppedAwarded, 0);
+    });
+
     test('a multi-key question left blank is unattempted', () {
       final paper = _advPaper([
         _multiMcq(key: 0, extraKeys: const <int>[2]),
