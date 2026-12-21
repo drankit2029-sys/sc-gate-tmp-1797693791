@@ -158,6 +158,21 @@ void main() {
     expect(row.causeCounts, <String, int>{'R': 1});
   });
 
+  testWidgets('a row can be removed, but never the last one', (tester) async {
+    await pumpScreen(tester);
+
+    await tester.tap(find.byKey(const ValueKey('quick-log-add-row')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('quick-row-1')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('quick-row-1-remove')));
+    await tester.pump();
+    expect(find.byKey(const ValueKey('quick-row-1')), findsNothing);
+
+    // The last row has no remove action: an empty form is the empty state.
+    expect(find.byKey(const ValueKey('quick-row-0-remove')), findsNothing);
+  });
+
   testWidgets('lowering attempted clamps correct instead of failing save', (
     tester,
   ) async {
