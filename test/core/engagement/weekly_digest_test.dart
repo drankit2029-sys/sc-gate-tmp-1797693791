@@ -68,4 +68,31 @@ void main() {
     // The labels are for the student, not codes.
     expect(Milestone.hundredReviews.label, '100 reviews');
   });
+
+  test('a milestone already shown is not celebrated again', () {
+    // Persisted names, so the card never repeats on every open.
+    final reached = reachedMilestones(
+      totalReviews: 100,
+      fullMocks: 1,
+      chaptersPracticed: 10,
+    );
+    expect(
+      newMilestones(reached: reached, shown: const <String>{}),
+      Milestone.values,
+    );
+    expect(
+      newMilestones(
+        reached: reached,
+        shown: const <String>{'hundredReviews', 'firstFullMock'},
+      ),
+      <Milestone>[Milestone.tenChapters],
+    );
+    expect(
+      newMilestones(
+        reached: reached,
+        shown: Milestone.values.map((m) => m.name).toSet(),
+      ),
+      isEmpty,
+    );
+  });
 }

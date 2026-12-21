@@ -143,3 +143,15 @@ List<Milestone> reachedMilestones({
   if (fullMocks >= 1) Milestone.firstFullMock,
   if (chaptersPracticed >= 10) Milestone.tenChapters,
 ];
+
+/// The reached milestones not shown yet, in the fixed order.
+///
+/// [shown] holds the persisted [Enum.name]s: each milestone is celebrated
+/// once, so the card never repeats it on every open.
+List<Milestone> newMilestones({
+  required Iterable<Milestone> reached,
+  required Set<String> shown,
+}) => <Milestone>[
+  for (final milestone in reached)
+    if (!shown.contains(milestone.name)) milestone,
+];

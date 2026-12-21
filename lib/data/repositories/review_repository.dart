@@ -32,6 +32,9 @@ class ReviewRepository {
   /// (round 32 panel: repositories hid their collaborators).
   final SettingsRepository _settings;
 
+  /// The same store, for screens that persist small UI state (milestones).
+  SettingsRepository get settings => _settings;
+
   /// Every review, oldest first.
   ///
   /// Ties on [reviewedAt] (drift stores whole seconds) break by id: the

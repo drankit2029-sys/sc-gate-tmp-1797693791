@@ -8,6 +8,7 @@
 library;
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -57,6 +58,9 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
   /// hides the digest card.
   late Future<WeeklyDigest> _digest;
 
+  /// Milestones reached for the first time (each is persisted as shown).
+  late Future<List<Milestone>> _milestones;
+
   /// One read of each history per load cycle, shared by the report and the
   /// digest: each used to start its own full-table scan at the same moment
   /// (four queries in flight, r101 panel).
@@ -79,6 +83,42 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
     _report = _load();
     _mastery = widget.questions.masteryByTopic();
     _digest = _loadDigest();
+    _milestones = _loadMilestones();
+  }
+
+  /// Real thresholds over the whole history, each celebrated once.
+  ///
+  /// The reached set is persisted right away: the card shows only the new
+  /// ones, so reopening the report never repeats a milestone.
+  Future<List<Milestone>> _loadMilestones() async {
+    final settings = widget.reviews.settings;
+    const key = 'engagement.milestonesShown';
+    try {
+      final practice = await _practiceHistory;
+      final mocks = await _mockHistory;
+      final reviews = await widget.reviews.allReviews();
+      final reached = reachedMilestones(
+        totalReviews: reviews.length,
+        fullMocks: mocks.where((mock) => mock.rawScore != null).length,
+        chaptersPracticed: practice.map((row) => row.chapterId).toSet().length,
+      );
+      final raw = await settings.getJson(key);
+      final decoded = raw == null ? null : jsonDecode(raw);
+      final shown = decoded is List
+          ? decoded.whereType<String>().toSet()
+          : <String>{};
+      final fresh = newMilestones(reached: reached, shown: shown);
+      if (fresh.isNotEmpty) {
+        await settings.setJson(
+          key,
+          jsonEncode(<String>[for (final m in [...shown, ...fresh.map((m) => m.name)]) m]),
+        );
+      }
+      return fresh;
+    } catch (_) {
+      // An unreadable store just means no celebration; the digest stands.
+      return const <Milestone>[];
+    }
   }
 
   Future<void> _loadChapterTitles() async {
@@ -194,14 +234,23 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
                 ),
                 FutureBuilder<WeeklyDigest>(
                   future: _digest,
-                  builder: (context, snapshot) {
-                    final digest = snapshot.data;
+                  builder: (context, digestSnapshot) {
+                    final digest = digestSnapshot.data;
                     if (digest == null) return const SizedBox.shrink();
                     return Padding(
                       padding: const EdgeInsets.only(
                         top: FeatureMetrics.pageGap,
                       ),
-                      child: _WeeklyDigestCard(digest: digest),
+                      child: FutureBuilder<List<Milestone>>(
+                        future: _milestones,
+                        builder: (context, milestoneSnapshot) =>
+                            _WeeklyDigestCard(
+                              digest: digest,
+                              milestones:
+                                  milestoneSnapshot.data ??
+                                  const <Milestone>[],
+                            ),
+                      ),
                     );
                   },
                 ),
@@ -217,9 +266,12 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
 /// The last seven days in one honest card: real counts, per-subject
 /// accuracy and nothing that manufactures urgency (engagement brief §2).
 class _WeeklyDigestCard extends StatelessWidget {
-  const _WeeklyDigestCard({required this.digest});
+  const _WeeklyDigestCard({required this.digest, required this.milestones});
 
   final WeeklyDigest digest;
+
+  /// Milestones reached for the first time; already persisted as shown.
+  final List<Milestone> milestones;
 
   @override
   Widget build(BuildContext context) {
@@ -268,6 +320,24 @@ class _WeeklyDigestCard extends StatelessWidget {
                   ),
                 ),
             ],
+            // Real thresholds, celebrated once - no confetti economy
+            // (engagement brief §2). Persisted by the parent on load.
+            if (milestones.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: FeatureMetrics.controlGap),
+                child: Wrap(
+                  key: const ValueKey('progress-milestones'),
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    for (final milestone in milestones)
+                      Chip(
+                        avatar: const Icon(Icons.emoji_events_outlined, size: 16),
+                        label: Text(milestone.label),
+                      ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
