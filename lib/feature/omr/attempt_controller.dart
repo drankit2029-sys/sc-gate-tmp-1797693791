@@ -11,9 +11,13 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/import/paper_import.dart';
+import '../../data/repositories/question_repository.dart';
+import '../../data/repositories/study_repository.dart';
 import '../common/omr_timer.dart';
 import 'attempt_draft.dart';
 import 'attempt_run.dart';
+import 'attempt_submit.dart';
 import 'attempt_ticker.dart';
 import 'omr_engine.dart';
 
@@ -100,6 +104,44 @@ class AttemptController {
   void goTo(int index) {
     timer.enterQuestion(index);
     run.goTo(index);
+  }
+
+  /// Grades and archives the sitting, storing the result on [run].
+  ///
+  /// The shell supplies the paper-specific pieces, then refreshes its own
+  /// view: this owns the once-only guard, the run bookkeeping and the clock.
+  Future<OmrResult?> submit({
+    required PaperImport paper,
+    required String draftKey,
+    required AttemptRepository attempts,
+    required QuestionRepository? questions,
+    required Future<({String? error, bool draftSaved})> Function(
+      Future<void> Function() insert,
+    )
+    commit,
+  }) async {
+    if (run.submitted) return null;
+    run.submitted = true;
+    stop();
+    timer.finish();
+    final outcome = await gradeAndArchive(
+      paper: paper,
+      answers: run.answers,
+      timer: timer,
+      startedAt: run.startedAt,
+      draftKey: draftKey,
+      attempts: attempts,
+      questions: questions,
+      commit: commit,
+    );
+    run.recordSubmit(outcome.result, outcome.save);
+    return outcome.result;
+  }
+
+  /// Clears the run and restarts the clock for a reattempt.
+  void reattempt({required bool hasQuestions}) {
+    run.reset();
+    restart(hasQuestions: hasQuestions);
   }
 
   /// Rebuilds and restarts the clock for a reattempt.
