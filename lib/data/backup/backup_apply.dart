@@ -127,8 +127,15 @@ extension BackupApply on BackupService {
             // exporting device's absolute path (including one listed in
             // missingImages) is never carried over, so no card keeps a dangling
             // image path.
+            // The planner accepts either the map key or its value as the
+            // card's stored path, so apply must resolve both - key-only
+            // resolution wrote an image the card then never linked (r101).
             final name = files[imagePath];
-            final entryName = name == null ? null : 'files/$name';
+            final entryName = name != null
+                ? 'files/$name'
+                : files.containsValue(imagePath)
+                ? 'files/$imagePath'
+                : null;
             final restoredPath = entryName == null
                 ? null
                 : restoredPaths[entryName];

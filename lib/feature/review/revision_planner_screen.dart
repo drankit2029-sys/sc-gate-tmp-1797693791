@@ -379,7 +379,26 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       // The holdout is only meaningful chronologically: train on the older
       // examples, score on the newer ones, and use the model only when it
       // beats the FSRS baseline out of sample (r96 panel).
-      final chronological = data.toList()..sort((a, b) => a.at.compareTo(b.at));
+      final chronological = data.toList()
+        ..sort((a, b) {
+          final byTime = a.at.compareTo(b.at);
+          if (byTime != 0) return byTime;
+          // Equal timestamps are common (drift stores whole seconds) and
+          // List.sort is not stable: without a tie-break the holdout split
+          // could differ between opens and flip the validation verdict
+          // (r101 panel). The feature tuple is the sample's own identity.
+          final shared = a.features.length < b.features.length
+              ? a.features.length
+              : b.features.length;
+          for (var i = 0; i < shared; i++) {
+            final byFeature = a.features[i].compareTo(b.features[i]);
+            if (byFeature != 0) return byFeature;
+          }
+          if (a.features.length != b.features.length) {
+            return a.features.length.compareTo(b.features.length);
+          }
+          return a.lapsed == b.lapsed ? 0 : (a.lapsed ? 1 : -1);
+        });
       var validated = false;
       if (distinctCards.length >= ForgetRiskModel.minDistinctCards) {
         final rows = [
