@@ -483,6 +483,19 @@ class AppDatabase extends _$AppDatabase {
         // snapshots so an upgraded card keeps its real scheduler state.
         // One transaction: the loop issues an UPDATE per reviewed card and
         // would otherwise fsync each row.
+        //
+        // Its correlated subqueries probe reviews per card, and a v1
+        // database has no index at all: each probe was a full scan
+        // (r101 panel). Created here, before the loop; the later
+        // _createIndexes steps stay idempotent. Not the full list: the
+        // v3 tables do not exist yet.
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_reviews_card ON reviews (card_id)',
+        );
+        await customStatement(
+          'CREATE INDEX IF NOT EXISTS idx_reviews_card_reviewed '
+          'ON reviews (card_id, reviewed_at)',
+        );
         await transaction(_backfillSchedulerState);
       }
       if (from < 3) {
