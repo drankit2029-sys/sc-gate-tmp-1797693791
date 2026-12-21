@@ -61,8 +61,9 @@ final class FsrsParameterSet {
   bool get canSchedule => weights.length == Fsrs6.defaultWeights.length;
 
   /// What the UI shows: a scheduling notice for every set that cannot run.
-  String get notice =>
-      canSchedule ? '$version parameters' : '$version scheduling not in this build';
+  String get notice => canSchedule
+      ? '$version parameters'
+      : '$version scheduling not in this build';
 }
 
 /// FSRS-6 constants shared by [Scheduler] and [CardState].

@@ -695,9 +695,7 @@ void main() {
 
   group('read-only parameter sets', () {
     test('the FSRS-6 default schedules', () {
-      final set = FsrsParameterSet.parse(
-        Fsrs6.defaultWeights.cast<Object?>(),
-      )!;
+      final set = FsrsParameterSet.parse(Fsrs6.defaultWeights.cast<Object?>())!;
       expect(set.version, 'FSRS-6');
       expect(set.canSchedule, isTrue);
       expect(set.notice, 'FSRS-6 parameters');
@@ -710,17 +708,18 @@ void main() {
       expect(set.canSchedule, isFalse);
       expect(set.notice, 'FSRS-7 scheduling not in this build');
       // And the scheduler itself still refuses it.
-      expect(
-        () => Scheduler(parameters: set.weights),
-        throwsArgumentError,
-      );
+      expect(() => Scheduler(parameters: set.weights), throwsArgumentError);
     });
 
     test('17- and 19-param presets are read, not named beyond their count', () {
-      expect(FsrsParameterSet.parse(List<Object?>.filled(17, 1))!.notice,
-          contains('17-parameter'));
-      expect(FsrsParameterSet.parse(List<Object?>.filled(19, 1))!.canSchedule,
-          isFalse);
+      expect(
+        FsrsParameterSet.parse(List<Object?>.filled(17, 1))!.notice,
+        contains('17-parameter'),
+      );
+      expect(
+        FsrsParameterSet.parse(List<Object?>.filled(19, 1))!.canSchedule,
+        isFalse,
+      );
     });
 
     test('unknown counts and non-finite weights are rejected', () {
