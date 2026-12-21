@@ -692,4 +692,42 @@ void main() {
       expect(reviewed.algorithmVersion, 'FSRS-6');
     });
   });
+
+  group('read-only parameter sets', () {
+    test('the FSRS-6 default schedules', () {
+      final set = FsrsParameterSet.parse(
+        Fsrs6.defaultWeights.cast<Object?>(),
+      )!;
+      expect(set.version, 'FSRS-6');
+      expect(set.canSchedule, isTrue);
+      expect(set.notice, 'FSRS-6 parameters');
+    });
+
+    test('a 34-param FSRS-7 preset is read but never scheduled', () {
+      final set = FsrsParameterSet.parse(List<Object?>.filled(34, 0.5))!;
+      expect(set.version, 'FSRS-7');
+      expect(set.weights, hasLength(34));
+      expect(set.canSchedule, isFalse);
+      expect(set.notice, 'FSRS-7 scheduling not in this build');
+      // And the scheduler itself still refuses it.
+      expect(
+        () => Scheduler(parameters: set.weights),
+        throwsArgumentError,
+      );
+    });
+
+    test('17- and 19-param presets are read, not named beyond their count', () {
+      expect(FsrsParameterSet.parse(List<Object?>.filled(17, 1))!.notice,
+          contains('17-parameter'));
+      expect(FsrsParameterSet.parse(List<Object?>.filled(19, 1))!.canSchedule,
+          isFalse);
+    });
+
+    test('unknown counts and non-finite weights are rejected', () {
+      expect(FsrsParameterSet.parse(List<Object?>.filled(20, 1)), isNull);
+      expect(FsrsParameterSet.parse(<Object?>[1, double.nan]), isNull);
+      expect(FsrsParameterSet.parse(<Object?>['x']), isNull);
+      expect(FsrsParameterSet.parse(const <Object?>[]), isNull);
+    });
+  });
 }

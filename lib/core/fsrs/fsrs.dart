@@ -18,6 +18,53 @@
 
 import 'dart:math' as math;
 
+/// A stored FSRS parameter set, possibly written by another version.
+///
+/// FEATURE_SET §2 row 2: this build schedules FSRS-6 only, but a preset
+/// from a newer (or older) FSRS must still parse, store and display - 34
+/// weights is FSRS-7, 17 and 19 are older counts - and must never be
+/// scheduled. [Scheduler] keeps its exact 21-weight requirement; this type
+/// is the read-only side.
+final class FsrsParameterSet {
+  const FsrsParameterSet._(this.weights, this.version);
+
+  /// Reads a stored weight list, or null when it is not a known count or
+  /// carries a non-finite weight.
+  static FsrsParameterSet? parse(List<Object?> raw) {
+    final weights = <double>[];
+    for (final value in raw) {
+      if (value is! num || !value.isFinite) return null;
+      weights.add(value.toDouble());
+    }
+    final version = versionForCount(weights.length);
+    if (version == null) return null;
+    return FsrsParameterSet._(List<double>.unmodifiable(weights), version);
+  }
+
+  /// The display version for a parameter count, or null when unknown.
+  ///
+  /// Only the counts the spec names get a version name; the rest stay by
+  /// count so nothing is claimed about an algorithm this build does not
+  /// know.
+  static String? versionForCount(int count) => switch (count) {
+    17 => 'FSRS (17-parameter)',
+    19 => 'FSRS (19-parameter)',
+    21 => Fsrs6.algorithmVersion,
+    34 => 'FSRS-7',
+    _ => null,
+  };
+
+  final List<double> weights;
+  final String version;
+
+  /// Only the FSRS-6 set schedules in this build.
+  bool get canSchedule => weights.length == Fsrs6.defaultWeights.length;
+
+  /// What the UI shows: a scheduling notice for every set that cannot run.
+  String get notice =>
+      canSchedule ? '$version parameters' : '$version scheduling not in this build';
+}
+
 /// FSRS-6 constants shared by [Scheduler] and [CardState].
 abstract final class Fsrs6 {
   /// Algorithm version stored per card/preset (FEATURE_SET §2 row 2).
