@@ -256,6 +256,8 @@ void main() {
             stateAfter: 'review',
           ),
         );
+    // The allowance line renders beside the new-card count.
+    await CardRepository(db).insertCard(front: 'Fresh', back: 'Answer');
     await pump(tester, clock: () => now);
 
     // One card was introduced today: 19 remain.

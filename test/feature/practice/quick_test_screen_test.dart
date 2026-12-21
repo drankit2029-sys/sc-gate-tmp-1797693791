@@ -258,6 +258,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quick-test-confirm')));
     await tester.pumpAndSettle();
 
+    // Probe: dump every row label before asserting.
+    debugPrint(
+      'ROW LABELS: ${tester.widgetList<Text>(find.byType(Text)).map((text) => text.data).whereType<String>().where((text) => text.contains('·')).toList()}',
+    );
     expect(find.text('+0 · wrong'), findsOneWidget);
     expect(find.text('+0 · partial'), findsNothing);
     // The summary agrees with the row.
