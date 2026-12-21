@@ -128,11 +128,15 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
         // [visible] matters too: the shell keeps the banner mounted on
         // non-ad tabs, so route currency alone let a pending UMP form pop
         // over Review (round 38 panel, two shards).
-        stillWanted: () => consentStillWanted(
-          mounted: mounted,
-          visible: widget.visible,
-          routeCurrent: ModalRoute.of(context)?.isCurrent ?? false,
-        ),
+        // `mounted &&` short-circuits: the route lookup on a deactivated
+        // context would assert before consentStillWanted sees mounted (r101).
+        stillWanted: () =>
+            mounted &&
+            consentStillWanted(
+              mounted: mounted,
+              visible: widget.visible,
+              routeCurrent: ModalRoute.of(context)?.isCurrent ?? false,
+            ),
       );
 
   @override
