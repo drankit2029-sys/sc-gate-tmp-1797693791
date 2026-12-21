@@ -38,7 +38,7 @@ import '../common/question_diagram.dart';
 import '../common/statement_grid_input.dart';
 import '../common/option_row.dart';
 import '../common/motion.dart';
-import 'matrix_input.dart';
+import '../common/matrix_input.dart';
 import 'practice_session.dart';
 import 'question_pack_loader.dart';
 import 'quick_test_setup_screen.dart';
