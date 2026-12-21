@@ -34,7 +34,7 @@ import '../common/motion.dart';
 import '../common/omr_timer.dart';
 import '../common/option_row.dart';
 import '../common/statement_grid_input.dart';
-import '../omr/multi_key_scheme.dart';
+import '../../core/question/multi_key_scheme.dart';
 import 'matrix_input.dart';
 import 'practice_session.dart';
 import 'question_pack_loader.dart';

@@ -3,7 +3,7 @@
 // 0 empty, -1 for any wrong option (2026; 2025 was -2).
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:study_companion/feature/omr/multi_key_scheme.dart';
+import 'package:study_companion/core/question/multi_key_scheme.dart';
 
 void main() {
   test('all correct options selected earns +4', () {

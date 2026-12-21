@@ -21,7 +21,7 @@ library;
 import '../../core/attempt/answer.dart';
 import '../../core/import/import_values.dart';
 import '../../core/import/paper_import.dart';
-import 'multi_key_scheme.dart';
+import '../../core/question/multi_key_scheme.dart';
 
 export '../../core/attempt/answer.dart';
 
