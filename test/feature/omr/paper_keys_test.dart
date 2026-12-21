@@ -111,6 +111,32 @@ void main() {
     expect(restored.questions.single.isMultiKey, isTrue);
   });
 
+  test('a -1 key in the fingerprinted form is a real answer', () {
+    // The map form stores null for keyless, so a stored -1 there is a
+    // corrected numerical key, not the legacy "missing" marker (r102).
+    const keyless = PaperImport(
+      paperId: 'n',
+      sourceLabel: 'S',
+      examConfig: 'jee-main',
+      sittingLabel: 'S',
+      durationMin: 10,
+      marks: Marks.standard,
+      questions: [
+        PaperQuestion(syllabusItemId: 'math-2'),
+      ],
+    );
+    final edited = keyless.withQuestions([
+      keyless.questions.single.withCorrectKeys(<int>{-1}),
+    ]);
+    final stored = encodePaperKeys(
+      edited,
+      identity: paperContentFingerprint(keyless),
+    );
+    final restored = applyPaperKeys(keyless, stored);
+    expect(restored.questions.single.answerKeys, <int>[-1]);
+    expect(restored.questions.single.hasCorrectKey, isTrue);
+  });
+
   test('the settings key is per paper', () {
     expect(paperKeysSetting('p1'), isNot(paperKeysSetting('p2')));
   });

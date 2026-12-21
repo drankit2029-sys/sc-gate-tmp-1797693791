@@ -125,7 +125,15 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
       // and the grading engine accept them); only a non-number is invalid
       // (r92 panel). A decimal is a real JEE Advanced key (0.25), so it is
       // accepted and canonicalised to two places (r96 panel).
-      final parsed = num.tryParse(_numeric[index].text.trim());
+      final text = _numeric[index].text.trim();
+      if (text.isEmpty && !question.hasCorrectKey) {
+        // A keyless numeric question stays keyless: an untouched field is
+        // not an error, and Start already decides whether the paper can
+        // begin without it (r102 panel).
+        edited.add(question);
+        continue;
+      }
+      final parsed = num.tryParse(text);
       if (parsed == null) {
         setState(() {
           _numericValid[index] = false;

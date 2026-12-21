@@ -161,7 +161,13 @@ class ReviewSession {
     // null due date, and `gradedDue != null` then said "not rescheduled"
     // forever, so its fresh emission was suppressed (r99 panel).
     if (!_gradedDueAt.containsKey(item.cardId)) return false;
-    return _gradedDueAt[item.cardId] != item.dueAt;
+    // A genuine reschedule always moves the due date FORWARD. Inequality
+    // alone re-admitted an OLDER emission after a second grading
+    // overwrote the stored due (r102 panel).
+    final gradedDue = _gradedDueAt[item.cardId];
+    final due = item.dueAt;
+    if (gradedDue == null) return due != null;
+    return due != null && gradedDue.isBefore(due);
   }
 
   /// Rolls a [grade] back after an Undo: the card is unmarked, the completed

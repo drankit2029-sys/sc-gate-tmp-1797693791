@@ -211,6 +211,21 @@ void main() {
       expect(session.current?.cardId, 1);
     });
 
+    test('a pre-grade snapshot after a second grading is suppressed', () {
+      final session = ReviewSession([_item(1)]);
+      session.grade(Rating.again);
+      // Re-served at its learning step and graded a second time.
+      final second = _item(1, dueAt: DateTime.utc(2026, 1, 1, 0, 10));
+      session.sync([second]);
+      session.grade(Rating.again, item: second);
+
+      // A late emission of the ORIGINAL snapshot (due before both grades)
+      // differed from the latest stored due, so the equality check
+      // re-served it for a duplicate third grading (r102 panel).
+      session.sync([_item(1)]);
+      expect(session.isFinished, isTrue);
+    });
+
     test('sync drops a current card that vanished from the snapshot', () {
       final session = ReviewSession([_item(1), _item(2)]);
 

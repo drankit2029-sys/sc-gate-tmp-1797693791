@@ -50,9 +50,13 @@ PaperImport applyPaperKeys(PaperImport paper, String? stored) {
   // One key entry per question: a list of option keys, or the text of a
   // decimal numeric key; an empty list means "no key stored".
   List<Object> keys;
+  // Only the legacy bare list wrote -1 for "no key": the fingerprinted form
+  // stores null, so a -1 there is a real numerical answer (r102 panel).
+  var legacy = false;
   try {
     final decoded = jsonDecode(stored);
     final Object? raw = decoded is Map ? decoded['keys'] : decoded;
+    legacy = decoded is List;
     if (decoded is Map && raw is List) {
       // Stored against a fingerprint: ignore it when the paper body changed
       // (re-imported with corrections), or the old keys would grade the new
@@ -93,7 +97,8 @@ PaperImport applyPaperKeys(PaperImport paper, String? stored) {
       // keeps it (a negative numerical answer is only real once a key was
       // actually entered - r93 panel).
       else if ((keys[index] as List<int>).isEmpty ||
-          ((keys[index] as List<int>).length == 1 &&
+          (legacy &&
+              (keys[index] as List<int>).length == 1 &&
               (keys[index] as List<int>).single == -1 &&
               !paper.questions[index].hasCorrectKey))
         paper.questions[index]

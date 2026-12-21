@@ -30,7 +30,10 @@ PaperImport _paper() => PaperImport(
 
 void main() {
   /// Opens the editor and returns a holder the pop result lands in.
-  Future<List<List<PaperQuestion>?>> openEditor(WidgetTester tester) async {
+  Future<List<List<PaperQuestion>?>> openEditor(
+    WidgetTester tester, {
+    PaperImport? paper,
+  }) async {
     final popped = <List<PaperQuestion>?>[null];
     await tester.pumpWidget(
       MaterialApp(
@@ -41,7 +44,8 @@ void main() {
                 popped[0] = await Navigator.of(context)
                     .push<List<PaperQuestion>>(
                       MaterialPageRoute<List<PaperQuestion>>(
-                        builder: (_) => AnswerKeyEditor(paper: _paper()),
+                        builder: (_) =>
+                            AnswerKeyEditor(paper: paper ?? _paper()),
                       ),
                     );
               },
@@ -102,6 +106,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Answer key'), findsNothing);
     expect(popped.single![1].correctKey, 7);
+  });
+
+  testWidgets('a keyless numeric question does not block saving', (
+    tester,
+  ) async {
+    // Start already allows a paper whose only keyless questions are dropped
+    // numeric ones; the editor must not be stricter than Start (r102 panel).
+    final popped = await openEditor(
+      tester,
+      paper: PaperImport(
+        paperId: 'p2',
+        sourceLabel: 'Test paper',
+        examConfig: 'jee-main',
+        sittingLabel: 'Sitting 1',
+        durationMin: 60,
+        questions: <PaperQuestion>[
+          _mcq(0),
+          const PaperQuestion(
+            syllabusItemId: 'math-2',
+            stemText: 'Evaluate the integral',
+          ),
+        ],
+        marks: Marks.standard,
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('answer-key-0-2')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('answer-key-save')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Answer key'), findsNothing);
+    final edited = popped.single;
+    expect(edited![0].correctKey, 2);
+    expect(edited[1].hasCorrectKey, isFalse, reason: 'stays keyless');
   });
 
   testWidgets('a decimal numeric key saves as two-decimal text', (

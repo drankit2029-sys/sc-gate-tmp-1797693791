@@ -301,10 +301,11 @@ extension _QuickTestDraft on _QuickTestScreenState {
     // The question's own exam decides, not the setup filter: a JEE Advanced
     // item in an "Any" test earns the same subset award as in a JEE-filtered
     // one (r95 panel).
+    // No option-count guard: gradeMultiKey reads the official table by
+    // correct-key count, and JEE Advanced has 5-option multi items (r102).
     if (question.exam != 'JEE_ADV' ||
         answer is! OptionAnswer ||
-        selected == null ||
-        question.options.length != 4) {
+        selected == null) {
       return 0;
     }
     final correctIndexes = <int>{

@@ -49,3 +49,46 @@ String answerLabel(Question question, QuestionAnswer answer) {
   if (answer is TextAnswer) return answer.accepted.join(' / ');
   return 'see the worked solution';
 }
+
+/// The student's own answer, read back the same way as the key.
+///
+/// The quick-test result row showed only the correct answer, so a wrong row
+/// could not explain the mistake (r102 panel).
+String submittedAnswerLabel(Question question, SubmittedAnswer submitted) {
+  final keys = submitted.optionKeys;
+  if (keys != null) {
+    if (keys.isEmpty) return 'nothing';
+    if (question.options.isEmpty) return keys.join(', ');
+    // The letters the student SAW, matching [answerLabel].
+    final labels = {
+      for (final display in displayOptions(question))
+        display.option.key: display.label,
+    };
+    final texts = [
+      for (final o in question.options)
+        if (keys.contains(o.key)) '${labels[o.key] ?? o.key}: ${o.text}',
+    ];
+    return texts.isEmpty ? keys.join(', ') : texts.join('; ');
+  }
+  if (submitted.numeric case final value?) return '$value';
+  if (submitted.mapping case final mapping?) {
+    return [
+      for (final entry in mapping.entries)
+        '${entry.key} -> ${entry.value.join(', ')}',
+    ].join('; ');
+  }
+  if (submitted.order case final order?) {
+    final byKey = {
+      for (final option in question.options) option.key: option.text,
+    };
+    return order.map((item) => byKey[item] ?? item).join(' -> ');
+  }
+  if (submitted.marks case final marks?) {
+    return [
+      for (final entry in marks.entries)
+        '${entry.key}: ${entry.value ? 'true' : 'false'}',
+    ].join('; ');
+  }
+  if (submitted.text case final text?) return text;
+  return 'nothing';
+}

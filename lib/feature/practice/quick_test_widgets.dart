@@ -234,6 +234,15 @@ class _ResultRow extends StatelessWidget {
               color: scheme.onSurfaceVariant,
             ),
           ),
+          // A review without the student's own answer cannot explain the
+          // mistake (r102 panel); skipped rows have nothing to show.
+          if (result.answered)
+            Text(
+              'Your answer: ${submittedAnswerLabel(result.question, result.submitted)}',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
           if (result.question.explanation != null &&
               result.question.explanation!.isNotEmpty) ...[
             const SizedBox(height: 4),

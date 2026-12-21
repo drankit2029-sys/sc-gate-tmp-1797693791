@@ -44,6 +44,21 @@ const String _multiPack = '''
 ]}
 ''';
 
+// JEE Advanced has 5-option multi items; the official subset table is by
+// correct-key count, not option count (r102 panel).
+const String _advancedMultiPack = '''
+{"pack_id":"qt5","version":1,"questions":[
+{"id":"qt_adv_1","exam":"JEE_ADV","examMask":2,"subject":"CHEMISTRY",
+ "chapterId":"C-05-01","type":"MCQ_MULTI","difficulty":3,
+ "stemJson":{"text":"Which statements are true?"},
+ "optionsJson":[{"key":"A","text":"a"},{"key":"B","text":"b"},
+   {"key":"C","text":"c"},{"key":"D","text":"d"},{"key":"E","text":"e"}],
+ "answerJson":{"correct":["A","C","E"]},
+ "solutionJson":{"steps":["a, c and e"]},
+ "explanation":"a, c and e are true.","tagsJson":[],"source":"original"}
+]}
+''';
+
 const String _mixedExamPack = '''
 {"pack_id":"qt4","version":1,"questions":[
 {"id":"qt_neet_1","exam":"NEET","examMask":4,"subject":"PHYSICS",
@@ -408,6 +423,46 @@ void main() {
     await db.close();
   });
 
+  testWidgets('a 5-option Advanced multi pays the official subset table', (
+    tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repo = QuestionRepository(db);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appLightTheme(),
+        home: QuickTestScreen(
+          questions: repo,
+          questionCount: 1,
+          duration: const Duration(minutes: 15),
+          loader: QuestionPackLoader(
+            repository: repo,
+            bundle: FakePackBundle(content: _advancedMultiPack),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Two of the three correct keys: +2, the same table the OMR engine pays
+    // (the old 4-option guard scored this 0 - r102 panel).
+    await tester.tap(find.byKey(const ValueKey('quick-test-option-A')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('quick-test-option-C')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('quick-test-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quick-test-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('+2 · partial'), findsOneWidget);
+    final session = await db.select(db.testSessions).get();
+    expect(session.single.scoreRaw, 2);
+
+    await _unmount(tester);
+    await db.close();
+  });
+
   testWidgets('a correct subset of a multi answer is partial, not wrong', (
     tester,
   ) async {
@@ -440,6 +495,8 @@ void main() {
 
     expect(find.textContaining('0 correct · 1 partial'), findsOneWidget);
     expect(find.text('+0 · partial'), findsOneWidget);
+    // The row reads back what the student chose, not only the key (r102).
+    expect(find.textContaining('Your answer:'), findsOneWidget);
     final session = await db.select(db.testSessions).get();
     expect(session.single.scoreRaw, 0);
     final attempts = await db.select(db.questionAttempts).get();
