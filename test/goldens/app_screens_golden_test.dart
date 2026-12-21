@@ -429,6 +429,28 @@ void main() {
     }
   });
 
+  group('wide window', () {
+    late AppDatabase db;
+
+    setUp(() {
+      db = AppDatabase(NativeDatabase.memory());
+    });
+
+    tearDown(() => db.close());
+
+    for (final brightness in Brightness.values) {
+      final mode = brightness == Brightness.light ? 'light' : 'dark';
+
+      testWidgets('Shell · home · wide · $mode', (tester) async {
+        // The rail layout and the capped content column only exist past
+        // 720 px; a phone golden can never see them (r101 panel).
+        await _pumpShell(tester, db, brightness, surface: _wideSurface);
+        await _expectGolden(tester, 'shell_home_wide_$mode');
+        await _unmount(tester);
+      });
+    }
+  });
+
   group('empty vault', () {
     late AppDatabase db;
 
@@ -461,15 +483,21 @@ void main() {
 // Golden plumbing
 // ---------------------------------------------------------------------------
 
-/// Phone-portrait surface used for every golden (Pixel-like).
+/// Phone-portrait surface used for most goldens (Pixel-like).
 const Size _phoneSurface = Size(411, 891);
+
+/// Desktop surface: the navigation rail and the capped content column
+/// (r101 panel: every golden was phone-portrait, so a rail regression
+/// would pass CI).
+const Size _wideSurface = Size(1280, 800);
 
 Future<void> _pumpScreen(
   WidgetTester tester,
   Widget screen, {
   required Brightness brightness,
+  Size surface = _phoneSurface,
 }) async {
-  tester.view.physicalSize = _phoneSurface;
+  tester.view.physicalSize = surface;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
@@ -500,9 +528,10 @@ Future<void> _expectGolden(WidgetTester tester, String name) async {
 Future<void> _pumpShell(
   WidgetTester tester,
   AppDatabase db,
-  Brightness brightness,
-) async {
-  tester.view.physicalSize = _phoneSurface;
+  Brightness brightness, {
+  Size surface = _phoneSurface,
+}) async {
+  tester.view.physicalSize = surface;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
