@@ -283,46 +283,66 @@ class _DashboardScreenState extends State<DashboardScreen>
             _ExamSetupCard(profile: _examProfile!, onSave: _saveExamProfile),
             const SizedBox(height: FeatureMetrics.pageGap),
           ],
-          _DueTodayCard(
-            cards: widget.cards,
-            dueCount: _dueStream,
-            active: tabVisible,
+          KeyedSubtree(
+            key: const ValueKey('dashboard-due-card'),
+            child: _DueTodayCard(
+              cards: widget.cards,
+              dueCount: _dueStream,
+              active: tabVisible,
+            ),
           ),
           const SizedBox(height: FeatureMetrics.pageGap),
-          _TodayGoalCard(
-            activityDates: _activityStream,
-            settings: widget.settings,
-            onStartReview: widget.onStartReview,
+          KeyedSubtree(
+            key: const ValueKey('dashboard-today-card'),
+            child: _TodayGoalCard(
+              activityDates: _activityStream,
+              settings: widget.settings,
+              onStartReview: widget.onStartReview,
+            ),
           ),
           const SizedBox(height: FeatureMetrics.pageGap),
-          _CoachCard(
-            // A saved target updates the coach card's own copy in place: a
-            // new key would rebuild it and lose the broadcast due stream's
-            // already-delivered first value (r100).
-            externalProfile: _examProfile,
-            settings: widget.settings,
-            cards: widget.cards,
-            attempts: widget.attempts,
-            questions: widget.questions,
-            seedFuture: _seedFuture,
-            dueCount: _dueStream,
-            activityDates: _activityStream,
-            onStartReview: widget.onStartReview,
-            onOpenMock: _openOmr,
-            onOpenPractice: widget.questions == null ? null : _openPracticeFor,
+          KeyedSubtree(
+            key: const ValueKey('dashboard-coach-card'),
+            child: _CoachCard(
+              // A saved target updates the coach card's own copy in place: a
+              // new key would rebuild it and lose the broadcast due stream's
+              // already-delivered first value (r100).
+              externalProfile: _examProfile,
+              settings: widget.settings,
+              cards: widget.cards,
+              attempts: widget.attempts,
+              questions: widget.questions,
+              seedFuture: _seedFuture,
+              dueCount: _dueStream,
+              activityDates: _activityStream,
+              onStartReview: widget.onStartReview,
+              onOpenMock: _openOmr,
+              onOpenPractice: widget.questions == null
+                  ? null
+                  : _openPracticeFor,
+            ),
           ),
           // Card rhythm is [FeatureMetrics.pageGap] (round-46 exact page bands
           // y138-153 / y244-259 / y440-455 between the 2 px card sides), the
           // same section gap every screen uses - not a dashboard-only 16.
           const SizedBox(height: FeatureMetrics.pageGap),
-          _StreakCard(activityDates: _activityStream),
+          KeyedSubtree(
+            key: const ValueKey('dashboard-streak-card'),
+            child: _StreakCard(activityDates: _activityStream),
+          ),
           const SizedBox(height: FeatureMetrics.pageGap),
-          _CauseBreakdown(cards: widget.cards, active: tabVisible),
+          KeyedSubtree(
+            key: const ValueKey('dashboard-cause-card'),
+            child: _CauseBreakdown(cards: widget.cards, active: tabVisible),
+          ),
           const SizedBox(height: FeatureMetrics.pageGap),
-          _SyllabusCompletionCard(
-            active: tabVisible,
-            progress: widget.progress,
-            seedFuture: _seedFuture,
+          KeyedSubtree(
+            key: const ValueKey('dashboard-syllabus-card'),
+            child: _SyllabusCompletionCard(
+              active: tabVisible,
+              progress: widget.progress,
+              seedFuture: _seedFuture,
+            ),
           ),
           const SizedBox(height: FeatureMetrics.sectionGap),
           Heading('Quick actions', style: theme.textTheme.titleMedium),
