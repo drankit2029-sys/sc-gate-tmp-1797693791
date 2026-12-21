@@ -276,8 +276,6 @@ WHERE NOT EXISTS (
   /// graded, so a large backlog is never loaded into memory).
   static const int dueWindow = 200;
 
-  /// Due cards served at once by the review queue (it slides as cards are
-  /// graded, so a large backlog is never loaded into memory).
   static String _escapeLike(String raw) =>
       raw.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_');
 

@@ -14,7 +14,9 @@
 // Deviations from py-fsrs, per project spec: desired retention clamped to
 // [0.85, 0.95] (py-fsrs stores it raw); fuzz draw is seeded-deterministic
 // instead of unseeded `random()` (ranges/gate unchanged); non-UTC inputs are
-// converted to UTC instead of raising (py-fsrs rejects naive datetimes).
+// converted to UTC instead of raising (py-fsrs rejects naive datetimes);
+// the long-term stability updates are floored at 0.001 where py-fsrs does
+// not clamp (inert in practice: S never legitimately drops that low).
 
 import 'dart:math' as math;
 

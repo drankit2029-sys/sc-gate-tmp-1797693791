@@ -294,6 +294,7 @@ extension BackupApply on BackupService {
     final settingRows = rows.settings;
     final entitlementRows = rows.entitlement;
     var droppedImages = 0;
+    var droppedSettings = 0;
     final counts = await _db.transaction(() async {
       final localEntitlement = await (_db.select(
         _db.entitlement,
@@ -357,7 +358,6 @@ extension BackupApply on BackupService {
       // already parsed and validated, so each table goes in one batch
       // (r99 panel).
       final settingInserts = <SettingRow>[];
-      var droppedSettings = 0;
       for (final row in settingRows) {
         final setting = _sanitizedSetting(row);
         if (setting != null) {

@@ -5,7 +5,6 @@
 /// headline-sized app name.
 library;
 
-import 'dart:async';
 import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart';

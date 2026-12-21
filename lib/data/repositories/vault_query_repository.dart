@@ -62,7 +62,6 @@ extension DueQueueQueries on CardRepository {
     )..addColumns([count])).map((row) => row.read(count) ?? 0).watchSingle();
   }
 
-  /// Never-reviewed cards (no due date yet).
   /// New cards the daily allowance still admits today, re-read on the
   /// cards table and the queue tick (reviews are picked up by the tick).
   Stream<int> watchNewAllowance(DateTime now) =>
@@ -77,6 +76,7 @@ extension DueQueueQueries on CardRepository {
         return left < 0 ? 0 : left;
       });
 
+  /// Never-reviewed cards (no due date yet).
   Stream<int> watchNewCount() {
     final count = _db.cards.id.count();
     final query = _db.selectOnly(_db.cards)
