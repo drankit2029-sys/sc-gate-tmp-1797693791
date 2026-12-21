@@ -121,7 +121,7 @@ void main() {
       sittingLabel: 'S',
       durationMin: 10,
       marks: Marks.standard,
-      questions: [PaperQuestion(syllabusItemId: 'math-2')],
+      questions: [PaperQuestion(correctKey: -1, syllabusItemId: 'math-2')],
     );
     final edited = keyless.withQuestions([
       keyless.questions.single.withCorrectKeys(<int>{-1}),

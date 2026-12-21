@@ -137,6 +137,24 @@ void main() {
     expect(report.questions, isNotEmpty); // the good template still compiles
   });
 
+  test('a broken template caps its error list', () {
+    // One bad expression over a 50-combination domain must not build 50
+    // error strings (r102 panel).
+    final template = projectileTemplate()
+      ..['answer'] = 'unknownFn(u)'
+      ..['params'] = {
+        'u': {'min': 1, 'max': 50, 'step': 1},
+        'theta': {
+          'values': [30, 45, 60],
+        },
+      };
+    final report = compilePack('broken', [template]);
+    final errors = report.templateReports.single.errors;
+    expect(report.questions, isEmpty);
+    expect(errors, hasLength(maxTemplateErrors + 1));
+    expect(errors.last, contains('suppressed'));
+  });
+
   test('maxVariants caps the output and the manifest counts honestly', () {
     final report = compilePack('capped', [
       projectileTemplate(),

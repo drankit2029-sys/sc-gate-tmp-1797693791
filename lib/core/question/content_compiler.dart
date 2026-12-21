@@ -326,6 +326,9 @@ final class QuestionTemplate {
   }
 }
 
+/// How many per-combination errors one template keeps before suppressing.
+const int maxTemplateErrors = 20;
+
 /// Compiles one template into variants.
 TemplateCompileReport compileTemplate(QuestionTemplate template) {
   final variants = <CompiledQuestion>[];
@@ -440,7 +443,14 @@ TemplateCompileReport compileTemplate(QuestionTemplate template) {
       }
       variants.add(candidate);
     } on FormatException catch (e) {
-      errors.add('params $variables: ${e.message}');
+      // One broken expression over a large domain used to build an error
+      // string per combination and then a manifest of them (r102 panel):
+      // keep the first [maxTemplateErrors] and say how many were hidden.
+      if (errors.length < maxTemplateErrors) {
+        errors.add('params $variables: ${e.message}');
+      } else if (errors.length == maxTemplateErrors) {
+        errors.add('further invalid combinations suppressed');
+      }
     }
   }
 

@@ -124,6 +124,7 @@ void main() {
         questions: <PaperQuestion>[
           _mcq(0),
           const PaperQuestion(
+            correctKey: -1,
             syllabusItemId: 'math-2',
             stemText: 'Evaluate the integral',
           ),
