@@ -227,6 +227,12 @@ abstract final class BackupArchive {
   /// caller saw 0xFFFFFFFF for the uncompressed size, it is the first eight
   /// bytes here.
   static int _zip64UncompressedSize(ByteData data, int start, int length) {
+    // The declared extra length is untrusted: a truncated central directory
+    // would otherwise make the reads below throw RangeError instead of the
+    // documented FormatException (r101 panel).
+    if (start < 0 || start + length > data.lengthInBytes) {
+      throw const FormatException('backup has a truncated zip64 field');
+    }
     var at = start;
     final end = start + length;
     while (at + 4 <= end) {

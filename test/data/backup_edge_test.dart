@@ -1169,6 +1169,20 @@ void _panelUncompressedGuardTests() {
     );
   });
 
+  test('a zip64 extra field past the buffer is a format error', () {
+    final bytes = _directoryOnlyZip(
+      uncompressedSize: 0xFFFFFFFF,
+      zip64Size: 1024,
+    );
+    // The entry's extra length now claims more bytes than the buffer holds:
+    // the documented format error, never a RangeError (r101 panel).
+    ByteData.sublistView(bytes).setUint16(30, 0xFFFF, Endian.little);
+    expect(
+      () => BackupArchive.declaredUncompressedBytes(bytes),
+      throwsFormatException,
+    );
+  });
+
   test('a zip64 end-of-directory is read, not rejected as oversized', () {
     // A small archive from a zip64-aware tool: the classic EOCD is all
     // markers, the real values live in the zip64 record (r95 panel).
