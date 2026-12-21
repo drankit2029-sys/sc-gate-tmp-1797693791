@@ -21,7 +21,7 @@ extension _QuickTestDraft on _QuickTestScreenState {
         title: const Text('Resume the unfinished test?'),
         content: Text(
           // An untimed sitting has no minutes to name (r101 panel).
-          draft.durationMs == null
+          draft.durationMs == null || draft.durationMs == 0
               ? 'You left an untimed test unfinished. Resuming continues '
                     'where you stopped; discarding starts fresh.'
               : 'You left a test with '
@@ -161,9 +161,9 @@ extension _QuickTestDraft on _QuickTestScreenState {
       final cap = widget.duration.inMilliseconds;
       // An untimed draft has no clock to keep: a timed setup gives it its
       // full time back instead of a zero that would auto-submit at once.
-      final remainingMs = draft.durationMs == 0
-          ? cap
-          : (kept > cap ? cap : kept);
+      // parse() normalises a stored 0 to null, so both mean untimed (r102).
+      final wasUntimed = draft.durationMs == null || draft.durationMs == 0;
+      final remainingMs = wasUntimed ? cap : (kept > cap ? cap : kept);
       _remaining = Duration(milliseconds: remainingMs);
       _remainingNotifier.value = _remaining;
       _startedAt = widget.clock().toUtc().subtract(

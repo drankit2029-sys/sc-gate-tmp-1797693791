@@ -61,6 +61,7 @@ Future<int> addWrongAnswersToVault(
   } catch (_) {
     existing = <String>{};
   }
+  if (!context.mounted) return 0;
   var created = 0;
   for (final question in wrong) {
     if (await _insertWrongCard(
