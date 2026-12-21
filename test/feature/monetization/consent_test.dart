@@ -188,6 +188,24 @@ void main() {
       expect(gateway.updateCalls, 2);
     });
 
+    test('a resume drops the memo only when the answer changed', () async {
+      expect(await controller.ensureConsent(), isTrue);
+      final epoch = controller.epoch;
+
+      // Unchanged answer: a plain resume must not re-run UMP.
+      await controller.recheckMemo();
+      expect(controller.epoch, epoch);
+      expect(gateway.updateCalls, 1);
+
+      // Withdrawn elsewhere while backgrounded: the memo goes and the next
+      // surface reads the new answer.
+      gateway.canRequest = false;
+      await controller.recheckMemo();
+      expect(controller.epoch, greaterThan(epoch));
+      expect(await controller.ensureConsent(), isFalse);
+      expect(gateway.updateCalls, 2);
+    });
+
     test(
       'the form is skipped when the ad surface was left meanwhile',
       () async {

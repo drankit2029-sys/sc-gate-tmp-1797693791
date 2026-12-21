@@ -106,9 +106,12 @@ class _HomeShellState extends State<_HomeShell> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // A consent change made in the OS ad settings while the app was in the
-    // background must take effect: the memo would keep the old answer for
-    // the rest of the session (r101 panel).
-    if (state == AppLifecycleState.resumed) invalidateAdsConsentMemo();
+    // background must take effect - but only when the platform's answer
+    // actually changed: dropping the memo unconditionally re-ran UMP on
+    // every resume (r101/r102 panels).
+    if (state == AppLifecycleState.resumed) {
+      unawaited(recheckAdsConsentMemo());
+    }
   }
 
   @override

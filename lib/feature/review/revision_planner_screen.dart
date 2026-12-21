@@ -241,7 +241,14 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
     final day = DateTime(now.year, now.month, now.day);
     if (_allowanceDay == day) return;
     _allowanceDay = day;
-    final introduced = await widget.cards.introducedSince(day);
+    final int introduced;
+    try {
+      introduced = await widget.cards.introducedSince(day);
+    } catch (_) {
+      // A failed read keeps the shown count; the next tick retries.
+      _allowanceDay = null;
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _newLeftToday = (CardRepository.dailyNewCardLimit - introduced).clamp(
@@ -288,10 +295,10 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
   }
 
   void _setBudget(int minutes) {
-    setState(() {
-      _budgetMinutes = minutes;
-      _invalidateDerived();
-    });
+    // The plan cache is already keyed by the budget and the risks/forecast
+    // do not depend on it: invalidating everything here defeated the r97
+    // split and re-ranked every chapter on a chip tap (r102 panel).
+    setState(() => _budgetMinutes = minutes);
     unawaited(_saveBudget(minutes));
   }
 

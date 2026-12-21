@@ -268,6 +268,24 @@ class AdsConsentController {
     _epoch.value++;
   }
 
+  /// Drops the memo only when the platform's answer changed since it was
+  /// stored: a consent change made elsewhere while backgrounded takes
+  /// effect, but a plain resume does not re-run the UMP flow (r102 panel).
+  Future<void> recheckMemo() async {
+    final memo = _consent;
+    if (memo == null || !_isAndroid()) return;
+    final bool granted;
+    final bool canRequest;
+    try {
+      granted = await memo;
+      canRequest = await _gateway.canRequestAds();
+    } catch (_) {
+      // An unreadable answer keeps the memo; the next surface retries.
+      return;
+    }
+    if (granted != canRequest) invalidateMemo();
+  }
+
   /// Forgets the stored ad-consent decision, so the next launch runs UMP
   /// again. Erase-all promises to remove every setting; the SDK's stored
   /// consent record is one of them.
@@ -330,6 +348,10 @@ Future<bool> resetAdsConsent() => _adsConsent.resetConsent();
 
 /// Re-checks consent on the next ad surface (called when the app resumes).
 void invalidateAdsConsentMemo() => _adsConsent.invalidateMemo();
+
+/// Compares the stored consent answer with the platform's on resume and
+/// drops it only when they differ (r102 panel).
+Future<void> recheckAdsConsentMemo() => _adsConsent.recheckMemo();
 
 /// Fires when the stored ad-consent decision may have changed. Ad surfaces
 /// drop an already-requested ad on it, so a withdrawn consent never keeps a
