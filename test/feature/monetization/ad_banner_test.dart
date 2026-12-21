@@ -29,6 +29,14 @@ Future<void> _pump(
 }
 
 void main() {
+  test('the ad request caps content at PG and stays non-personalised', () {
+    // The privacy-critical request settings were only comments (r102).
+    final config = buildAdRequestConfiguration();
+    expect(config.maxAdContentRating, MaxAdContentRating.pg);
+    expect(config.ageRestrictedTreatment, AgeRestrictedTreatment.teen);
+    expect(buildAdRequest().nonPersonalizedAds, isTrue);
+  });
+
   test('a consent form is only wanted while mounted, visible and current', () {
     // The shell keeps the banner mounted on non-ad tabs, so visible=false
     // must stop a pending UMP form from covering Review.

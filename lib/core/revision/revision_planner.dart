@@ -103,7 +103,9 @@ double revisionRetrievability(
 /// weights are rejected and retrained.
 ///
 /// Trained by full-batch gradient descent on the student's own stored
-/// reviews and attempts; weights live in Settings JSON. With fewer than
+/// reviews; question attempts are NOT samples yet (the brief wants them,
+/// r102 panel - backlogged until the attempt model exposes marks per
+/// candidate). Weights live in Settings JSON. With fewer than
 /// [minSamples] examples [isReady] is false and callers fall back to the
 /// FSRS curve alone - no pretend ML.
 final class ForgetRiskModel {

@@ -42,6 +42,12 @@ RequestConfiguration buildAdRequestConfiguration() => RequestConfiguration(
   ageRestrictedTreatment: AgeRestrictedTreatment.teen,
 );
 
+/// The request itself: always non-personalised in this build, whatever UMP
+/// stored - revenue is traded for never leaking personalisation without a
+/// fresh decision. Pure so the setting is asserted, not just commented.
+@visibleForTesting
+AdRequest buildAdRequest() => const AdRequest(nonPersonalizedAds: true);
+
 /// Adaptive anchored banner that hides itself when it cannot show an ad.
 /// Whether a consent form that was requested is still wanted.
 ///
@@ -287,10 +293,7 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
     final ad = BannerAd(
       adUnitId: kDefaultBannerAdUnitId,
       size: size,
-      // Always non-personalised in this build, whatever UMP stored: the
-      // conservative request is deliberate (revenue is traded for never
-      // leaking personalisation without a fresh decision).
-      request: const AdRequest(nonPersonalizedAds: true),
+      request: buildAdRequest(),
       listener: BannerAdListener(
         onAdLoaded: (loadedAd) {
           if (!mounted || !identical(loadedAd, _ad)) return;
