@@ -885,15 +885,20 @@ class _ForecastCard extends StatelessWidget {
                         ),
                       ),
                     Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          key: ValueKey('planner-forecast-bar-$i'),
-                          value: maxDue == 0
-                              ? 0
-                              : forecast[i].dueCount / maxDue,
-                          minHeight: 8,
-                          backgroundColor: scheme.surfaceContainerHighest,
+                      // The count is in the text beside the bar: a
+                      // percentage relative to the tallest day means
+                      // nothing to TalkBack (r101 panel).
+                      child: ExcludeSemantics(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            key: ValueKey('planner-forecast-bar-$i'),
+                            value: maxDue == 0
+                                ? 0
+                                : forecast[i].dueCount / maxDue,
+                            minHeight: 8,
+                            backgroundColor: scheme.surfaceContainerHighest,
+                          ),
                         ),
                       ),
                     ),
