@@ -39,7 +39,6 @@ extension BackupApply on BackupService {
         : <String>{};
     final writtenPaths = <String>[];
     var restoredFiles = 0;
-    var restoredBytes = 0;
     // The secure_delete pragma below is connection-wide and is put back at
     // both exits, or every later delete in the process pays page zeroing
     // (r99 panel). Read it before the try so the catch can restore it.
@@ -51,32 +50,17 @@ extension BackupApply on BackupService {
         priorSecureDelete.data.isNotEmpty &&
         priorSecureDelete.data.values.first == 1;
     try {
-      if (restoredPaths.isNotEmpty) {
-        await filesDir.create(recursive: true);
-      }
       // Write and flush the image payloads first: if this fails, the
       // database was never touched. The transaction below only commits
       // after every referenced file exists.
-      for (final entry in restoredPaths.entries) {
-        final fileEntry = entryByName[entry.key];
-        if (fileEntry == null) continue;
-        final bytes = BackupService._readCapped(
-          fileEntry,
-          BackupService.maxEntryBytes,
-        );
-        restoredBytes += bytes.length;
-        if (restoredBytes > BackupService.maxBackupBytes) {
-          throw FormatException(
-            'backup images are too large: more than ${BackupService.maxBackupBytes} bytes',
-          );
-        }
-        writtenPaths.add(entry.value);
-        await File(entry.value).writeAsBytes(bytes, flush: true);
-        // readBytes() caches the decompressed entry on the ArchiveFile:
-        // drop it so only one image is in memory at a time.
-        fileEntry.clear();
-        restoredFiles++;
-      }
+      restoredFiles = (await _restoreImageFiles(
+        restoredPaths: restoredPaths,
+        entryByName: entryByName,
+        filesDir: filesDir,
+        // Shared with the failure cleanup: a path is recorded before its
+        // write, so a half-written set is still swept.
+        writtenPaths: writtenPaths,
+      )).files;
 
       // Zero freed pages as the replaced profile is deleted: the import
       // dialog promises the old data is not kept, and without this its
@@ -337,5 +321,44 @@ extension BackupApply on BackupService {
       }
       rethrow;
     }
+  }
+
+  /// Writes and flushes every referenced image payload within the archive
+  /// limits, appending each path to [writtenPaths] before its write.
+  ///
+  /// Split out of [_importArchive] (r101 panel: image restore, table
+  /// replace and failure cleanup shared one 322-line body).
+  Future<({int files, int bytes})> _restoreImageFiles({
+    required Map<String, String> restoredPaths,
+    required Map<String, ArchiveFile> entryByName,
+    required Directory filesDir,
+    required List<String> writtenPaths,
+  }) async {
+    var files = 0;
+    var bytes = 0;
+    if (restoredPaths.isNotEmpty) {
+      await filesDir.create(recursive: true);
+    }
+    for (final entry in restoredPaths.entries) {
+      final fileEntry = entryByName[entry.key];
+      if (fileEntry == null) continue;
+      final data = BackupService._readCapped(
+        fileEntry,
+        BackupService.maxEntryBytes,
+      );
+      bytes += data.length;
+      if (bytes > BackupService.maxBackupBytes) {
+        throw FormatException(
+          'backup images are too large: more than ${BackupService.maxBackupBytes} bytes',
+        );
+      }
+      writtenPaths.add(entry.value);
+      await File(entry.value).writeAsBytes(data, flush: true);
+      // readBytes() caches the decompressed entry on the ArchiveFile:
+      // drop it so only one image is in memory at a time.
+      fileEntry.clear();
+      files++;
+    }
+    return (files: files, bytes: bytes);
   }
 }
