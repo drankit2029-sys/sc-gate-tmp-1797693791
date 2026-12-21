@@ -38,7 +38,6 @@ import '../common/attempt_question_card.dart';
 import '../common/feature_colors.dart';
 import '../common/feature_metrics.dart';
 import '../common/motion.dart';
-import '../common/motion.dart';
 import '../common/omr_timer.dart';
 import 'attempt_controller.dart';
 import 'attempt_run.dart';
