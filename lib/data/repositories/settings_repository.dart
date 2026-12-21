@@ -98,6 +98,37 @@ class SettingsRepository {
     return clamped;
   }
 
+  /// Key under which [getFsrsPreset]/[setFsrsPreset] store the read-only
+  /// parameter preset (a JSON weight list).
+  static const String fsrsPresetKey = 'fsrsPreset';
+
+  /// The stored parameter preset, or null when there is none or it is not a
+  /// known count.
+  ///
+  /// Read-only by design: a preset from another FSRS version is displayed
+  /// with its "scheduling not in this build" notice and never scheduled
+  /// (FEATURE_SET §2 row 2).
+  Future<FsrsParameterSet?> getFsrsPreset() async {
+    final raw = await getJson(fsrsPresetKey);
+    if (raw == null) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) return FsrsParameterSet.parse(decoded);
+    } on FormatException {
+      // Corrupt stored JSON reads as "no preset".
+    }
+    return null;
+  }
+
+  /// Stores [weights] as the preset; null (and nothing written) when the
+  /// list is not a known parameter count.
+  Future<FsrsParameterSet?> setFsrsPreset(List<Object?> weights) async {
+    final preset = FsrsParameterSet.parse(weights);
+    if (preset == null) return null;
+    await setJson(fsrsPresetKey, jsonEncode(preset.weights));
+    return preset;
+  }
+
   static double _clampRetention(double value) {
     if (value.isNaN) return defaultDesiredRetention;
     if (value < minDesiredRetention) return minDesiredRetention;
