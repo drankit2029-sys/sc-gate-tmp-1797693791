@@ -84,11 +84,28 @@ Future<int> clearQuarantinedDatabases() async {
   return failed;
 }
 
+/// Whether this platform has POSIX permissions to harden.
+///
+/// Mobile sandboxes already isolate the app's files; Windows has no chmod.
+bool get _posixPermissions =>
+    !Platform.isAndroid && !Platform.isIOS && !Platform.isWindows;
+
 Future<AppDatabaseOpenResult> openAppDatabase() async {
   final supportDir = await getApplicationSupportDirectory();
   final file = File(
     '${supportDir.path}${Platform.pathSeparator}study_companion.sqlite',
   );
+  // Desktop is multi-user: a 700 support dir keeps the database and its
+  // sidecars unreachable for other users even when the umask leaves the
+  // files readable (r101 security panel). Best effort - a read-only or
+  // exotic filesystem must not stop the launch.
+  if (_posixPermissions) {
+    try {
+      await Process.run('chmod', ['700', supportDir.path]);
+    } catch (_) {
+      // Hardening only.
+    }
+  }
   return AppDatabaseOpenResult(
     // createInBackground runs every query (and full scan) on a database
     // isolate, so a large Vault read no longer blocks frames; the pragmas are
@@ -97,6 +114,15 @@ Future<AppDatabaseOpenResult> openAppDatabase() async {
       NativeDatabase.createInBackground(
         file,
         setup: (db) {
+          // Second layer: the file itself is private too, not just the
+          // directory around it (r101 security panel).
+          if (_posixPermissions) {
+            try {
+              Process.runSync('chmod', ['600', file.path]);
+            } catch (_) {
+              // Hardening only.
+            }
+          }
           // WAL lets readers run while a write is in flight; NORMAL is the
           // recommended durability trade for WAL; the busy timeout waits
           // instead of throwing SQLITE_BUSY; -20000 is a 20 MiB page cache

@@ -81,6 +81,18 @@ void main() {
       '${temp.path}${Platform.pathSeparator}study_companion.sqlite',
     );
     expect(file.existsSync(), isTrue);
+
+    if (Platform.isLinux) {
+      // Desktop is multi-user: other users must not be able to read the
+      // database (r101 security panel). stat -c is GNU, hence Linux only.
+      Future<String> mode(String path) async {
+        final stat = await Process.run('stat', ['-c', '%a', path]);
+        return (stat.stdout as String).trim();
+      }
+
+      expect(await mode(temp.path), '700');
+      expect(await mode(file.path), '600');
+    }
   });
 
   test('opens with WAL and a busy timeout on a background isolate', () async {
