@@ -491,6 +491,7 @@ class _CardEditorScreenState extends State<CardEditorScreen>
               borderRadius: BorderRadius.circular(8),
               child: buildLocalImage(
                 path: _imagePath!,
+                semanticLabel: 'Card photo preview',
                 height: 160,
                 width: double.infinity,
                 // Contain, not cover: the editor must show the whole captured

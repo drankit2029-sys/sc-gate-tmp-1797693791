@@ -28,7 +28,10 @@ Future<String?> quarantineLocalDatabase() async {
   // again and quarantine can retry; a lone WAL without its database is also
   // moved away so it cannot poison the next fresh file.
   final movedSidecars = <String>[];
-  for (final suffix in const ['-wal', '-shm']) {
+  // -journal too: after a crash in a non-WAL connection a hot rollback
+  // journal can pair with the fresh database created at the old path
+  // (r101 panel).
+  for (final suffix in const ['-wal', '-shm', '-journal']) {
     final sidecar = File('$base$suffix');
     if (await sidecar.exists()) {
       await sidecar.rename('$target$suffix');

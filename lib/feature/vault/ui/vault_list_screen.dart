@@ -965,20 +965,24 @@ class _Thumbnail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      // Same image-corner step as the Review image and the card editor (8).
-      borderRadius: BorderRadius.circular(8),
-      child: buildLocalImage(
-        path: path,
-        width: 48,
-        height: 48,
-        fit: BoxFit.cover,
-        cacheWidth: (48 * MediaQuery.devicePixelRatioOf(context)).round(),
-        fallback: Container(
+    // Decorative: the card's front text beside it already carries the
+    // meaning, so a screen reader should not stop on the thumbnail (r101).
+    return ExcludeSemantics(
+      child: ClipRRect(
+        // Same image-corner step as the Review image and the card editor (8).
+        borderRadius: BorderRadius.circular(8),
+        child: buildLocalImage(
+          path: path,
           width: 48,
           height: 48,
-          color: Theme.of(context).colorScheme.primaryContainer,
-          child: const Icon(Icons.broken_image_outlined),
+          fit: BoxFit.cover,
+          cacheWidth: (48 * MediaQuery.devicePixelRatioOf(context)).round(),
+          fallback: Container(
+            width: 48,
+            height: 48,
+            color: Theme.of(context).colorScheme.primaryContainer,
+            child: const Icon(Icons.broken_image_outlined),
+          ),
         ),
       ),
     );

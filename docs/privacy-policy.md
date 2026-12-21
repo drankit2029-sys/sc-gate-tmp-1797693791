@@ -38,7 +38,7 @@ study data stays on your device and is not sent to us.
 - In phone and desktop builds you can export and import your own backup at
   any time (the web build has no backup yet), and uninstalling the app
   removes your data from this device (a device backup taken before the
-  uninstall may keep a copy - see section 8).
+  uninstall may keep a copy - see section 10).
 
 ## 2. What is stored on your device
 

@@ -47,19 +47,35 @@ const Set<String> _coreFlutterExceptions = {
   'lib/core/theme/app_theme.dart',
 };
 
+/// Third-party packages core may import, per file, with the reason.
+///
+/// [permission_handler] is a Flutter plugin inside a core file; the match
+/// used to cover only flutter/material_ui, so it slipped through. Pinned so
+/// a NEW plugin in core still fails here (r101 panel).
+const Map<String, Set<String>> _corePackageExceptions = {
+  'permission_handler': {'lib/core/permissions/permission_service.dart'},
+};
+
 void main() {
   test('core stays pure Dart except for the pinned exceptions', () {
-    final flutterImport = RegExp(
-      r'''^\s*(?:import|export)\s+(?:'|")(package:(?:flutter|material_ui)/[^'"]+)(?:'|")''',
+    final packageImport = RegExp(
+      r'''^\s*(?:import|export)\s+(?:'|")(package:([^/]+)/[^'"]+)(?:'|")''',
       multiLine: true,
     );
     final offenders = <String>[];
     for (final entity in Directory('lib/core').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final path = entity.path.replaceAll('\\', '/');
-      final match = flutterImport.firstMatch(entity.readAsStringSync());
-      if (match == null) continue;
-      if (!_coreFlutterExceptions.contains(path)) offenders.add(path);
+      for (final match in packageImport.allMatches(entity.readAsStringSync())) {
+        final package = match.group(2)!;
+        // The pinned Flutter-family packages share one exception set
+        // (app_theme imports material_ui and cupertino_ui).
+        final pinned = const {'flutter', 'material_ui', 'cupertino_ui'}
+                .contains(package)
+            ? _coreFlutterExceptions.contains(path)
+            : (_corePackageExceptions[package]?.contains(path) ?? false);
+        if (!pinned) offenders.add('$path -> ${match.group(1)}');
+      }
     }
     expect(offenders, isEmpty);
   });

@@ -41,14 +41,18 @@ void main() {
     await file.writeAsString('not a database');
     final wal = File('${file.path}-wal');
     await wal.writeAsString('stale wal');
+    final journal = File('${file.path}-journal');
+    await journal.writeAsString('hot journal');
 
     final moved = await quarantineLocalDatabase();
 
     expect(moved, isNotNull);
     expect(file.existsSync(), isFalse);
     expect(wal.existsSync(), isFalse);
+    expect(journal.existsSync(), isFalse);
     expect(File(moved!).readAsStringSync(), 'not a database');
     expect(File('$moved-wal').readAsStringSync(), 'stale wal');
+    expect(File('$moved-journal').readAsStringSync(), 'hot journal');
 
     // Nothing left to quarantine after the first move.
     expect(await quarantineLocalDatabase(), isNull);

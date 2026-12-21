@@ -11,6 +11,7 @@ Widget buildLocalImage({
   BoxFit? fit,
   int? cacheWidth,
   int? cacheHeight,
+  String? semanticLabel,
 }) {
   return Image.file(
     File(path),
@@ -21,6 +22,7 @@ Widget buildLocalImage({
     // a 48 px list thumbnail decodes the full camera original.
     cacheWidth: cacheWidth,
     cacheHeight: cacheHeight,
+    semanticLabel: semanticLabel,
     errorBuilder: (context, error, stackTrace) => fallback,
   );
 }

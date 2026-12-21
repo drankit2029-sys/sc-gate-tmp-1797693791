@@ -948,6 +948,9 @@ class _CardPanel extends StatelessWidget {
                     borderRadius: BorderRadius.circular(8),
                     child: buildLocalImage(
                       path: item.imagePath!,
+                      // The photo can BE the question: a screen reader must
+                      // hear that it exists (r101 panel, WCAG 1.1.1).
+                      semanticLabel: 'Card photo',
                       height: 200,
                       width: double.infinity,
                       fit: BoxFit.contain,
@@ -1463,6 +1466,7 @@ class _ImageViewer extends StatelessWidget {
           child: Center(
             child: buildLocalImage(
               path: path,
+              semanticLabel: 'Card photo, full screen',
               width: double.infinity,
               fit: BoxFit.contain,
               // Bounded decode: the viewer opens any stored image, and a

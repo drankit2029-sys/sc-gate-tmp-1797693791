@@ -224,11 +224,13 @@ Every critic prompt MUST include:
   are hour-level, Android inexact delivery is accepted, and the Play
   declaration is unnecessary. Do not re-add the permission without an owner
   decision. iOS scheduling is exact.
-- **Camera rationale is session-scoped** (r66): the capture flow is a
-  short-lived route; persisting the asked-flag needs a settings seam the
-  flow does not own. The OS's own permanent-denial state is handled (the
-  decision table routes to Settings/gallery). Revisit with a persisted
-  permission ledger.
+- **Camera asked-flag is persisted** (r101, supersedes the r66 session
+  note): `lib/feature/vault/capture/camera_permission_memory.dart` stores
+  `capture.cameraAsked` through the settings table, so a rationale is shown
+  once per install and survives process death. It is device-local and not
+  part of backup. Do not remove the ledger: without it a refused student
+  gets a cold OS re-ask. The OS's own permanent-denial state is still routed
+  to Settings/gallery by the decision table.
 - **Refund/revoke reconciliation is not client-side** (r66): the
   in_app_purchase API has no past-purchases query (restore only re-delivers
   OWNED items, and silence cannot be told apart from offline). Revoking on

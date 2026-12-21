@@ -13,6 +13,7 @@ Widget buildLocalImage({
   BoxFit? fit,
   int? cacheWidth,
   int? cacheHeight,
+  String? semanticLabel,
 }) {
   return Image.network(
     path,
@@ -21,6 +22,7 @@ Widget buildLocalImage({
     fit: fit,
     cacheWidth: cacheWidth,
     cacheHeight: cacheHeight,
+    semanticLabel: semanticLabel,
     errorBuilder: (context, error, stackTrace) => fallback,
   );
 }
