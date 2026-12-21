@@ -140,13 +140,20 @@ void main() {
     final used = <String, String>{
       'Permission.camera': 'PERMISSION_CAMERA=1',
       'Permission.notification': 'PERMISSION_NOTIFICATIONS=1',
-      'Permission.photos': 'PERMISSION_PHOTOS=1',
     };
+    // Code only: a comment mentioning a permission used to force its
+    // Podfile macro (r102 panel).
     final lib = Directory('lib')
         .listSync(recursive: true)
         .whereType<File>()
         .where((file) => file.path.endsWith('.dart'))
         .map((file) => file.readAsStringSync())
+        .map(
+          (source) => source
+              .split('\n')
+              .where((line) => !line.trimLeft().startsWith('//'))
+              .join('\n'),
+        )
         .join('\n');
     for (final entry in used.entries) {
       if (!lib.contains(entry.key)) continue;

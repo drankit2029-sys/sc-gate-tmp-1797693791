@@ -572,7 +572,7 @@ void main() {
     // sample order is random, so assert the sitting, not a question).
     expect(await settings.getJson(QuickTestDraft.storageKey), isNull);
     expect(find.text('Resume the unfinished test?'), findsNothing);
-    expect(find.byKey(const ValueKey('quick-test-submit')), findsOneWidget);
+    expect(find.byKey(const ValueKey('quick-test-option-A')), findsOneWidget);
 
     await _unmount(tester);
     await db.close();

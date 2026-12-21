@@ -66,9 +66,11 @@ class PermissionHandlerService implements PermissionService {
 ///
 /// - `granted` -> [PermissionOutcome.granted]
 /// - `limited` -> [PermissionOutcome.limited]. On Android 14+ this is how
-///   partial photo access ("Select photos") surfaces for `Permission.photos`
-///   when the installed plugin exposes it; on iOS 14+ it is limited library
-///   access. Older plugin/platform combinations report the selection as
+///   partial access ("Select photos") surfaces when a plugin exposes it; on
+///   iOS 14+ it is limited library access. The app itself never requests a
+///   photo permission - the gallery uses the system picker, which needs
+///   none (r102 panel) - so this only matters for the camera/notification
+///   statuses. Older plugin/platform combinations report the selection as
 ///   `denied`, which the decision helper handles by offering the system
 ///   picker or Settings instead of blocking.
 /// - `restricted` -> [PermissionOutcome.restricted] (parental controls or
