@@ -15,6 +15,7 @@ import '../common/omr_timer.dart';
 import 'attempt_draft.dart';
 import 'attempt_run.dart';
 import 'attempt_ticker.dart';
+import 'omr_engine.dart';
 
 class AttemptController {
   AttemptController({
