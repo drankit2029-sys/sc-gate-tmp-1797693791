@@ -540,8 +540,7 @@ void main() {
       numeric: const {},
       startedAt: now,
       savedAt: now,
-      remainingMs: 60000,
-      durationMs: 900000,
+      remainingMs: 0,
     );
     await settings.setJson(QuickTestDraft.storageKey, draft.encode());
     await tester.pumpWidget(

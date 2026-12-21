@@ -297,7 +297,8 @@ class VaultListScreenState extends State<VaultListScreen>
           child: Text(
             'Study Companion is local-first: no account, no server of ours '
             'and no analytics. Mistakes, images, attempts and settings are stored '
-            'only on this device. The camera is used only when you photograph '
+            'only on this device (a phone backup such as iCloud may copy them). '
+            'The camera is used only when you photograph '
             'a mistake, photos only through the system picker, and '
             'notifications only for reminders you enable or while a focus '
             'block runs. On Android the focus '

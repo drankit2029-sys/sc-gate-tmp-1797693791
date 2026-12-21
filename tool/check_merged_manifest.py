@@ -66,6 +66,24 @@ def main() -> int:
         for name in sorted(extra):
             print('  +', name)
         return 1
+    # The app's OWN manifest declares these: losing one in a merge breaks a
+    # feature at runtime. The rest of EXPECTED is merged by plugins, and a
+    # plugin dropping its permission is a note, not a failure (r102 panel).
+    app_declared = {
+        'android.permission.CAMERA',
+        'android.permission.INTERNET',
+        'android.permission.PACKAGE_USAGE_STATS',
+        'android.permission.SYSTEM_ALERT_WINDOW',
+        'android.permission.FOREGROUND_SERVICE',
+        'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
+        'android.permission.POST_NOTIFICATIONS',
+        'android.permission.RECEIVE_BOOT_COMPLETED',
+    }
+    if missing & app_declared:
+        print('App-declared permissions missing from the merged manifest:')
+        for name in sorted(missing & app_declared):
+            print('  -', name)
+        return 1
     if missing:
         # Not fatal: a plugin may stop requesting one. Say so and keep the
         # list accurate instead of failing a build that is more private.
