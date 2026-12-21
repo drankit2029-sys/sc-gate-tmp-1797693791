@@ -202,8 +202,24 @@ final class ForgetRiskModel {
       // The FSRS-only guess is exactly the first feature: P(forget) = 1 - R.
       baselineLoss += loss(row.features[0].clamp(0.0, 1.0), row.lapsed);
     }
-    return modelLoss < baselineLoss;
+    // A bare `modelLoss < baselineLoss` accepts a constant predictor that
+    // learned nothing (all weights ~0) and still scraped past a
+    // mis-calibrated baseline - the screen then claims "your own forgetting
+    // pattern" with no driver. Require learned signal and a real margin
+    // (r101 panel).
+    final learned = model.weights
+        .skip(1)
+        .fold<double>(0, (a, w) => a + w.abs());
+    if (learned < minLearnedWeight) return false;
+    return modelLoss < baselineLoss * (1 - minLossMargin);
   }
+
+  /// The smallest holdout-loss improvement (as a share of the FSRS
+  /// baseline) that counts as learning rather than noise.
+  static const double minLossMargin = 0.02;
+
+  /// Below this summed |feature weight| the model is effectively constant.
+  static const double minLearnedWeight = 0.05;
 
   static ForgetRiskModel untrained() =>
       ForgetRiskModel(weights: const <double>[], samples: 0);
