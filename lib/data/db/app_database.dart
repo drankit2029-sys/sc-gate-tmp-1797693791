@@ -315,7 +315,7 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(openDatabaseFile(file));
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   /// Indexes for the queries every screen runs (review queue, Vault,
   /// attempt history, mastery, bank filtering).
@@ -407,6 +407,12 @@ class AppDatabase extends _$AppDatabase {
           'ON questions (status, subject, exam_mask, random_key, id)',
       'CREATE INDEX IF NOT EXISTS idx_questions_status_exam_type '
           'ON questions (status, exam_mask, type, subject)',
+      // v16: the subject/type tally groups by both columns. The
+      // (status, subject, exam_mask, random_key, id) index left `type`
+      // outside, so SQLite did one table lookup per row (r100 panel:
+      // 7.8 s at 1M rows, 1.3 s with this covering index).
+      'CREATE INDEX IF NOT EXISTS idx_questions_status_subject_type '
+          'ON questions (status, subject, type)',
     ];
     for (final statement in statements) {
       await customStatement(statement);
@@ -588,6 +594,11 @@ class AppDatabase extends _$AppDatabase {
             'ALTER TABLE questions ADD COLUMN format_code TEXT',
           );
         }
+      }
+      if (from < 16) {
+        // v15 -> v16: the subject/type tally's covering index (r100 panel).
+        // Idempotent like every earlier index step.
+        await _createIndexes();
       }
     },
     beforeOpen: (details) async {

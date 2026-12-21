@@ -45,6 +45,8 @@ const Set<String> _expected = {
   'idx_questions_status_chapter_topic',
   'idx_questions_status_subject_exam',
   'idx_questions_status_exam_type',
+  // v16: the subject/type tally's covering index (r100 panel).
+  'idx_questions_status_subject_type',
 };
 
 /// The columns each hot index actually covers.
@@ -65,6 +67,7 @@ const Map<String, List<String>> _expectedColumns = {
     'id',
   ],
   'idx_questions_status_exam_mask': ['status', 'exam_mask', 'random_key', 'id'],
+  'idx_questions_status_subject_type': ['status', 'subject', 'type'],
   'idx_reviews_card_reviewed': ['card_id', 'reviewed_at'],
 };
 

@@ -135,6 +135,27 @@ void main() {
     );
   });
 
+  test('the subject/type tally stays inside its covering index', () async {
+    final questions = QuestionRepository(db);
+    await QuestionPackLoader(
+      repository: questions,
+      assetPaths: const ['assets/question_bank/seed_questions.json'],
+      bundle: FakePackBundle(),
+    ).load();
+
+    await questions.countQuestionsBySubjectAndType();
+
+    final planText = await plan(lastWhere(capture.selects, 'GROUP BY'));
+    // Without the covering index the planner used
+    // idx_questions_status_subject_exam and did a table lookup per row for
+    // `type` (r100 panel: 7.8 s at 1M rows, 1.3 s with this index).
+    expect(
+      planText,
+      contains('idx_questions_status_subject_type'),
+      reason: planText,
+    );
+  });
+
   test(
     'the new-card allowance probes instead of scanning every review',
     () async {
