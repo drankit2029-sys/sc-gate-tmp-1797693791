@@ -238,10 +238,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: const Text('Export backup?'),
         content: const Text(
           'The zip is not encrypted and contains your study data (cards, '
-          'attempts, settings and drafts) and photos (any photo already '
-          'missing on this device is reported after the export). Your '
-          'install record (used for the v1.0 cohort) is not included. '
-          'Store it somewhere you trust.',
+          'reviews, syllabus progress, attempts, practice history, test '
+          'sessions, topic mastery, settings and drafts) and photos (any '
+          'photo already missing on this device is reported after the '
+          'export). Your install record (used for the v1.0 cohort) is not '
+          'included. Store it somewhere you trust.',
         ),
         actions: [
           TextButton(
