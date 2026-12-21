@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/engagement/weekly_digest.dart';
 import '../../core/question/mastery.dart';
+import '../../core/report/history_rows.dart';
 import '../syllabus/chapter_titles.dart';
 import '../syllabus/syllabus_seed_loader.dart';
 import './exam_progress.dart';
