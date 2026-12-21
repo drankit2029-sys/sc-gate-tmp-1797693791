@@ -38,6 +38,7 @@ import '../common/attempt_question_card.dart';
 import '../common/feature_colors.dart';
 import '../common/feature_metrics.dart';
 import '../common/motion.dart';
+import '../common/motion.dart';
 import '../common/omr_timer.dart';
 import 'attempt_controller.dart';
 import 'attempt_run.dart';
@@ -845,7 +846,22 @@ class _OmrScreenState extends State<OmrScreen> {
           ),
         ],
       ),
-      body: paper == null ? _importBody(context) : _paperBody(context, paper),
+      // Import -> paper summary used to swap instantly; the owner's design
+      // language animates every state change (r102 panel).
+      body: AnimatedSwitcher(
+        duration: MotionTokens.durationOf(context, MotionTokens.swapIn),
+        switchInCurve: MotionTokens.swapInCurve,
+        switchOutCurve: MotionTokens.swapOutCurve,
+        child: paper == null
+            ? KeyedSubtree(
+                key: const ValueKey('omr-import'),
+                child: _importBody(context),
+              )
+            : KeyedSubtree(
+                key: const ValueKey('omr-paper'),
+                child: _paperBody(context, paper),
+              ),
+      ),
     );
   }
 

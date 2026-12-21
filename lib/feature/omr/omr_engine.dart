@@ -170,8 +170,11 @@ class QuestionResult {
   List<int> get givenKeys =>
       _givenKeys ?? (given == null ? const <int>[] : <int>[given!]);
 
-  /// Every correct option. Older stored results carry only [expected].
-  List<int> get expectedKeys => _expectedKeys ?? <int>[expected];
+  /// Every correct option. Older stored results carry only [expected];
+  /// a decimal-key result stores no int key at all, and toJson omits the
+  /// empty set - so the round trip must not fabricate `[-1]` (r102).
+  List<int> get expectedKeys =>
+      _expectedKeys ?? (expectedText != null ? const <int>[] : <int>[expected]);
 
   /// True when the question was dropped (paper flag or caller's
   /// `droppedIndexes`).

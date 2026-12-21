@@ -589,6 +589,25 @@ void main() {
     expect(restored.expectedKeys, <int>[1]);
   });
 
+  test('a decimal-key result round-trips without a fabricated -1 key', () {
+    // expected_keys is omitted for the empty set; fromJson must not
+    // reconstruct [-1] from the legacy single field (r102 panel).
+    const result = QuestionResult(
+      index: 0,
+      correct: true,
+      given: 1,
+      expected: -1,
+      expectedText: '0.25',
+      dropped: false,
+      marks: 4,
+      syllabusItemId: 'math-2',
+      numeric: true,
+    );
+    final restored = QuestionResult.fromJson(result.toJson());
+    expect(restored.expectedKeys, isEmpty);
+    expect(restored.expectedText, '0.25');
+  });
+
   test('a stored result without partial reads it as zero', () {
     final restored = QuestionResult.fromJson(<String, Object?>{
       'index': 0,

@@ -7,6 +7,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 
 import '../../data/db/app_database.dart';
 import '../../data/repositories/study_repository.dart';
@@ -121,12 +122,11 @@ List<ChapterCauseStat> summarizeChapterCausesFrom(
       }
       // Dropped questions award marks to everyone: not a loss.
       if (question.dropped) continue;
-      // Wrong: max - (-1); skipped: max - 0. The max is the question's own
-      // scheme (+3 for a JEE Advanced single), not a hard-coded 4 (r97).
-      final lostHere = (question.maxMarks - question.marks).clamp(
-        0,
-        question.maxMarks + 1,
-      );
+      // Wrong: max - penalty; skipped: max - 0. The max is the question's
+      // own scheme (+3 for a JEE Advanced single), not a hard-coded 4
+      // (r97); the penalty is read from the marks themselves, so a -2
+      // scheme is not clamped to a -1 assumption (r102).
+      final lostHere = math.max(0, question.maxMarks - question.marks);
       lost[chapter] = (lost[chapter] ?? 0) + lostHere;
     }
   }

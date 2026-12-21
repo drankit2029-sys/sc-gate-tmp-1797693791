@@ -53,9 +53,24 @@ Future<int> addWrongAnswersToVault(
   if (wrong.isEmpty) return 0;
   final cause = await askVaultCause(context);
   if (cause == null || !context.mounted) return 0;
+  // One read for the whole batch: the per-question query inside the loop
+  // was O(n^2) round trips with no busy state (r102 panel).
+  Set<String> existing;
+  try {
+    existing = (await cards.cardFrontsForAttempt(attemptId)).toSet();
+  } catch (_) {
+    existing = <String>{};
+  }
   var created = 0;
   for (final question in wrong) {
-    if (await _insertWrongCard(context, cards, attemptId, question, cause)) {
+    if (await _insertWrongCard(
+      context,
+      cards,
+      attemptId,
+      question,
+      cause,
+      existingFronts: existing,
+    )) {
       created++;
     }
   }
@@ -107,8 +122,9 @@ Future<bool> _insertWrongCard(
   CardRepository cards,
   int attemptId,
   QuestionResult question,
-  String cause,
-) async {
+  String cause, {
+  Set<String>? existingFronts,
+}) async {
   final givenKeys = question.givenKeys;
   // The option text makes the card recallable without the paper: 'option 2'
   // alone was a key, not a question. Older stored results kept no texts, so
@@ -125,7 +141,8 @@ Future<bool> _insertWrongCard(
   // per-question one) used to file the same mistake again (r96 panel).
   final prefix = 'OMR Q${question.index + 1}:';
   try {
-    final existing = await cards.cardFrontsForAttempt(attemptId);
+    final existing =
+        existingFronts ?? await cards.cardFrontsForAttempt(attemptId);
     if (existing.any((front) => front.startsWith(prefix))) return false;
   } catch (_) {
     // An unreadable Vault must not block filing; the insert reports its own

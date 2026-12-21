@@ -92,6 +92,25 @@ void main() {
     expect(byChapter.containsKey('chem-06-equilibrium'), isFalse);
   });
 
+  test('a -2 penalty is counted in full, not clamped to -1', () {
+    // Some schemes mark a wrong answer -2; the old upper clamp assumed -1
+    // and under-reported the loss (r102 panel).
+    const paper = PaperImport(
+      paperId: 'p2',
+      sourceLabel: 'S',
+      examConfig: 'jee-advanced',
+      sittingLabel: 'S',
+      durationMin: 10,
+      marks: Marks(correct: 4, wrong: -2, unattempted: 0),
+      questions: [
+        PaperQuestion(correctKey: 0, syllabusItemId: 'phy-04-laws-of-motion'),
+      ],
+    );
+    final result = grade(paper, AnswerSheet(const {0: Answer.mcq(1)}));
+    final stats = summarizeChapterCauses([_attempt(result)], const []);
+    expect(stats.single.lostMarks, 6); // 4 - (-2)
+  });
+
   test('causes come from the Vault cards, counted per chapter', () {
     final result = grade(
       _paper,
