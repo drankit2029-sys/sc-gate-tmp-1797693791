@@ -432,36 +432,23 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   }
 
   Future<void> _finishAttempt() async {
-    if (_run.submitted) return;
-    _run.submitted = true;
-    _controller.stop();
-    _timer.finish();
-
-    final outcome = await gradeAndArchive(
+    final result = await _controller.submit(
       paper: widget.paper,
-      answers: _run.answers,
-      timer: _timer,
-      startedAt: _run.startedAt,
       draftKey: _draftKey,
       attempts: widget.attempts,
       questions: widget.questions,
       commit: commitDraftAndSave,
     );
-    final result = outcome.result;
-    final save = outcome.save;
-
-    if (!mounted) return;
-    setState(() {
-      _run.recordSubmit(result, save);
-    });
+    if (!mounted || result == null) return;
+    setState(() {});
   }
 
   void _reattempt() {
     setState(() {
-      _run.reset();
       _numeric.clear();
-      // The controller re-stamps the start and rebuilds the clock.
-      _controller.restart(hasQuestions: _questions.isNotEmpty);
+      // The controller clears the run, re-stamps the start and rebuilds the
+      // clock.
+      _controller.reattempt(hasQuestions: _questions.isNotEmpty);
     });
     discardPendingDraft();
     _startTicker();
