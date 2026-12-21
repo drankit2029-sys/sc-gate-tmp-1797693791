@@ -448,6 +448,22 @@ class AppDatabase extends _$AppDatabase {
       await _createLedgerIndex();
     },
     onUpgrade: (m, from, to) async {
+      if (from < 17) {
+        // Sanitize BEFORE any rebuild: alterTable recreates a table from the
+        // CURRENT definition, so the v17 rating CHECK already applies to the
+        // v2 rebuild of an old database (r102 panel). Without this, one
+        // legacy out-of-range rating aborted the whole migration.
+        final hasReviews = await customSelect(
+          "SELECT name FROM sqlite_master WHERE type = 'table' "
+          "AND name = 'reviews'",
+        ).getSingleOrNull();
+        if (hasReviews != null) {
+          await customStatement(
+            'UPDATE reviews SET rating = MAX(1, MIN(4, rating)) '
+            'WHERE rating < 1 OR rating > 4',
+          );
+        }
+      }
       if (from < 2) {
         // v1 -> v2.
         //

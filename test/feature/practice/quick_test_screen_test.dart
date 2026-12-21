@@ -502,7 +502,11 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    // Not pumpAndSettle: the loading spinner animates while the resume
+    // dialog sits above it, so the tree never settles.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
 
     await tester.tap(find.text('Resume'));
     // Not pumpAndSettle: the running ticker setStates every second, so the
