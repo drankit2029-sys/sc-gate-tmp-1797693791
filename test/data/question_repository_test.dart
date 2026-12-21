@@ -127,6 +127,13 @@ void main() {
     );
     expect(neet.map((row) => row.id), <String>['neet_only']);
 
+    // The list filter follows the same rule as sampling: the mask is
+    // canonical, so a Main-tagged question valid for Advanced is listed
+    // under Advanced (r101 panel).
+    final listed = await repo.listQuestions(exam: 'JEE_ADV', limit: 10);
+    expect(listed.map((row) => row.id), contains('both'));
+    expect(listed.map((row) => row.id), isNot(contains('neet_only')));
+
     // An unknown tag keeps the plain tag filter.
     final byTag = await repo.sampleQuestions(
       limit: 10,

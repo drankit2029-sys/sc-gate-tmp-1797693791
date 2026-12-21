@@ -214,7 +214,10 @@ class QuestionRepository {
     if (topicId != null) q.where((t) => t.topicId.equals(topicId));
     if (type != null) q.where((t) => t.type.equals(type));
     if (difficulty != null) q.where((t) => t.difficulty.equals(difficulty));
-    if (exam != null) q.where((t) => t.exam.equals(exam));
+    // The same exam rule as sampling: the mask is canonical, the tag is the
+    // fallback for names without a mask bit (r101 panel - one meaning per
+    // filter).
+    if (exam != null) q.where((t) => _examFilter(t, {exam})!);
     q.where((t) => t.status.equals('published'));
     q.orderBy([
       (t) => OrderingTerm.asc(t.chapterId),
@@ -520,7 +523,10 @@ class QuestionRepository {
     final q = _db.selectOnly(_db.questions)
       ..addColumns([_db.questions.id.count()]);
     if (subject != null) q.where(_db.questions.subject.equals(subject));
-    if (exam != null) q.where(_db.questions.exam.equals(exam));
+    if (exam != null) {
+      final examClause = _examFilter(_db.questions, {exam});
+      if (examClause != null) q.where(examClause);
+    }
     q.where(_db.questions.status.equals('published'));
     final row = await q.getSingle();
     return row.read(_db.questions.id.count()) ?? 0;
