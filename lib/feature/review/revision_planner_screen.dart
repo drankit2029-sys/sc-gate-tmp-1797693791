@@ -428,12 +428,22 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
           _validationMemo[memoKey] = validated;
         }
       }
+      // The window's content, not just its size: the 20k cap rolls, so an
+      // equal sample count can hide a completely different set (r101).
+      final windowFingerprint = Object.hashAll([
+        for (final row in rows)
+          Object.hash(row.lapsed, Object.hashAll(row.features)),
+      ]);
+      final storedWindow = await loadRevisionModelWindow(settings);
       ForgetRiskModel? model = stored.isReady && validated ? stored : null;
       if (validated &&
           data.length >= ForgetRiskModel.minSamples &&
-          (!stored.isReady || stored.samples < data.length)) {
+          (!stored.isReady ||
+              stored.samples < data.length ||
+              storedWindow != windowFingerprint)) {
         model = await (widget.trainer ?? trainForgetRiskOffThread)(data);
         await saveRevisionModel(settings, model);
+        await saveRevisionModelWindow(settings, windowFingerprint);
       }
       if (!mounted) return;
       setState(() => _model = model);

@@ -58,6 +58,24 @@ Future<void> saveRevisionModel(
   ForgetRiskModel model,
 ) => settings.setJson(revisionModelKey, jsonEncode(model.toJson()));
 
+/// Key of the training-window fingerprint stored beside the model.
+///
+/// A same-size window with different reviews (the 20k window rolls: new
+/// reviews push old ones out) would otherwise be served by the stale model
+/// (r101 panel).
+const String revisionModelWindowKey = 'revisionModel.window';
+
+/// The fingerprint the stored model was trained on, or null.
+Future<int?> loadRevisionModelWindow(SettingsRepository settings) async {
+  final raw = await settings.getJson(revisionModelWindowKey);
+  return raw == null ? null : int.tryParse(raw);
+}
+
+Future<void> saveRevisionModelWindow(
+  SettingsRepository settings,
+  int fingerprint,
+) => settings.setJson(revisionModelWindowKey, '$fingerprint');
+
 /// One labelled example: [features] as seen at review time, [lapsed] when
 /// the answer was forgotten (FSRS grade 1, "Again"), and when it happened so
 /// a chronological holdout can split it.
