@@ -615,6 +615,18 @@ class AppDatabase extends _$AppDatabase {
       }
     },
     beforeOpen: (details) async {
+      // A file written by a newer build must be refused, not stamped back
+      // down: drift only runs onUpgrade when versionBefore < versionNow, so
+      // the newer schema would be silently downgraded and the next upgrade
+      // would re-run already-applied steps (r101 panel). The startup failure
+      // screen keeps the file and offers a retry.
+      if (details.versionBefore > schemaVersion) {
+        throw StateError(
+          'This data was written by a newer version of Study Companion '
+          '(schema ${details.versionBefore}); this build reads '
+          '$schemaVersion. Update the app to open it.',
+        );
+      }
       // SQLite does not enforce foreign keys unless asked to.
       await customStatement('PRAGMA foreign_keys = ON');
     },

@@ -595,4 +595,21 @@ void main() {
       await db.close();
     }
   });
+
+  test('a database from a newer build is refused, not downgraded', () async {
+    final file = File('${tempDir.path}/newer.sqlite');
+    final seeded = AppDatabase(NativeDatabase(file));
+    await seeded.customSelect('SELECT 1').get();
+    await seeded.customStatement('PRAGMA user_version = 99');
+    await seeded.close();
+
+    final newer = AppDatabase(NativeDatabase(file));
+    addTearDown(newer.close);
+    // Without the guard drift would stamp the version back down and the
+    // next upgrade would re-run applied steps (r101 panel).
+    await expectLater(
+      newer.customSelect('SELECT 1').get(),
+      throwsA(isA<StateError>()),
+    );
+  });
 }
