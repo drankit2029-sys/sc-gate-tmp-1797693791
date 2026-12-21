@@ -522,13 +522,22 @@ void main() {
     expect(served, <int>[overdue, recent]);
   });
 
-  testWidgets('budget chips change the selection', (tester) async {
+  testWidgets('budget chips change the selection and persist it', (
+    tester,
+  ) async {
     await pump(tester);
 
     await tester.tap(find.byKey(const ValueKey('planner-budget-60')));
     await tester.pumpAndSettle();
 
-    final chip = tester.widget<ChoiceChip>(
+    var chip = tester.widget<ChoiceChip>(
+      find.byKey(const ValueKey('planner-budget-60')),
+    );
+    expect(chip.selected, isTrue);
+
+    // Reopening the planner keeps the choice instead of resetting to 30.
+    await pump(tester);
+    chip = tester.widget<ChoiceChip>(
       find.byKey(const ValueKey('planner-budget-60')),
     );
     expect(chip.selected, isTrue);

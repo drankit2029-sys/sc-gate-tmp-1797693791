@@ -131,6 +131,10 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
   static const int _drillLimit = 30;
   static const List<int> _budgets = <int>[15, 30, 60];
 
+  /// Where the chosen budget is kept: a student who prefers 60 re-tapped it
+  /// on every open (r101 panel).
+  static const String _budgetKey = 'planner.budgetMinutes';
+
   int _budgetMinutes = 30;
   bool _loading = true;
   Object? _error;
@@ -251,6 +255,7 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
   @override
   void initState() {
     super.initState();
+    unawaited(_restoreBudget());
     _load();
     _minuteTicker = Timer.periodic(const Duration(minutes: 1), (_) {
       if (!mounted) return;
@@ -263,6 +268,41 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
   void dispose() {
     _minuteTicker?.cancel();
     super.dispose();
+  }
+
+  /// Applies the stored budget before the first plan is derived.
+  Future<void> _restoreBudget() async {
+    final settings = widget.settings;
+    if (settings == null) return;
+    try {
+      final stored = await settings.getJson(_budgetKey);
+      final minutes = stored == null ? null : int.tryParse(stored);
+      if (!mounted || minutes == null || !_budgets.contains(minutes)) return;
+      setState(() {
+        _budgetMinutes = minutes;
+        _invalidateDerived();
+      });
+    } catch (_) {
+      // A broken settings row keeps the 30-minute default.
+    }
+  }
+
+  void _setBudget(int minutes) {
+    setState(() {
+      _budgetMinutes = minutes;
+      _invalidateDerived();
+    });
+    unawaited(_saveBudget(minutes));
+  }
+
+  Future<void> _saveBudget(int minutes) async {
+    final settings = widget.settings;
+    if (settings == null) return;
+    try {
+      await settings.setJson(_budgetKey, '$minutes');
+    } catch (_) {
+      // Best effort: the chip still applies for this session.
+    }
   }
 
   Future<void> _load() async {
@@ -621,7 +661,7 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
           newCardCount: _newCardCount,
           newLeftToday: _newLeftToday,
           modelSamples: _model?.isReady == true ? _model!.samples : 0,
-          onBudget: (minutes) => setState(() => _budgetMinutes = minutes),
+          onBudget: _setBudget,
           onStart: _startReview,
         ),
         const SizedBox(height: FeatureMetrics.pageGap),
