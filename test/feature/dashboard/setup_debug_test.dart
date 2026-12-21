@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:study_companion/core/syllabus/syllabus_seed.dart';
 import 'package:study_companion/core/theme/app_theme.dart';
 import 'package:study_companion/data/db/app_database.dart';
-import 'package:study_companion/data/repositories/question_repository.dart';
 import 'package:study_companion/data/repositories/study_repository.dart';
 import 'package:study_companion/feature/dashboard/dashboard_screen.dart';
 
