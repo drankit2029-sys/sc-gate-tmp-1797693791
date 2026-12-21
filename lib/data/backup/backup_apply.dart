@@ -225,63 +225,11 @@ extension BackupApply on BackupService {
         );
       });
 
-      // Import-replace is a replace: images that existed before it and are
-      // referenced by no card afterwards would otherwise linger forever
-      // (round 24 panel). Best effort - a leftover file is not worth failing
-      // an otherwise good import, and this runs AFTER the transaction
-      // committed: a failure here must never reach the catch below, which
-      // deletes the newly written images the committed rows reference
-      // (round 31 panel: a sweep error reported failure and left the DB
-      // replaced with dangling image paths).
-      if (preExistingFiles.isNotEmpty) {
-        try {
-          final referenced = <String>{
-            for (final row in await (_db.select(
-              _db.cards,
-            )..where((t) => t.imagePath.isNotNull())).get())
-              row.imagePath!,
-          };
-          for (final path in preExistingFiles.difference(referenced)) {
-            try {
-              await File(path).delete();
-            } catch (_) {
-              // Best effort.
-            }
-          }
-        } catch (_) {
-          // Best effort: the import itself succeeded.
-        }
-      }
+      final warning = await _sweepAndCompact(
+        preExistingFiles: preExistingFiles,
+        secureDeleteWasOn: secureDeleteWasOn,
+      );
 
-      // Compact the file so the replaced profile's pages are actually
-      // released, not just marked free (the erase path does the same).
-      // The import already committed, so a failure is a warning, not an
-      // error - but a silent one would hide old rows in free pages (r97).
-      String? warning;
-      try {
-        final rows = await _db
-            .customSelect('PRAGMA wal_checkpoint(TRUNCATE)')
-            .get();
-        // The pragma RETURNS a row instead of throwing when it cannot
-        // truncate; a busy checkpoint can still be followed by a
-        // successful VACUUM, so ignoring it reported no warning while
-        // pre-import frames remained in the log (r99 panel).
-        final checkpoint = walCheckpointWarning(
-          rows.isEmpty ? null : rows.first.data['busy'] as int?,
-        );
-        if (checkpoint != null) warning = checkpoint;
-        await _db.customStatement('VACUUM');
-      } catch (_) {
-        warning = 'the database file could not be compacted';
-      }
-
-      if (!secureDeleteWasOn) {
-        try {
-          await _db.customStatement('PRAGMA secure_delete = OFF');
-        } catch (_) {
-          // The import itself succeeded; a stuck pragma is not its failure.
-        }
-      }
       return (
         cards: counts.cards,
         reviews: counts.reviews,
@@ -381,5 +329,75 @@ extension BackupApply on BackupService {
       files++;
     }
     return (files: files, bytes: bytes);
+  }
+
+  /// Post-commit housekeeping, never failing the import: sweeps the replaced
+  /// profile's unreferenced images, compacts the file and puts the
+  /// connection-wide pragma back.
+  ///
+  /// Returns the warning shown with the result. Split out of
+  /// [_importArchive] (r101 panel: the tail of the 322-line body).
+  Future<String?> _sweepAndCompact({
+    required Set<String> preExistingFiles,
+    required bool secureDeleteWasOn,
+  }) async {
+    // Import-replace is a replace: images that existed before it and are
+    // referenced by no card afterwards would otherwise linger forever
+    // (round 24 panel). Best effort - a leftover file is not worth failing
+    // an otherwise good import, and this runs AFTER the transaction
+    // committed: a failure here must never reach the catch below, which
+    // deletes the newly written images the committed rows reference
+    // (round 31 panel: a sweep error reported failure and left the DB
+    // replaced with dangling image paths).
+    if (preExistingFiles.isNotEmpty) {
+      try {
+        final referenced = <String>{
+          for (final row in await (_db.select(
+            _db.cards,
+          )..where((t) => t.imagePath.isNotNull())).get())
+            row.imagePath!,
+        };
+        for (final path in preExistingFiles.difference(referenced)) {
+          try {
+            await File(path).delete();
+          } catch (_) {
+            // Best effort.
+          }
+        }
+      } catch (_) {
+        // Best effort: the import itself succeeded.
+      }
+    }
+
+    // Compact the file so the replaced profile's pages are actually
+    // released, not just marked free (the erase path does the same).
+    // The import already committed, so a failure is a warning, not an
+    // error - but a silent one would hide old rows in free pages (r97).
+    String? warning;
+    try {
+      final rows = await _db
+          .customSelect('PRAGMA wal_checkpoint(TRUNCATE)')
+          .get();
+      // The pragma RETURNS a row instead of throwing when it cannot
+      // truncate; a busy checkpoint can still be followed by a
+      // successful VACUUM, so ignoring it reported no warning while
+      // pre-import frames remained in the log (r99 panel).
+      final checkpoint = walCheckpointWarning(
+        rows.isEmpty ? null : rows.first.data['busy'] as int?,
+      );
+      if (checkpoint != null) warning = checkpoint;
+      await _db.customStatement('VACUUM');
+    } catch (_) {
+      warning = 'the database file could not be compacted';
+    }
+
+    if (!secureDeleteWasOn) {
+      try {
+        await _db.customStatement('PRAGMA secure_delete = OFF');
+      } catch (_) {
+        // The import itself succeeded; a stuck pragma is not its failure.
+      }
+    }
+    return warning;
   }
 }
