@@ -7,26 +7,25 @@ QuickTestDraft _draft({
   int remainingMs = 600000,
   DateTime? savedAt,
   int? durationMs = 900000,
-}) =>
-    QuickTestDraft(
-      sessionId: 'quick-1',
-      questionIds: const ['q1', 'q2', 'q3'],
-      index: 1,
-      mcq: const {
-        0: ['A', 'C'],
-      },
-      numeric: const {2: '42'},
-      matrix: const {
-        1: {
-          'P': ['1', '2'],
-        },
-      },
-      elapsed: const {0: 1500, 1: 2000},
-      startedAt: DateTime.utc(2026, 1, 2, 3),
-      savedAt: savedAt ?? DateTime.now().toUtc(),
-      remainingMs: remainingMs,
-      durationMs: durationMs,
-    );
+}) => QuickTestDraft(
+  sessionId: 'quick-1',
+  questionIds: const ['q1', 'q2', 'q3'],
+  index: 1,
+  mcq: const {
+    0: ['A', 'C'],
+  },
+  numeric: const {2: '42'},
+  matrix: const {
+    1: {
+      'P': ['1', '2'],
+    },
+  },
+  elapsed: const {0: 1500, 1: 2000},
+  startedAt: DateTime.utc(2026, 1, 2, 3),
+  savedAt: savedAt ?? DateTime.now().toUtc(),
+  remainingMs: remainingMs,
+  durationMs: durationMs,
+);
 
 void main() {
   test('round-trips through encode/parse', () {
