@@ -138,10 +138,7 @@ void main() {
       await db
           .into(db.packQuestions)
           .insert(
-            PackQuestionsCompanion.insert(
-              packId: 'pack',
-              questionId: 'q1',
-            ),
+            PackQuestionsCompanion.insert(packId: 'pack', questionId: 'q1'),
           );
       final cardId = await db
           .into(db.cards)
@@ -202,11 +199,7 @@ void main() {
       // Generic over every table: a table added later must be classified -
       // user content (erased) or deliberately kept - instead of silently
       // surviving erase-all (r95 panel).
-      const kept = <String>{
-        'questions',
-        'pack_questions',
-        'entitlement',
-      };
+      const kept = <String>{'questions', 'pack_questions', 'entitlement'};
       for (final table in db.allTables) {
         final name = table.entityName;
         if (kept.contains(name)) continue;

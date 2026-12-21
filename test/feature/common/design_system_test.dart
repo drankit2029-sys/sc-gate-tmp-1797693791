@@ -13,8 +13,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:study_companion/feature/monetization/purchase_service.dart';
 import 'package:study_companion/feature/settings/settings_screen.dart';
+
+import '../../support/purchase_fakes.dart';
 
 /// Off-scale spacing grandfathered at audit time. Do not extend: a new
 /// literal must either sit on the 4dp scale or become a FeatureMetrics token,
@@ -75,29 +76,6 @@ Iterable<File> _featureSources() =>
         .whereType<File>()
         .where((f) => f.path.endsWith('.dart'));
 
-class _FakePurchaseController implements PurchaseController {
-  @override
-  PurchaseState get currentState => const PurchaseOwned();
-
-  @override
-  String get productId => kPremiumProductId;
-
-  @override
-  Stream<PurchaseState> get state => Stream<PurchaseState>.value(currentState);
-
-  @override
-  Future<void> init() async {}
-
-  @override
-  Future<void> buyUnlock() async {}
-
-  @override
-  Future<void> restore() async {}
-
-  @override
-  Future<void> dispose() async {}
-}
-
 void main() {
   test('feature sources use no raw colours outside the exceptions', () {
     final offenders = <String>[];
@@ -136,7 +114,7 @@ void main() {
     // from §3.2 is that no Text containing it resolves to >= 24dp anywhere.
     await tester.pumpWidget(
       MaterialApp(
-        home: SettingsScreen(purchaseService: _FakePurchaseController()),
+        home: SettingsScreen(purchaseService: FakePurchaseController()),
       ),
     );
     await tester.pump();
@@ -170,7 +148,7 @@ void main() {
           builder: (context) => MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.linear(2)),
-            child: SettingsScreen(purchaseService: _FakePurchaseController()),
+            child: SettingsScreen(purchaseService: FakePurchaseController()),
           ),
         ),
       ),

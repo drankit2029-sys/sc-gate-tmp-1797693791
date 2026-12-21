@@ -8,38 +8,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:study_companion/core/permissions/permission_service.dart';
 import 'package:study_companion/feature/common/feature_metrics.dart';
-import 'package:study_companion/feature/monetization/purchase_service.dart';
 import 'package:study_companion/feature/reminders/reminder_scheduler.dart';
 import 'package:study_companion/feature/settings/settings_screen.dart';
 import 'package:study_companion/core/theme/app_theme.dart';
 
+import '../../support/purchase_fakes.dart';
+
 import '../reminders/reminder_test_support.dart';
 
 /// Billing is not under test here; a settled owned state keeps Settings quiet.
-class _FakePurchaseController implements PurchaseController {
-  @override
-  PurchaseState get currentState => const PurchaseOwned();
-
-  @override
-  String get productId => kPremiumProductId;
-
-  @override
-  Stream<PurchaseState> get state =>
-      Stream<PurchaseState>.value(const PurchaseOwned());
-
-  @override
-  Future<void> init() async {}
-
-  @override
-  Future<void> buyUnlock() async {}
-
-  @override
-  Future<void> restore() async {}
-
-  @override
-  Future<void> dispose() async {}
-}
-
 Future<void> _pumpSettings(
   WidgetTester tester, {
   required SettingsScreen screen,
@@ -62,7 +39,7 @@ void main() {
     await _pumpSettings(
       tester,
       screen: SettingsScreen(
-        purchaseService: _FakePurchaseController(),
+        purchaseService: FakePurchaseController(),
         reminderScheduler: harness.scheduler,
       ),
     );
@@ -96,7 +73,7 @@ void main() {
   testWidgets('no scheduler means no Reminders section', (tester) async {
     await _pumpSettings(
       tester,
-      screen: SettingsScreen(purchaseService: _FakePurchaseController()),
+      screen: SettingsScreen(purchaseService: FakePurchaseController()),
     );
 
     expect(find.text('Reminders'), findsNothing);
@@ -110,7 +87,7 @@ void main() {
     await _pumpSettings(
       tester,
       screen: SettingsScreen(
-        purchaseService: _FakePurchaseController(),
+        purchaseService: FakePurchaseController(),
         reminderScheduler: harness.scheduler,
       ),
     );
@@ -127,7 +104,7 @@ void main() {
       await _pumpSettings(
         tester,
         screen: SettingsScreen(
-          purchaseService: _FakePurchaseController(),
+          purchaseService: FakePurchaseController(),
           reminderScheduler: harness.scheduler,
         ),
       );
@@ -161,7 +138,7 @@ void main() {
       MaterialApp(
         theme: appLightTheme(),
         home: SettingsScreen(
-          purchaseService: _FakePurchaseController(),
+          purchaseService: FakePurchaseController(),
           reminderScheduler: harness.scheduler,
         ),
       ),
@@ -228,7 +205,7 @@ void main() {
     // had no test).
     await _pumpSettings(
       tester,
-      screen: SettingsScreen(purchaseService: _FakePurchaseController()),
+      screen: SettingsScreen(purchaseService: FakePurchaseController()),
     );
     final row = find.byKey(const ValueKey('settings-ad-privacy'));
     if (row.evaluate().isEmpty) return; // Platform-gated row.
@@ -248,7 +225,7 @@ void main() {
   ) async {
     await _pumpSettings(
       tester,
-      screen: SettingsScreen(purchaseService: _FakePurchaseController()),
+      screen: SettingsScreen(purchaseService: FakePurchaseController()),
     );
 
     // Round-53 census: the chevron's 24 px icon box ends at x378 of the 411
@@ -281,7 +258,7 @@ void main() {
     await _pumpSettings(
       tester,
       screen: SettingsScreen(
-        purchaseService: _FakePurchaseController(),
+        purchaseService: FakePurchaseController(),
         reminderScheduler: harness.scheduler,
       ),
     );

@@ -37,7 +37,6 @@ import 'package:study_companion/data/repositories/study_repository.dart';
 import 'package:study_companion/feature/blocker/blocker_service.dart';
 import 'package:study_companion/feature/blocker/focus_screen.dart';
 import 'package:study_companion/feature/dashboard/dashboard_screen.dart';
-import 'package:study_companion/feature/monetization/purchase_service.dart';
 import 'package:study_companion/feature/omr/jee_cbt_screen.dart';
 import 'package:study_companion/feature/omr/omr_screen.dart';
 import 'package:study_companion/feature/practice/practice_screen.dart';
@@ -58,6 +57,8 @@ import 'package:study_companion/feature/vault/ui/vault_card_query.dart';
 import 'package:study_companion/feature/vault/ui/vault_list_screen.dart';
 import 'package:study_companion/main.dart';
 import 'package:study_companion/core/theme/app_theme.dart';
+
+import '../support/purchase_fakes.dart';
 
 DateTime _fixedClock() => DateTime(2026, 1, 1, 10);
 
@@ -231,7 +232,7 @@ void main() {
         await _pumpScreen(
           tester,
           SettingsScreen(
-            purchaseService: _FakePurchaseController(),
+            purchaseService: FakePurchaseController(),
             backupActions: SettingsBackupActions(
               exportBackup: () async => null,
               pickBackupFile: () async => null,
@@ -786,32 +787,6 @@ Future<DateTime> _seedDesignDatabase(AppDatabase db) async {
 // ---------------------------------------------------------------------------
 
 /// Billing is not under test: a settled owned state keeps Settings quiet.
-class _FakePurchaseController implements PurchaseController {
-  DateTime? unlockAt;
-
-  @override
-  PurchaseState get currentState => const PurchaseOwned();
-
-  @override
-  String get productId => kPremiumProductId;
-
-  @override
-  Stream<PurchaseState> get state =>
-      Stream<PurchaseState>.value(const PurchaseOwned());
-
-  @override
-  Future<void> init() async {}
-
-  @override
-  Future<void> buyUnlock() async {}
-
-  @override
-  Future<void> restore() async {}
-
-  @override
-  Future<void> dispose() async {}
-}
-
 class _FakeReminderNotifier implements ReminderNotifier {
   @override
   ReminderPlatform get platform => ReminderPlatform.android;

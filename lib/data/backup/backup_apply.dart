@@ -278,9 +278,7 @@ extension BackupApply on BackupService {
   /// One transaction; returns the row counts and the images no card could
   /// link. Split out of [_importArchive] (r101 panel: the last piece of the
   /// 322-line body).
-  Future<
-    ({BackupTableCounts counts, int droppedImages, int droppedSettings})
-  >
+  Future<({BackupTableCounts counts, int droppedImages, int droppedSettings})>
   _replaceTables({
     required BackupRows rows,
     required Map<String, String> files,

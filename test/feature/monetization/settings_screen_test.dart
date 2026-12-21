@@ -17,53 +17,7 @@ import 'package:study_companion/feature/settings/settings_screen.dart';
 import 'package:study_companion/feature/revision/revision_model_store.dart';
 import 'package:study_companion/core/theme/app_theme.dart';
 
-class _FakePurchaseController implements PurchaseController {
-  _FakePurchaseController(this._current);
-
-  PurchaseState _current;
-  final StreamController<PurchaseState> _updates =
-      StreamController<PurchaseState>.broadcast();
-
-  int buyCalls = 0;
-  int restoreCalls = 0;
-
-  void emit(PurchaseState state) {
-    _current = state;
-    _updates.add(state);
-  }
-
-  @override
-  PurchaseState get currentState => _current;
-
-  @override
-  String get productId => kPremiumProductId;
-
-  @override
-  Stream<PurchaseState> get state async* {
-    yield _current;
-    yield* _updates.stream;
-  }
-
-  int initCalls = 0;
-
-  @override
-  Future<void> init() async {
-    initCalls++;
-  }
-
-  @override
-  Future<void> buyUnlock() async {
-    buyCalls++;
-  }
-
-  @override
-  Future<void> restore() async {
-    restoreCalls++;
-  }
-
-  @override
-  Future<void> dispose() => _updates.close();
-}
+import '../../support/purchase_fakes.dart';
 
 class _BackupCalls {
   int exportCalls = 0;
@@ -132,7 +86,7 @@ void main() {
   testWidgets('2x text scale renders settings without overflow', (
     tester,
   ) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     addTearDown(purchase.dispose);
     await _pumpSettings(tester, purchase: purchase, textScale: 2);
     // An overflowing row reports a FlutterError in debug.
@@ -142,7 +96,7 @@ void main() {
   testWidgets('owned entitlement keeps the restore route, no unlock', (
     tester,
   ) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     addTearDown(purchase.dispose);
     await _pumpSettings(tester, purchase: purchase);
 
@@ -160,7 +114,7 @@ void main() {
   testWidgets('the available card shows the store price when known', (
     tester,
   ) async {
-    final purchase = _FakePurchaseController(
+    final purchase = FakePurchaseController(
       const PurchaseAvailable(price: '₹499'),
     );
     addTearDown(purchase.dispose);
@@ -178,7 +132,7 @@ void main() {
   testWidgets(
     'available shows the price placeholder and calls unlock/restore',
     (tester) async {
-      final purchase = _FakePurchaseController(const PurchaseAvailable());
+      final purchase = FakePurchaseController(const PurchaseAvailable());
       addTearDown(purchase.dispose);
       await _pumpSettings(tester, purchase: purchase);
 
@@ -206,7 +160,7 @@ void main() {
   );
 
   testWidgets('the state stream swaps available for owned', (tester) async {
-    final purchase = _FakePurchaseController(const PurchaseAvailable());
+    final purchase = FakePurchaseController(const PurchaseAvailable());
     addTearDown(purchase.dispose);
     await _pumpSettings(tester, purchase: purchase);
 
@@ -227,7 +181,7 @@ void main() {
   testWidgets('error state shows the safe message and offers restore', (
     tester,
   ) async {
-    final purchase = _FakePurchaseController(
+    final purchase = FakePurchaseController(
       const PurchaseError('The store is not available right now.'),
     );
     addTearDown(purchase.dispose);
@@ -246,7 +200,7 @@ void main() {
   testWidgets('unsupported platform hides the whole Monetization section', (
     tester,
   ) async {
-    final purchase = _FakePurchaseController(const PurchaseUnsupported());
+    final purchase = FakePurchaseController(const PurchaseUnsupported());
     addTearDown(purchase.dispose);
     await _pumpSettings(tester, purchase: purchase);
 
@@ -264,7 +218,7 @@ void main() {
   testWidgets('export backup calls the injected action and shows the result', (
     tester,
   ) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     final backup = _BackupCalls();
     addTearDown(purchase.dispose);
     await _pumpSettings(tester, purchase: purchase, backup: backup.actions);
@@ -287,7 +241,7 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final repository = SettingsRepository(db);
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     addTearDown(purchase.dispose);
     await _pumpSettings(tester, purchase: purchase, settings: repository);
     await tester.pumpAndSettle();
@@ -310,7 +264,7 @@ void main() {
     addTearDown(db.close);
     final repository = SettingsRepository(db);
     await repository.setFsrsPreset(List<Object?>.filled(34, 0.5));
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     addTearDown(purchase.dispose);
     await _pumpSettings(tester, purchase: purchase, settings: repository);
     await tester.pumpAndSettle();
@@ -325,7 +279,7 @@ void main() {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final repository = SettingsRepository(db);
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     addTearDown(purchase.dispose);
     await _pumpSettings(tester, purchase: purchase, settings: repository);
     await tester.pumpAndSettle();
@@ -343,7 +297,7 @@ void main() {
   });
 
   testWidgets('a backup in flight blocks the erase tile', (tester) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     final completer = Completer<String?>();
     addTearDown(purchase.dispose);
     var eraseCalls = 0;
@@ -381,7 +335,7 @@ void main() {
   });
 
   testWidgets('an erase in flight disables the backup tiles', (tester) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     final erase = Completer<String?>();
     addTearDown(purchase.dispose);
     await _pumpSettings(
@@ -416,7 +370,7 @@ void main() {
   testWidgets('a backup in flight shows an inline progress bar', (
     tester,
   ) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     final completer = Completer<String?>();
     addTearDown(purchase.dispose);
     await _pumpSettings(
@@ -454,7 +408,7 @@ void main() {
   testWidgets('import asks for confirmation before replacing data', (
     tester,
   ) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     final backup = _BackupCalls();
     addTearDown(purchase.dispose);
     await _pumpSettings(tester, purchase: purchase, backup: backup.actions);
@@ -482,7 +436,7 @@ void main() {
   testWidgets('a successful import renews the system state afterwards', (
     tester,
   ) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     final backup = _BackupCalls();
     var renewed = 0;
     addTearDown(purchase.dispose);
@@ -507,7 +461,7 @@ void main() {
   });
 
   testWidgets('cancelling the import dialog imports nothing', (tester) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     final backup = _BackupCalls();
     addTearDown(purchase.dispose);
     await _pumpSettings(tester, purchase: purchase, backup: backup.actions);
@@ -521,7 +475,7 @@ void main() {
   });
 
   testWidgets('web build disables backup and explains why', (tester) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     final backup = _BackupCalls();
     addTearDown(purchase.dispose);
     await _pumpSettings(
@@ -543,7 +497,7 @@ void main() {
   });
 
   testWidgets('privacy row opens the full in-app policy', (tester) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     addTearDown(purchase.dispose);
     await _pumpSettings(tester, purchase: purchase);
 
@@ -578,7 +532,7 @@ void main() {
   testWidgets('single-row sections use the page; groups keep the card plane', (
     tester,
   ) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     addTearDown(purchase.dispose);
     await _pumpSettings(tester, purchase: purchase, theme: appLightTheme());
 
@@ -607,7 +561,7 @@ void main() {
   testWidgets('the list is inset on the page grid and closes at listBottom', (
     tester,
   ) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     addTearDown(purchase.dispose);
     await _pumpSettings(tester, purchase: purchase, theme: appLightTheme());
 
@@ -624,7 +578,7 @@ void main() {
   });
 
   testWidgets('the app name is never display-sized', (tester) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     addTearDown(purchase.dispose);
     await _pumpSettings(tester, purchase: purchase, theme: appLightTheme());
 
@@ -644,7 +598,7 @@ void main() {
   testWidgets('erase-all asks for confirmation and runs only on confirm', (
     tester,
   ) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     var erased = 0;
     addTearDown(purchase.dispose);
     await _pumpSettings(
@@ -680,7 +634,7 @@ void main() {
   testWidgets('erase-all reports a partial wipe instead of success', (
     tester,
   ) async {
-    final purchase = _FakePurchaseController(const PurchaseOwned());
+    final purchase = FakePurchaseController(const PurchaseOwned());
     addTearDown(purchase.dispose);
     await _pumpSettings(
       tester,
