@@ -732,6 +732,10 @@ ThemeData appLightTheme() {
       ),
       hintStyle: TextStyle(color: _lightTextTertiary),
       prefixIconColor: _lightTextTertiary,
+      // The 12 px validation message and the error-state label paint the
+      // scheme's tone-40 error (#BA1A1A, 3.99:1 on the light page): the
+      // documented text-safe ink is 5.92:1 (r101 panel).
+      errorStyle: TextStyle(color: lightErrorTextInk),
     ),
     // Menus share the 12px shape of the other small containers.
     popupMenuTheme: PopupMenuThemeData(
@@ -1724,6 +1728,10 @@ ThemeData appDarkTheme() {
       hintStyle: TextStyle(color: _darkTextTertiary),
       // The hint tier, like light: the prefix icon labels the hint.
       prefixIconColor: _darkTextTertiary,
+      // Dark's scheme error is already a light red on the dark surface;
+      // the text-safe ink keeps the message and label consistent with the
+      // other error text (r101 panel).
+      errorStyle: TextStyle(color: darkErrorTextInk),
     ),
     // Menus share the 12px shape of the other small containers.
     popupMenuTheme: PopupMenuThemeData(

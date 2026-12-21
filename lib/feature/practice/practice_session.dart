@@ -32,6 +32,9 @@ Question? questionFromRow(QuestionRow row) {
       'topicId': row.topicId,
       'conceptId': row.conceptId,
       'type': row.type,
+      // The named format was persisted but never read back: the 54-format
+      // taxonomy had no runtime effect (r101 panel).
+      'formatCode': row.formatCode,
       'difficulty': row.difficulty,
       'stemJson': _decode(row.stemJson),
       'optionsJson': row.optionsJson == null ? null : _decode(row.optionsJson!),

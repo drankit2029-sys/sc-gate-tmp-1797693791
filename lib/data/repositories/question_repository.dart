@@ -176,7 +176,12 @@ class QuestionRepository {
   /// pack shares are deleted.
   Future<void> retirePacksNotIn(Set<String> livePackIds) async {
     final t = _db.packQuestions;
-    final rows = await (_db.selectOnly(t)..addColumns([t.packId])).get();
+    // DISTINCT in SQL: the ledger holds one row per question, and reading
+    // it whole materialised ~1M row objects on every Practice mount just
+    // to build a handful of pack ids (r101 panel).
+    final rows = await (_db.selectOnly(t, distinct: true)
+          ..addColumns([t.packId]))
+        .get();
     final known = <String>{
       for (final row in rows)
         if (row.read(t.packId) case final String packId) packId,

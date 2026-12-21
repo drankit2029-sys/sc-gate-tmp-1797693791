@@ -1,8 +1,9 @@
 /// The student's exam target: which exam, when, and the daily goal.
 ///
 /// Stored in the settings key/value table so it survives restarts and travels
-/// with a backup. This file is model + persistence only; the editor UI lives
-/// in `coach_card.dart` and the plan in `coach_plan.dart`.
+/// with a backup. This file is model + persistence only; the editor UI is
+/// `_CoachCard` in `feature/dashboard/dashboard_screen.dart` and the plan
+/// lives in `coach_plan.dart`.
 library;
 
 import 'dart:convert';

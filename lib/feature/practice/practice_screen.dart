@@ -98,7 +98,8 @@ class PracticeScreen extends StatefulWidget {
   State<PracticeScreen> createState() => _PracticeScreenState();
 }
 
-class _PracticeScreenState extends State<PracticeScreen> {
+class _PracticeScreenState extends State<PracticeScreen>
+    with WidgetsBindingObserver {
   /// Runs [fn] through [setState].
   ///
   /// The filter extension lives in a part of this library; an extension is
@@ -196,9 +197,31 @@ class _PracticeScreenState extends State<PracticeScreen> {
   String? _error;
   QuestionGrade? _grade;
 
+  /// Whether the app going to the background stopped the stopwatch, so
+  /// resume restarts exactly what was running.
+  bool _stopwatchPausedByLifecycle = false;
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      if (_stopwatchPausedByLifecycle) {
+        _stopwatch.start();
+        _stopwatchPausedByLifecycle = false;
+      }
+      return;
+    }
+    // Background time is not practice time: left running it inflates
+    // timeSpentMs, the stored attempt time and the summary pace (r101 panel).
+    if (_stopwatch.isRunning) {
+      _stopwatch.stop();
+      _stopwatchPausedByLifecycle = true;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _chapterFilter = widget.initialChapter;
     _chapterTitle = widget.initialChapterTitle;
     // A topic only means something inside its chapter.
@@ -231,6 +254,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _numeric.dispose();
     _text.dispose();
     super.dispose();
@@ -518,6 +542,10 @@ class _PracticeScreenState extends State<PracticeScreen> {
     try {
       await widget.onAddToVault!(question);
       if (!mounted) return;
+      // The user may have moved on while the write ran (Next resets the
+      // flag): only the question that was filed keeps the added state, or
+      // the next question would lose its Add action (r101 panel).
+      if (!identical(_current, question)) return;
       setState(() => _addedToVault = true);
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Added to the Vault')));

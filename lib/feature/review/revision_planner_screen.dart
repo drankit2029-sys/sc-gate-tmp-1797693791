@@ -484,12 +484,15 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
     final drillable =
         <PlannerCard>[
           for (final card in _cards)
+            // dueAt non-null: a scheduled card without one is not due, and
+            // the old filter served it early and unscheduled (r101 panel).
             if (card.syllabusItemId == chapterId &&
                 card.phase != CardPhase.newCard.name &&
-                (card.dueAt == null || !card.dueAt!.isAfter(now)))
+                card.dueAt != null &&
+                !card.dueAt!.isAfter(now))
               card,
         ]..sort((a, b) {
-          final byDue = (a.dueAt ?? now).compareTo(b.dueAt ?? now);
+          final byDue = a.dueAt!.compareTo(b.dueAt!);
           return byDue != 0 ? byDue : a.id.compareTo(b.id);
         });
     final ids = drillable.take(_drillLimit).map((card) => card.id).toList();

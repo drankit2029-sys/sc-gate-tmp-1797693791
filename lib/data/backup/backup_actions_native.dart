@@ -145,7 +145,12 @@ SettingsBackupActions createNativeBackupActions({
             : 'Backup saved, but $missing card photo(s) were missing on this '
                   'device and are not inside it.';
       } finally {
-        await tmp.delete(recursive: true);
+        // The temp copy is the unencrypted archive: delete it, but a
+        // cleanup failure must not turn a successful save into "Export
+        // failed" nor mask the picker's own error (r101 panel).
+        try {
+          await tmp.delete(recursive: true);
+        } catch (_) {}
       }
     },
     pickBackupFile: () async {
@@ -166,8 +171,11 @@ SettingsBackupActions createNativeBackupActions({
         );
         // The replaced profile's camera/cropper copies belonged to data
         // that is gone now: leaving them kept old photos after a "replace"
-        // (r97 panel). Best effort - the import already committed.
-        await clearAppCacheCopies();
+        // (r97 panel). Best effort - the import already committed, so a
+        // cleanup failure must not report it as failed (r101 panel).
+        try {
+          await clearAppCacheCopies();
+        } catch (_) {}
         return 'Imported ${counts.cards} cards, ${counts.reviews} reviews, '
             '${counts.progress} progress rows, ${counts.attempts} attempts, '
             '${counts.questionAttempts} practice attempts, '

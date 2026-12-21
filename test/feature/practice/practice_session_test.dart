@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/core/question/question.dart';
+import 'package:study_companion/core/question/question_format.dart';
 import 'package:study_companion/data/db/app_database.dart';
 import 'package:study_companion/data/repositories/question_repository.dart';
 import 'package:study_companion/feature/practice/practice_session.dart';
@@ -33,6 +34,14 @@ void main() {
     expect(question.solutionSteps, hasLength(1));
     expect(question.explanation, 'Newton is the SI unit of force.');
     expect(question.difficulty, 2);
+  });
+
+  test('a stored format code reaches the parsed question', () async {
+    final row = await repo.getQuestion('t_phy_mcq_1');
+    final question = questionFromRow(
+      row!.copyWith(formatCode: Value(QuestionFormat.mcqSingle.code)),
+    )!;
+    expect(question.formatCode, QuestionFormat.mcqSingle.code);
   });
 
   test('questionFromRow returns null for corrupt rows', () async {

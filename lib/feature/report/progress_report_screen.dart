@@ -56,16 +56,28 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
   /// hides the digest card.
   late Future<WeeklyDigest> _digest;
 
+  /// One read of each history per load cycle, shared by the report and the
+  /// digest: each used to start its own full-table scan at the same moment
+  /// (four queries in flight, r101 panel).
+  late Future<List<PracticeHistoryRow>> _practiceHistory;
+  late Future<List<MockHistoryRow>> _mockHistory;
+
   /// Syllabus id -> chapter title; empty until loaded (ids are the fallback).
   Map<String, String> _chapterTitles = const <String, String>{};
 
   @override
   void initState() {
     super.initState();
+    _startLoads();
+    unawaited(_loadChapterTitles());
+  }
+
+  void _startLoads() {
+    _practiceHistory = widget.questions.allAttempts();
+    _mockHistory = widget.attempts.allAttempts();
     _report = _load();
     _mastery = widget.questions.masteryByTopic();
     _digest = _loadDigest();
-    unawaited(_loadChapterTitles());
   }
 
   Future<void> _loadChapterTitles() async {
@@ -75,14 +87,9 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
   }
 
   Future<ExamProgressReport> _load() async {
-    // Both reads are independent; start them before awaiting either.
-    final practiceFuture = widget.questions.allAttempts();
-    final mockFuture = widget.attempts.allAttempts();
-    final practice = await practiceFuture;
-    final mocks = await mockFuture;
     return summarizeExamProgress(
-      questionAttempts: practice,
-      mockAttempts: mocks,
+      questionAttempts: await _practiceHistory,
+      mockAttempts: await _mockHistory,
     );
   }
 
@@ -97,8 +104,8 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
     final from = today.subtract(const Duration(days: 6));
     DateTime dayOf(DateTime at) => DateTime(at.year, at.month, at.day);
     final reviews = await widget.reviews.reviewsSince(from);
-    final practice = await widget.questions.allAttempts();
-    final mocks = await widget.attempts.allAttempts();
+    final practice = await _practiceHistory;
+    final mocks = await _mockHistory;
     final days = <DateTime>{
       for (final review in reviews) dayOf(review.reviewedAt),
       for (final attempt in practice)
@@ -123,11 +130,7 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
   }
 
   void _retry() {
-    setState(() {
-      _report = _load();
-      _mastery = widget.questions.masteryByTopic();
-      _digest = _loadDigest();
-    });
+    setState(_startLoads);
   }
 
   @override

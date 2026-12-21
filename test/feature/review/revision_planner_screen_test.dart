@@ -439,6 +439,33 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('a scheduled card without a due date is not drilled', (
+    tester,
+  ) async {
+    final cards = CardRepository(db);
+    final id = await cards.insertCard(
+      front: 'Unscheduled card',
+      back: 'Answer',
+      syllabusItemId: 'phy-04-laws-of-motion',
+    );
+    // A review-phase card with no due date: not due, so the drill must not
+    // serve it early and unscheduled (r101 panel).
+    await (db.update(db.cards)..where((t) => t.id.equals(id))).write(
+      CardsCompanion(phase: const Value('review'), stability: const Value(1)),
+    );
+    await pump(tester);
+
+    final drill = find.byKey(
+      const ValueKey('planner-drill-phy-04-laws-of-motion'),
+    );
+    expect(drill, findsOneWidget);
+    await tester.ensureVisible(drill);
+    await tester.tap(drill);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ReviewScreen), findsNothing);
+  });
+
   testWidgets('the drill serves the most overdue cards first', (tester) async {
     final cards = CardRepository(db);
     final now = DateTime.now();

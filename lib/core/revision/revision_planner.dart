@@ -93,6 +93,7 @@ double revisionRetrievability(
 /// Features, in order (part of the serialized format):
 /// 0. 1 - FSRS retrievability now
 /// 1. FSRS card difficulty -> 0-1 (same `d/10` scale as training)
+/// 2. elapsed days since the last review -> 0-1
 ///
 /// Version 1 also trained on chapter mastery, wrong streak and application
 /// share, but those were CURRENT snapshots applied to every historical
