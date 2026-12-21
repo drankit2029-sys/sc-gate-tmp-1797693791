@@ -190,6 +190,3 @@ TopicPriority? bestTopic(Iterable<TopicPriorityInput> topics) {
   return ranked.isEmpty ? null : ranked.first;
 }
 
-/// Finite-check helper for callers feeding stored values in.
-double finiteOr(double value, double fallback) =>
-    value.isFinite ? value : fallback;

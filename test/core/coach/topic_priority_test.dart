@@ -114,9 +114,7 @@ void main() {
     );
   });
 
-  test('a non-finite stored value falls back', () {
-    expect(finiteOr(double.nan, 0.5), 0.5);
-    expect(finiteOr(0.2, 0.5), 0.2);
+  test('a non-finite stored value cannot poison the score', () {
     // The scorer itself clamps, so a NaN risk cannot poison the score.
     expect(
       topicPriority(topic(forgettingRisk: double.nan)).score,
