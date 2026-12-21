@@ -461,10 +461,7 @@ void main() {
       ),
     );
     List<int>? drilled;
-    await pump(
-      tester,
-      onOpenReview: (context, ids) async => drilled = ids,
-    );
+    await pump(tester, onOpenReview: (context, ids) async => drilled = ids);
 
     final drill = find.byKey(
       const ValueKey('planner-drill-phy-04-laws-of-motion'),
