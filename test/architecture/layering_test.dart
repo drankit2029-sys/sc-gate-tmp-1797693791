@@ -70,8 +70,8 @@ void main() {
         final package = match.group(2)!;
         // The pinned Flutter-family packages share one exception set
         // (app_theme imports material_ui and cupertino_ui).
-        final pinned = const {'flutter', 'material_ui', 'cupertino_ui'}
-                .contains(package)
+        final pinned =
+            const {'flutter', 'material_ui', 'cupertino_ui'}.contains(package)
             ? _coreFlutterExceptions.contains(path)
             : (_corePackageExceptions[package]?.contains(path) ?? false);
         if (!pinned) offenders.add('$path -> ${match.group(1)}');
