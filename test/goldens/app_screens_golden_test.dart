@@ -448,6 +448,23 @@ void main() {
         await _expectGolden(tester, 'shell_home_wide_$mode');
         await _unmount(tester);
       });
+
+      testWidgets('Progress report · wide · $mode', (tester) async {
+        // A pushed route at desktop width: PageWidth centres its capped
+        // column instead of stretching it across the window (r101).
+        await _pumpScreen(
+          tester,
+          ProgressReportScreen(
+            questions: QuestionRepository(db),
+            attempts: AttemptRepository(db),
+            reviews: ReviewRepository(db, SettingsRepository(db)),
+          ),
+          brightness: brightness,
+          surface: _wideSurface,
+        );
+        await _expectGolden(tester, 'progress_report_wide_$mode');
+        await _unmount(tester);
+      });
     }
   });
 
