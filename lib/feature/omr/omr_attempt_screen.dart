@@ -69,14 +69,13 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
         AttemptLifecycle<OmrAttemptView> {
   late final PaperImport _paper;
   late final List<PaperQuestion> _questions;
-  late OmrTimer _timer;
 
-  /// The answer sheet and run flags, shared with the JEE shell.
-  final AttemptRun _run = AttemptRun();
+  /// The answer sheet, clock and repaint ticker, shared with the JEE shell.
+  late final AttemptController _controller;
+  AttemptRun get _run => _controller.run;
+  OmrTimer get _timer => _controller.timer;
   bool _stallPromptOpen = false;
   DateTime _lastInteractionAt = DateTime.now();
-
-  late final AttemptTicker _ticker;
 
   /// Repaints only the timer header once per tick (r90 panel: the whole
   /// attempt body used to rebuild every second).
@@ -129,25 +128,12 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       _paper = source;
     }
     _questions = _paper.questions;
-    _run.startedAt = DateTime.now().toUtc();
-    _timer = _buildTimer();
-    // The exam window opens with the attempt (R2-5): there is no separate
-    // pre-exam formality step in this flow, so the window and the answering
-    // clock share one start. startWindow is called explicitly so the window
-    // state is not an accident of startAnswering's `??=`.
-    _timer.startWindow();
-    _timer.start();
-    if (_questions.isNotEmpty) {
-      _timer.enterQuestion(0);
-      _run.visited.add(0);
-    }
-    _attemptRunning = true;
-    _ticker = AttemptTicker(
-      readTimer: () => _timer,
-      interval: widget.tickInterval,
+    _controller = AttemptController(
+      timerBuilder: _buildTimer,
+      tickInterval: widget.tickInterval,
       canExpire: () => mounted && _run.result == null && !resumePromptOpen,
       onExpired: () => unawaited(_finishAttempt()),
-    );
+    )..start(hasQuestions: _questions.isNotEmpty);
     _startTimers();
     _settings = widget.settings;
     final seedLoader = widget.seedLoader;
@@ -158,7 +144,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _ticker.dispose();
+    _controller.dispose();
     _stallTimer?.cancel();
     cancelDraftSave();
     _paletteScroll.dispose();
@@ -182,16 +168,13 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     );
   }
 
-  /// Whether an attempt is on screen (the timer exists only then).
-  bool _attemptRunning = false;
-
   // The pause/resume rule is shared with the JEE shell; only the timers it
   // starts and stops are this screen's own.
   @override
   OmrTimer get attemptTimer => _timer;
 
   @override
-  bool get attemptRunning => _attemptRunning;
+  bool get attemptRunning => _controller.running;
 
   @override
   bool get attemptResumePending => resumePromptOpen;
@@ -201,7 +184,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
   @override
   void pauseAttemptTicker() {
-    _ticker.stop();
+    _controller.ticker.stop();
     _stallTimer?.cancel();
     _stallTimer = null;
   }
@@ -211,7 +194,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
   void _startTimers() {
     _stallTimer?.cancel();
-    _ticker.start();
+    _controller.ticker.start();
     if (widget.tickInterval <= Duration.zero) return;
 
     if (widget.mode == OmrMode.burstDrill) {
@@ -307,7 +290,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     if (timer == null) return;
     // Resume from the stored remaining time minus the time spent dead -
     // never the wall clock alone, and never a free pause.
-    _timer = timer;
+    _controller.timer = timer;
     _startTimers();
   }
 
@@ -439,8 +422,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   Future<void> _finishAttempt() async {
     if (_run.submitted) return;
     _run.submitted = true;
-    _attemptRunning = false;
-    _ticker.stop();
+    _controller.stop();
     _stallTimer?.cancel();
     _stallTimer = null;
     _timer.finish();
@@ -468,11 +450,8 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   void _reattempt() {
     setState(() {
       _run.reset();
-      _run.startedAt = DateTime.now().toUtc();
-      _timer = _buildTimer();
-      _timer.start();
-      if (_questions.isNotEmpty) _timer.enterQuestion(0);
-      _attemptRunning = true;
+      // The controller re-stamps the start and rebuilds the clock.
+      _controller.restart(hasQuestions: _questions.isNotEmpty);
     });
     discardPendingDraft();
     _noteInteraction();
@@ -555,7 +534,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     return Column(
       children: [
         ValueListenableBuilder<int>(
-          valueListenable: _ticker.tick,
+          valueListenable: _controller.ticker.tick,
           builder: (context, value, child) =>
               AttemptTimerHeader(timer: _timer, mode: widget.mode),
         ),

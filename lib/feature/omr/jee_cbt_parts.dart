@@ -96,7 +96,7 @@ extension _JeeCbtParts on _JeeCbtScreenState {
     // One shared header with the NEET OMR shell (r89 code-structure): only
     // the widget keys differ, and the shared layout is the scale-safe one.
     return ValueListenableBuilder<int>(
-      valueListenable: _ticker.tick,
+      valueListenable: _controller.ticker.tick,
       builder: (context, value, child) => AttemptTimerHeader(
         timer: _timer,
         mode: OmrMode.full,

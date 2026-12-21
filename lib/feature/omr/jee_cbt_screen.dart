@@ -32,8 +32,8 @@ import '../common/attempt_question_card.dart';
 import '../common/feature_metrics.dart';
 import '../common/motion.dart';
 import '../common/omr_timer.dart';
+import 'attempt_controller.dart';
 import 'attempt_run.dart';
-import 'attempt_ticker.dart';
 import '../syllabus/chapter_titles.dart';
 import '../syllabus/syllabus_seed_loader.dart';
 import 'attempt_draft.dart';
@@ -101,13 +101,12 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
         WidgetsBindingObserver,
         AttemptLifecycle<JeeCbtScreen> {
   late final List<PaperQuestion> _questions;
-  late OmrTimer _timer;
 
-  /// The answer sheet and run flags, shared with the OMR shell.
-  final AttemptRun _run = AttemptRun();
+  /// The answer sheet, clock and repaint ticker, shared with the OMR shell.
+  late final AttemptController _controller;
+  AttemptRun get _run => _controller.run;
+  OmrTimer get _timer => _controller.timer;
   final Map<int, NumericEntry> _numeric = <int, NumericEntry>{};
-
-  late final AttemptTicker _ticker;
 
   /// Repaints only the timer header once per tick (r90 panel: the whole
   /// attempt body used to rebuild every second).
@@ -122,23 +121,12 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _questions = widget.paper.questions;
-    _run.startedAt = DateTime.now().toUtc();
-    _timer = _buildTimer();
-    // The exam window opens with the attempt (R2-5): no separate pre-exam
-    // formality step exists in this flow.
-    _timer.startWindow();
-    _timer.start();
-    if (_questions.isNotEmpty) {
-      _timer.enterQuestion(0);
-      _run.visited.add(0);
-    }
-    _attemptRunning = true;
-    _ticker = AttemptTicker(
-      readTimer: () => _timer,
-      interval: widget.tickInterval,
+    _controller = AttemptController(
+      timerBuilder: _buildTimer,
+      tickInterval: widget.tickInterval,
       canExpire: () => mounted && _run.result == null && !resumePromptOpen,
       onExpired: () => unawaited(_finishAttempt()),
-    );
+    )..start(hasQuestions: _questions.isNotEmpty);
     _startTicker();
     _settings = widget.settings;
     final seedLoader = widget.seedLoader;
@@ -146,15 +134,12 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     unawaited(offerResume());
   }
 
-  /// Whether an attempt is on screen (the timer exists only then).
-  bool _attemptRunning = false;
-
   // The pause/resume rule is shared with the OMR shell (AttemptLifecycle).
   @override
   OmrTimer get attemptTimer => _timer;
 
   @override
-  bool get attemptRunning => _attemptRunning;
+  bool get attemptRunning => _controller.running;
 
   @override
   bool get attemptResumePending => resumePromptOpen;
@@ -163,7 +148,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   void restartAttemptTicker() => _startTicker();
 
   @override
-  void pauseAttemptTicker() => _ticker.stop();
+  void pauseAttemptTicker() => _controller.ticker.stop();
 
   @override
   Future<void> finishAttempt() => _finishAttempt();
@@ -171,7 +156,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _ticker.dispose();
+    _controller.dispose();
     cancelDraftSave();
     // Best effort: keep the last change made inside the debounce window.
     unawaited(flushDraft());
@@ -197,7 +182,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   }
 
   void _startTicker() {
-    _ticker.start();
+    _controller.ticker.start();
   }
 
   bool _isNumeric(int index) =>
@@ -292,8 +277,8 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     final timer = restored.timer;
     if (timer == null) return;
     // Dead time is debited from both clocks: a kill is not a free pause.
-    _timer = timer;
-    _attemptRunning = true;
+    _controller.timer = timer;
+    _controller.running = true;
     _startTicker();
   }
 
@@ -456,8 +441,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   Future<void> _finishAttempt() async {
     if (_run.submitted) return;
     _run.submitted = true;
-    _attemptRunning = false;
-    _ticker.stop();
+    _controller.stop();
     _timer.finish();
 
     final outcome = await gradeAndArchive(
@@ -483,16 +467,10 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     setState(() {
       _run.reset();
       _numeric.clear();
-      _run.startedAt = DateTime.now().toUtc();
-      _timer = _buildTimer();
-      _timer.start();
-      if (_questions.isNotEmpty) {
-        _timer.enterQuestion(0);
-        _run.visited.add(0);
-      }
+      // The controller re-stamps the start and rebuilds the clock.
+      _controller.restart(hasQuestions: _questions.isNotEmpty);
     });
     discardPendingDraft();
-    _attemptRunning = true;
     _startTicker();
   }
 
