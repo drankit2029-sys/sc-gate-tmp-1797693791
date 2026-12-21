@@ -27,9 +27,8 @@ void main() {
           settings: SettingsRepository(db),
           cards: CardRepository(db),
           progress: ProgressRepository(db),
-          loadSeed: () async => SyllabusSeed.parse(
-            '{"version": 1, "items": []}',
-          ),
+          loadSeed: () async =>
+              SyllabusSeed.parse('{"version": 1, "items": []}'),
         ),
       ),
     );
