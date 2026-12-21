@@ -234,6 +234,16 @@ void main() {
         () => parseQuestion(missing),
         throwsA(isA<QuestionParseException>()),
       );
+      // A subset is as unusable as a stranger key: the unmarked statements
+      // could never affect the grade (r101 panel).
+      final partial = mcqJson(type: 'STATEMENT_GRID')
+        ..['answerJson'] = {
+          'marks': {'A': true},
+        };
+      expect(
+        () => parseQuestion(partial),
+        throwsA(isA<QuestionParseException>()),
+      );
       final notBool = mcqJson(type: 'STATEMENT_GRID')
         ..['answerJson'] = {
           'marks': {'A': 'yes'},

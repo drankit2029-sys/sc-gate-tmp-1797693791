@@ -365,7 +365,20 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
   Future<void> _reloadSample() async {
     final generation = ++_sampleGeneration;
-    final rows = await _sampleRows(_mastery);
+    final List<QuestionRow> rows;
+    try {
+      rows = await _sampleRows(_mastery);
+    } catch (_) {
+      // The old sample stays under the new chips; say why instead of
+      // leaving an unhandled async error (r101 panel).
+      if (!mounted || generation != _sampleGeneration) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not load questions for these filters.'),
+        ),
+      );
+      return;
+    }
     // The distinct topic list of the selected chapter: the sample alone
     // cannot promise every topic is selectable.
     final chapter = _chapterFilter;

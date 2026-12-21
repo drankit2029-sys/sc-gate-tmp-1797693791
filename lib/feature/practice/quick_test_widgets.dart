@@ -111,8 +111,10 @@ class _Results extends StatelessWidget {
     // not "partial" (the summary used to disagree with the row - r96 panel).
     bool isPartial(QuickTestResult r) =>
         r.answered && !r.grade.correct && r.grade.partiallyCorrect;
-    bool isSkipped(QuickTestResult r) =>
-        !r.answered || (r.marks == 0 && !r.grade.correct && !isPartial(r));
+    // Skipped means unanswered. An answered question that scored 0 is
+    // wrong, not skipped - a zero-penalty wrong (a JEE Advanced numeric)
+    // used to land in the skipped bucket (r101 panel).
+    bool isSkipped(QuickTestResult r) => !r.answered;
     final partial = results.where(isPartial).length;
     final skipped = results.where(isSkipped).length;
     final wrong = results
@@ -176,8 +178,8 @@ class _ResultRow extends StatelessWidget {
     final scheme = theme.colorScheme;
     final correct = result.grade.correct;
     final partial = result.answered && result.grade.partiallyCorrect;
-    final skipped =
-        !result.answered || (result.marks == 0 && !correct && !partial);
+    // Unanswered only: an answered zero-mark question is wrong (r101).
+    final skipped = !result.answered;
     final icon = correct
         ? Icons.check_circle
         : partial

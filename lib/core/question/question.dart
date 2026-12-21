@@ -688,9 +688,13 @@ Question parseQuestion(Map<String, Object?> json) {
       }
     }
     final optionKeys = options.map((o) => o.key).toSet();
-    if (marks.isEmpty || !optionKeys.containsAll(marks.keys)) {
+    final marked = marks.keys.toSet();
+    // Exact cover: grading only reads keyed statements, so an unmarked
+    // option would silently be unscorable (r101 panel).
+    if (marked.length != optionKeys.length ||
+        !marked.containsAll(optionKeys)) {
       throw const QuestionParseException(
-        'statement grid needs a boolean mark for option keys',
+        'statement grid needs one boolean mark for every option key',
       );
     }
     answer = StatementGridAnswer(marks);

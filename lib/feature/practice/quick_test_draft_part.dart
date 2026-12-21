@@ -20,9 +20,14 @@ extension _QuickTestDraft on _QuickTestScreenState {
       builder: (context) => AlertDialog(
         title: const Text('Resume the unfinished test?'),
         content: Text(
-          'You left a test with '
-          '${(draft.liveRemainingMs / 60000).ceil()} minute(s) left. '
-          'Resuming continues where you stopped; discarding starts fresh.',
+          // An untimed sitting has no minutes to name (r101 panel).
+          draft.durationMs == null
+              ? 'You left an untimed test unfinished. Resuming continues '
+                    'where you stopped; discarding starts fresh.'
+              : 'You left a test with '
+                    '${(draft.liveRemainingMs / 60000).ceil()} minute(s) left. '
+                    'Resuming continues where you stopped; discarding starts '
+                    'fresh.',
         ),
         actions: [
           TextButton(

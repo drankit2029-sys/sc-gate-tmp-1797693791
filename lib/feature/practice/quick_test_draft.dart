@@ -72,9 +72,12 @@ final class QuickTestDraft with DraftClock {
   final int? durationMs;
 
   /// An untimed sitting has no clock to run out: zero remaining is not
-  /// expiry when the sitting never had a duration (r97 panel).
+  /// expiry when the sitting never had a duration (r97 panel). A stored 0 is
+  /// normalised to null on parse, but a draft built in memory still carries
+  /// it - and it means the same thing (r101 panel).
   @override
-  bool get isExpired => durationMs == null ? false : super.isExpired;
+  bool get isExpired =>
+      durationMs == null || durationMs == 0 ? false : super.isExpired;
 
   /// This draft always carries a clock, so the shared nullable result is
   /// narrowed back to a plain int for the callers.

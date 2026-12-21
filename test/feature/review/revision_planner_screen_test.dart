@@ -237,14 +237,17 @@ void main() {
   });
 
   testWidgets('the daily allowance rolls over at midnight', (tester) async {
-    var now = DateTime(2026, 12, 21, 23, 59);
+    // Anchored to the runner's real day: the seeded card's due date and the
+    // stored review both come from it.
+    final today = DateTime.now();
+    var now = DateTime(today.year, today.month, today.day, 23, 59);
     final cardId = await seedDueCard();
     await db
         .into(db.reviews)
         .insert(
           ReviewsCompanion.insert(
             cardId: cardId,
-            reviewedAt: DateTime(2026, 12, 21, 12).toUtc(),
+            reviewedAt: now.toUtc(),
             rating: 3,
             elapsedDays: 0,
             scheduledDaysBefore: 0,
@@ -255,12 +258,12 @@ void main() {
         );
     await pump(tester, clock: () => now);
 
-    // One card was introduced on the 21st: 19 remain that day.
+    // One card was introduced today: 19 remain.
     expect(find.textContaining('19 left today'), findsOneWidget);
 
     // The screen stays open across midnight: the next minute tick must
     // re-read the allowance instead of showing yesterday's count (r101).
-    now = DateTime(2026, 12, 22, 0, 0);
+    now = DateTime(today.year, today.month, today.day + 1);
     await tester.pump(const Duration(minutes: 1));
     await tester.pumpAndSettle();
 

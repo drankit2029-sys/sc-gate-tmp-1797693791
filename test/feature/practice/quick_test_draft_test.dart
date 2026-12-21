@@ -3,7 +3,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/feature/practice/quick_test_draft.dart';
 
-QuickTestDraft _draft({int remainingMs = 600000, DateTime? savedAt}) =>
+QuickTestDraft _draft({
+  int remainingMs = 600000,
+  DateTime? savedAt,
+  int? durationMs = 900000,
+}) =>
     QuickTestDraft(
       sessionId: 'quick-1',
       questionIds: const ['q1', 'q2', 'q3'],
@@ -21,7 +25,7 @@ QuickTestDraft _draft({int remainingMs = 600000, DateTime? savedAt}) =>
       startedAt: DateTime.utc(2026, 1, 2, 3),
       savedAt: savedAt ?? DateTime.now().toUtc(),
       remainingMs: remainingMs,
-      durationMs: 900000,
+      durationMs: durationMs,
     );
 
 void main() {
@@ -106,6 +110,15 @@ void main() {
     final saved = DateTime.now().toUtc().subtract(const Duration(minutes: 30));
     final draft = _draft(remainingMs: 600000, savedAt: saved);
     expect(draft.isExpired, isTrue);
+  });
+
+  test('an untimed draft never expires', () {
+    // durationMs 0 means the sitting had no clock: zero remaining is not
+    // expiry, in memory and after the parse normalises it to null (r101).
+    final saved = DateTime.now().toUtc().subtract(const Duration(hours: 2));
+    final draft = _draft(remainingMs: 0, savedAt: saved, durationMs: 0);
+    expect(draft.isExpired, isFalse);
+    expect(QuickTestDraft.parse(draft.encode())!.isExpired, isFalse);
   });
 
   test('a future savedAt (clock skew) credits no extra time', () {
