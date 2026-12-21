@@ -189,4 +189,3 @@ TopicPriority? bestTopic(Iterable<TopicPriorityInput> topics) {
   final ranked = rankTopics(topics);
   return ranked.isEmpty ? null : ranked.first;
 }
-
