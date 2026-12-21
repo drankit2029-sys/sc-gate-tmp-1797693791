@@ -12,6 +12,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../common/omr_timer.dart';
+import 'attempt_draft.dart';
 import 'attempt_run.dart';
 import 'attempt_ticker.dart';
 
@@ -63,6 +64,32 @@ class AttemptController {
       run.visited.add(0);
     }
     running = true;
+  }
+
+  /// Applies a stored draft's shared half: the answer sheet, the run flags,
+  /// the start stamp and - when the draft carries one - its resumed clock.
+  ///
+  /// The shell keeps what is its own: numeric entries and palette reveal,
+  /// then it restarts its timers.
+  ({Map<int, Answer> answers, int index, OmrTimer? timer}) restoreDraft(
+    AttemptDraft draft, {
+    required int questionCount,
+    DateTime Function()? clock,
+  }) {
+    final restored = restoreAttemptDraft(
+      draft,
+      questionCount: questionCount,
+      clock: clock,
+    );
+    run.applyRestored(
+      answers: restored.answers,
+      index: restored.index,
+      visited: draft.visited,
+    );
+    run.startedAt = draft.startedAt;
+    final timer = restored.timer;
+    if (timer != null) this.timer = timer;
+    return restored;
   }
 
   /// Moves to [index]: enters that question's clock slice and marks it

@@ -271,26 +271,18 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   }
 
   void _applyDraft(AttemptDraft draft) {
-    final restored = restoreAttemptDraft(
+    // The controller restores the answer sheet, start stamp and clock
+    // (resume from the stored remaining time minus the time spent dead -
+    // never the wall clock alone, and never a free pause).
+    final restored = _controller.restoreDraft(
       draft,
       questionCount: _questions.length,
       clock: widget.clock,
     );
-    setState(() {
-      _run.applyRestored(
-        answers: restored.answers,
-        index: restored.index,
-        visited: draft.visited,
-      );
-      _run.startedAt = draft.startedAt;
-    });
+    setState(() {});
     // The resumed question may be far past the first palette rows.
     _revealPaletteBubble(_run.index);
-    final timer = restored.timer;
-    if (timer == null) return;
-    // Resume from the stored remaining time minus the time spent dead -
-    // never the wall clock alone, and never a free pause.
-    _controller.timer = timer;
+    if (restored.timer == null) return;
     _startTimers();
   }
 

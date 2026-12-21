@@ -247,11 +247,6 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   }
 
   void _applyDraft(AttemptDraft draft) {
-    final restored = restoreAttemptDraft(
-      draft,
-      questionCount: _questions.length,
-      clock: widget.clock,
-    );
     final numeric = <int, NumericEntry>{};
     for (final entry in draft.numeric.entries) {
       // parse keeps a leading '-' (the old char replay dropped it).
@@ -263,21 +258,19 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       );
       if (rebuilt.isNotEmpty) numeric[entry.key] = rebuilt;
     }
+    // The controller restores the answer sheet, start stamp and clock;
+    // dead time is debited from both clocks (a kill is not a free pause).
+    final restored = _controller.restoreDraft(
+      draft,
+      questionCount: _questions.length,
+      clock: widget.clock,
+    );
     setState(() {
-      _run.applyRestored(
-        answers: restored.answers,
-        index: restored.index,
-        visited: draft.visited,
-      );
       _numeric
         ..clear()
         ..addAll(numeric);
-      _run.startedAt = draft.startedAt;
     });
-    final timer = restored.timer;
-    if (timer == null) return;
-    // Dead time is debited from both clocks: a kill is not a free pause.
-    _controller.timer = timer;
+    if (restored.timer == null) return;
     _controller.running = true;
     _startTicker();
   }
