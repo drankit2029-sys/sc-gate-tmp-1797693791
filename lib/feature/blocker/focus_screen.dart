@@ -575,13 +575,11 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
               children: [
                 const _FocusIntro(),
                 const SizedBox(height: FeatureMetrics.pageGap),
-                _PermissionTile(
-                  title: 'Usage access',
-                  granted: _usageAccess,
-                  explanation:
-                      'Needed to see which app is in the foreground. Android grants '
-                      'this in Settings, not with a runtime dialog.',
-                  onOpenSettings: _busy
+                _PermissionSection(
+                  usageAccess: _usageAccess,
+                  notificationPermission: _notificationPermission,
+                  overlayAccess: _overlayPermission,
+                  onOpenUsageSettings: _busy
                       ? null
                       : () => _run(
                           () => _client.openUsageAccessSettings(),
@@ -589,45 +587,15 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
                               'Android did not open the settings screen. Open '
                               'Usage access manually from Settings.',
                         ),
-                ),
-                // Two cards in a row would merge their 2px sides into one band.
-                // Round-46 exact census: [FeatureMetrics.controlGap] here and
-                // [FeatureMetrics.pageGap] before the blocker card below. The
-                // page bands are 7 and 15 rows (y418-424, y506-520) because the
-                // 2 px card side is painted at a half-pixel offset as a
-                // three-row #6A6B73/#9798A0/#5E6067 sandwich; the logical gaps
-                // are 8 and 16, not a mixed 7/15 rhythm.
-                // The FGS Stop action lives in the shade notification: a
-                // denial hides it, and the OS will not show the dialog again.
-                // Not blocking Start (the block still enforces and can be
-                // stopped here), but the recovery route must be one tap.
-                if (_notificationPermission == false) ...[
-                  const SizedBox(height: FeatureMetrics.controlGap),
-                  _PermissionTile(
-                    title: 'Notifications',
-                    granted: false,
-                    explanation:
-                        'The blocker\'s Stop action appears in the notification '
-                        'shade. Without it you can still stop the block from '
-                        'this screen, but not from the shade.',
-                    onOpenSettings: _busy
-                        ? null
-                        : () => _run(
-                            () => _client.openNotificationSettings(),
-                            failureMessage:
-                                'Android did not open the settings screen. Open '
-                                'notification settings manually from Settings.',
-                          ),
-                  ),
-                ],
-                const SizedBox(height: FeatureMetrics.controlGap),
-                _PermissionTile(
-                  title: 'Display over other apps',
-                  granted: _overlayPermission,
-                  explanation:
-                      'Needed to cover a blocked app. Without it the blocker can '
-                      'run but cannot enforce anything.',
-                  onOpenSettings: _busy
+                  onOpenNotificationSettings: _busy
+                      ? null
+                      : () => _run(
+                          () => _client.openNotificationSettings(),
+                          failureMessage:
+                              'Android did not open the settings screen. Open '
+                              'notification settings manually from Settings.',
+                        ),
+                  onOpenOverlaySettings: _busy
                       ? null
                       : () => _run(
                           () => _client.openOverlaySettings(),
@@ -1162,6 +1130,77 @@ class _FocusIntro extends StatelessWidget {
           'force-stopping the app or revoking a permission, so it is a '
           'focus aid, not a parental lock.',
           style: helperStyle,
+        ),
+      ],
+    );
+  }
+}
+
+/// The permission tiles of a focus block: what is granted, what a denial
+/// costs, and the one-tap route to each OS setting.
+///
+/// Split out of the 415-line build (r101 panel: god state class).
+class _PermissionSection extends StatelessWidget {
+  const _PermissionSection({
+    required this.usageAccess,
+    required this.notificationPermission,
+    required this.overlayAccess,
+    required this.onOpenUsageSettings,
+    required this.onOpenNotificationSettings,
+    required this.onOpenOverlaySettings,
+  });
+
+  final bool? usageAccess;
+  final bool? notificationPermission;
+  final bool? overlayAccess;
+  final VoidCallback? onOpenUsageSettings;
+  final VoidCallback? onOpenNotificationSettings;
+  final VoidCallback? onOpenOverlaySettings;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _PermissionTile(
+          title: 'Usage access',
+          granted: usageAccess,
+          explanation:
+              'Needed to see which app is in the foreground. Android grants '
+              'this in Settings, not with a runtime dialog.',
+          onOpenSettings: onOpenUsageSettings,
+        ),
+        // Two cards in a row would merge their 2px sides into one band.
+        // Round-46 exact census: [FeatureMetrics.controlGap] here and
+        // [FeatureMetrics.pageGap] before the blocker card below. The
+        // page bands are 7 and 15 rows (y418-424, y506-520) because the
+        // 2 px card side is painted at a half-pixel offset as a
+        // three-row #6A6B73/#9798A0/#5E6067 sandwich; the logical gaps
+        // are 8 and 16, not a mixed 7/15 rhythm.
+        // The FGS Stop action lives in the shade notification: a
+        // denial hides it, and the OS will not show the dialog again.
+        // Not blocking Start (the block still enforces and can be
+        // stopped here), but the recovery route must be one tap.
+        if (notificationPermission == false) ...[
+          const SizedBox(height: FeatureMetrics.controlGap),
+          _PermissionTile(
+            title: 'Notifications',
+            granted: false,
+            explanation:
+                'The blocker\'s Stop action appears in the notification '
+                'shade. Without it you can still stop the block from '
+                'this screen, but not from the shade.',
+            onOpenSettings: onOpenNotificationSettings,
+          ),
+        ],
+        const SizedBox(height: FeatureMetrics.controlGap),
+        _PermissionTile(
+          title: 'Display over other apps',
+          granted: overlayAccess,
+          explanation:
+              'Needed to cover a blocked app. Without it the blocker can '
+              'run but cannot enforce anything.',
+          onOpenSettings: onOpenOverlaySettings,
         ),
       ],
     );
