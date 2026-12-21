@@ -431,8 +431,8 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       // The window's content, not just its size: the 20k cap rolls, so an
       // equal sample count can hide a completely different set (r101).
       final windowFingerprint = Object.hashAll([
-        for (final row in rows)
-          Object.hash(row.lapsed, Object.hashAll(row.features)),
+        for (final sample in chronological)
+          Object.hash(sample.lapsed, Object.hashAll(sample.features)),
       ]);
       final storedWindow = await loadRevisionModelWindow(settings);
       ForgetRiskModel? model = stored.isReady && validated ? stored : null;
