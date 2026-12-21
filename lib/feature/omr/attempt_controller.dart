@@ -9,8 +9,6 @@
 /// that repaints it.
 library;
 
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../common/omr_timer.dart';
@@ -19,19 +17,17 @@ import 'attempt_ticker.dart';
 
 class AttemptController {
   AttemptController({
-    required OmrTimer Function() timerBuilder,
-    required Duration tickInterval,
-    required bool Function() canExpire,
-    required VoidCallback onExpired,
-  }) : _timerBuilder = timerBuilder,
-       _tickInterval = tickInterval,
-       _canExpire = canExpire,
-       _onExpired = onExpired;
+    required this.timerBuilder,
+    required this.tickInterval,
+    required this.canExpire,
+    required this.onExpired,
+  });
 
-  final OmrTimer Function() _timerBuilder;
-  final Duration _tickInterval;
-  final bool Function() _canExpire;
-  final VoidCallback _onExpired;
+  /// Builds the sitting's clock; called on start, resume adopt and reattempt.
+  final OmrTimer Function() timerBuilder;
+  final Duration tickInterval;
+  final bool Function() canExpire;
+  final VoidCallback onExpired;
 
   /// The answer sheet and run flags.
   final AttemptRun run = AttemptRun();
@@ -43,9 +39,9 @@ class AttemptController {
   /// Repaints the timer band once per tick; started by [start].
   late final AttemptTicker ticker = AttemptTicker(
     readTimer: () => timer,
-    interval: _tickInterval,
-    canExpire: _canExpire,
-    onExpired: _onExpired,
+    interval: tickInterval,
+    canExpire: canExpire,
+    onExpired: onExpired,
   );
 
   /// Whether an attempt is on screen (the clock exists only then).
@@ -59,7 +55,7 @@ class AttemptController {
   /// pre-exam formality step in this flow.
   void start({required bool hasQuestions}) {
     run.startedAt = DateTime.now().toUtc();
-    timer = _timerBuilder();
+    timer = timerBuilder();
     timer.startWindow();
     timer.start();
     if (hasQuestions) {
@@ -81,7 +77,7 @@ class AttemptController {
   /// Rebuilds and restarts the clock for a reattempt.
   void restart({required bool hasQuestions}) {
     run.startedAt = DateTime.now().toUtc();
-    timer = _timerBuilder();
+    timer = timerBuilder();
     timer.start();
     if (hasQuestions) timer.enterQuestion(0);
     running = true;
