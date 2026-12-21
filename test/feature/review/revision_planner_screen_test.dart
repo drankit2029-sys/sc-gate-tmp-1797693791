@@ -447,7 +447,19 @@ void main() {
     // One due card puts the chapter on the weak-spot list (the drill button
     // only exists there), one review-phase card with no due date must not
     // join it: it is not due (r101 panel).
-    final dueId = await seedDueCard();
+    final dueId = await cards.insertCard(
+      front: 'Due card',
+      back: 'Answer',
+      syllabusItemId: 'phy-04-laws-of-motion',
+    );
+    await (db.update(db.cards)..where((t) => t.id.equals(dueId))).write(
+      CardsCompanion(
+        phase: const Value('review'),
+        dueAt: Value(now.subtract(const Duration(hours: 1))),
+        stability: const Value(1),
+        lastReview: Value(now.subtract(const Duration(days: 40))),
+      ),
+    );
     final unscheduled = await cards.insertCard(
       front: 'Unscheduled card',
       back: 'Answer',
