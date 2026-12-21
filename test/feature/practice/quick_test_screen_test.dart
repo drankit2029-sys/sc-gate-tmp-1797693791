@@ -534,7 +534,9 @@ void main() {
       sessionId: 's',
       questionIds: const ['qt_mcq_1', 'qt_mcq_2'],
       index: 1,
-      mcq: const {0: <String>{'A'}},
+      mcq: const {
+        0: <String>{'A'},
+      },
       numeric: const {},
       startedAt: now,
       savedAt: now,
