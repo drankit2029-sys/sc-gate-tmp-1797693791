@@ -11,7 +11,9 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/coach/topic_priority.dart';
+import '../../core/import/paper_import.dart';
 import '../../core/lifecycle/tab_visibility.dart';
+import '../../core/mock/exam_weights.dart';
 import '../../core/question/mastery.dart';
 import '../../core/syllabus/syllabus_seed.dart';
 import '../../data/db/app_database.dart';
@@ -714,8 +716,11 @@ class _CoachCardState extends State<_CoachCard> {
       final stats = summarizeChapterCausesFrom(attempts, causes);
       if (stats.isEmpty) return null;
       // The researched priority score picks the topic, not just lost-marks
-      // order: mastery and confidence, coverage, recency and the exam
-      // countdown all count (r97 panel; see core/coach/topic_priority).
+      // order (r97 panel; see core/coach/topic_priority). This surface
+      // supplies error share, mastery, confidence, attempts, coverage, the
+      // real exam weightage and the countdown; per-chapter due counts and
+      // the revision model's forgetting risk are not read here yet, so those
+      // inputs keep their neutral defaults (r101 panel).
       Map<String, MasteryState> mastery = const <String, MasteryState>{};
       try {
         mastery =
@@ -728,6 +733,26 @@ class _CoachCardState extends State<_CoachCard> {
       // in the same frame as the profile load and would usually see null.
       final profile = await loadExamProfile(widget.settings);
       final daysToExam = profile.daysLeft(DateTime.now());
+      // The real exam weightage, when official papers have been counted for
+      // this exam (0.5 is the neutral default).
+      var weights = ExamWeights.none;
+      try {
+        weights = await ExamWeights.load();
+      } catch (_) {
+        // No weights is a valid state: the score stays neutral there.
+      }
+      final examConfig = switch (profile.track) {
+        ExamTrack.neet => ExamConfigs.neet,
+        ExamTrack.jeeMain => ExamConfigs.jeeMain,
+        ExamTrack.jeeAdvanced => ExamConfigs.jeeAdvanced,
+      };
+      final examReady = weights.hasDataFor(examConfig);
+      double examWeightOf(String chapterId) {
+        // weightOf is 1 + per-paper rate: (w - 1) / w is the 0..1 share.
+        final weight = weights.weightOf(examConfig, chapterId);
+        return weight <= 1 ? 0 : (weight - 1) / weight;
+      }
+
       final ranked = rankTopics([
         for (final stat in stats)
           TopicPriorityInput(
@@ -739,6 +764,9 @@ class _CoachCardState extends State<_CoachCard> {
             confidence: mastery[stat.syllabusItemId]?.confidence ?? 0,
             attempts: mastery[stat.syllabusItemId]?.attempts ?? 0,
             mastered: (mastery[stat.syllabusItemId]?.mastery ?? 0) >= 0.9,
+            examWeight: examReady
+                ? examWeightOf(stat.syllabusItemId)
+                : 0.5,
             daysToExam: daysToExam,
           ),
       ]);
