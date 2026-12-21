@@ -344,11 +344,9 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
   void _goTo(int index) {
     if (index < 0 || index >= _questions.length) return;
-    _timer.enterQuestion(index);
-    setState(() {
-      _run.index = index;
-      _run.visited.add(index);
-    });
+    // One navigation rule for both shells: the controller enters the
+    // question's clock slice and marks it visited (s11).
+    setState(() => _controller.goTo(index));
     _noteInteraction();
     scheduleDraftSave();
     _revealPaletteBubble(index);

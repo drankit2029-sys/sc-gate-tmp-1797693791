@@ -278,10 +278,9 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   /// Per-question time in milliseconds, persisted with the draft and result.
   void _goTo(int index) {
     if (index < 0 || index >= _questions.length) return;
-    _timer.enterQuestion(index);
-    setState(() {
-      _run.goTo(index);
-    });
+    // One navigation rule for both shells: the controller enters the
+    // question's clock slice and marks it visited (s11).
+    setState(() => _controller.goTo(index));
     scheduleDraftSave();
   }
 
