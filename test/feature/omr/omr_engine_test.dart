@@ -224,12 +224,11 @@ void main() {
 
       final right = grade(
         paper,
-        AnswerSheet(<int, Answer>{0: Answer.multi(<int>[0, 2])}),
+        AnswerSheet(<int, Answer>{
+          0: Answer.multi(<int>[0, 2]),
+        }),
       );
-      final wrong = grade(
-        paper,
-        AnswerSheet(<int, Answer>{0: Answer.mcq(1)}),
-      );
+      final wrong = grade(paper, AnswerSheet(<int, Answer>{0: Answer.mcq(1)}));
 
       expect(right.correct, 1);
       expect(wrong.correct, 0);
