@@ -690,6 +690,9 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
           newCardCount: _newCardCount,
           newLeftToday: _newLeftToday,
           modelSamples: _model?.isReady == true ? _model!.samples : 0,
+          // The claim needs a driver to name: a ready model can still have
+          // no chapter where a feature tops the contributions (r101 panel).
+          patternDriver: risks.any((risk) => risk.topDriver != null),
           onBudget: _setBudget,
           onStart: _startReview,
         ),
@@ -721,6 +724,7 @@ class _PlanCard extends StatelessWidget {
     required this.newCardCount,
     required this.newLeftToday,
     required this.modelSamples,
+    required this.patternDriver,
     required this.onBudget,
     required this.onStart,
   });
@@ -735,6 +739,9 @@ class _PlanCard extends StatelessWidget {
 
   /// Reviews the lapse model trained on (0 = FSRS-only ranking).
   final int modelSamples;
+
+  /// At least one chapter has a model driver to name.
+  final bool patternDriver;
   final ValueChanged<int> onBudget;
   final VoidCallback onStart;
 
@@ -862,7 +869,7 @@ class _PlanCard extends StatelessWidget {
                   ),
                 ),
               ),
-            if (modelSamples > 0)
+            if (modelSamples > 0 && patternDriver)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(
