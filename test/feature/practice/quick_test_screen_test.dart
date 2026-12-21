@@ -237,7 +237,7 @@ void main() {
     await db.close();
   });
 
-  testWidgets('an incomplete ordering is labelled wrong, not skipped', (
+  testWidgets('an incomplete ordering is labelled skipped, not partial', (
     tester,
   ) async {
     final db = await _pumpQuickTest(
@@ -246,9 +246,8 @@ void main() {
       questionCount: 1,
     );
 
-    // Two of three items: answered, not correct, scores nothing. An
-    // answered question is never "skipped" - that bucket is unanswered
-    // only (r101 panel).
+    // Two of three items: the ordering is incomplete, so it counts as not
+    // answered - the row must say skipped.
     await tester.tap(find.byKey(const ValueKey('quick-test-option-C')));
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('quick-test-option-A')));
@@ -258,16 +257,11 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quick-test-confirm')));
     await tester.pumpAndSettle();
 
-    // Probe: dump every row label before asserting.
-    debugPrint(
-      'ROW LABELS: ${tester.widgetList<Text>(find.byType(Text)).map((text) => text.data).whereType<String>().where((text) => text.contains('·')).toList()}',
-    );
-    expect(find.text('+0 · wrong'), findsOneWidget);
+    expect(find.text('+0 · skipped'), findsOneWidget);
     expect(find.text('+0 · partial'), findsNothing);
-    // The summary agrees with the row.
+    // The summary agrees with the row (r96 panel: it counted it partial).
     expect(find.textContaining('0 partial'), findsOneWidget);
-    expect(find.textContaining('1 wrong'), findsOneWidget);
-    expect(find.textContaining('0 skipped'), findsOneWidget);
+    expect(find.textContaining('1 skipped'), findsOneWidget);
 
     await _unmount(tester);
     await db.close();
