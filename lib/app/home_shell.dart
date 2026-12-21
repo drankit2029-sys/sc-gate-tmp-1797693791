@@ -34,8 +34,7 @@ class _HomeShell extends StatefulWidget {
   State<_HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<_HomeShell>
-    with WidgetsBindingObserver {
+class _HomeShellState extends State<_HomeShell> with WidgetsBindingObserver {
   static const int _dashboardIndex = 0;
   static const int _vaultIndex = 1;
   static const int _reviewIndex = 2;
