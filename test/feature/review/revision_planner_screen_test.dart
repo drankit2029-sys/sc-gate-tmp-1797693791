@@ -443,17 +443,28 @@ void main() {
     tester,
   ) async {
     final cards = CardRepository(db);
-    final id = await cards.insertCard(
+    final now = DateTime.now();
+    // One due card puts the chapter on the weak-spot list (the drill button
+    // only exists there), one review-phase card with no due date must not
+    // join it: it is not due (r101 panel).
+    final dueId = await seedDueCard();
+    final unscheduled = await cards.insertCard(
       front: 'Unscheduled card',
       back: 'Answer',
       syllabusItemId: 'phy-04-laws-of-motion',
     );
-    // A review-phase card with no due date: not due, so the drill must not
-    // serve it early and unscheduled (r101 panel).
-    await (db.update(db.cards)..where((t) => t.id.equals(id))).write(
-      CardsCompanion(phase: const Value('review'), stability: const Value(1)),
+    await (db.update(db.cards)..where((t) => t.id.equals(unscheduled))).write(
+      CardsCompanion(
+        phase: const Value('review'),
+        stability: const Value(1),
+        lastReview: Value(now.subtract(const Duration(days: 10))),
+      ),
     );
-    await pump(tester);
+    List<int>? drilled;
+    await pump(
+      tester,
+      onOpenReview: (context, ids) async => drilled = ids,
+    );
 
     final drill = find.byKey(
       const ValueKey('planner-drill-phy-04-laws-of-motion'),
@@ -463,7 +474,7 @@ void main() {
     await tester.tap(drill);
     await tester.pumpAndSettle();
 
-    expect(find.byType(ReviewScreen), findsNothing);
+    expect(drilled, <int>[dueId]);
   });
 
   testWidgets('the drill serves the most overdue cards first', (tester) async {
