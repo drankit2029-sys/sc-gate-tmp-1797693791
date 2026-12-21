@@ -297,29 +297,50 @@ extension BackupApply on BackupService {
         warning: warning,
       );
     } catch (_) {
-      if (!secureDeleteWasOn) {
-        try {
-          await _db.customStatement('PRAGMA secure_delete = OFF');
-        } catch (_) {
-          // Keep the original import error.
-        }
-      }
-      for (final path in writtenPaths) {
-        try {
-          await File(path).delete();
-        } catch (_) {
-          // Best effort: the import failure is the error worth surfacing.
-        }
-      }
-      if (!hadFilesDir && await filesDir.exists()) {
-        try {
-          final empty = await filesDir.list().isEmpty;
-          if (empty) await filesDir.delete();
-        } catch (_) {
-          // Best effort cleanup; keep the original import error.
-        }
-      }
+      await _cleanupFailedImport(
+        writtenPaths: writtenPaths,
+        filesDir: filesDir,
+        hadFilesDir: hadFilesDir,
+        secureDeleteWasOn: secureDeleteWasOn,
+      );
       rethrow;
+    }
+  }
+
+  /// Undoes a failed import's on-disk side effects, always keeping the
+  /// original error: the connection-wide pragma is put back, the images this
+  /// import wrote are deleted, and a directory it created is removed when
+  /// empty.
+  ///
+  /// Split out of [_importArchive] (r101 panel: the cleanup half was the
+  /// last piece of the 322-line body).
+  Future<void> _cleanupFailedImport({
+    required List<String> writtenPaths,
+    required Directory filesDir,
+    required bool hadFilesDir,
+    required bool secureDeleteWasOn,
+  }) async {
+    if (!secureDeleteWasOn) {
+      try {
+        await _db.customStatement('PRAGMA secure_delete = OFF');
+      } catch (_) {
+        // Keep the original import error.
+      }
+    }
+    for (final path in writtenPaths) {
+      try {
+        await File(path).delete();
+      } catch (_) {
+        // Best effort: the import failure is the error worth surfacing.
+      }
+    }
+    if (!hadFilesDir && await filesDir.exists()) {
+      try {
+        final empty = await filesDir.list().isEmpty;
+        if (empty) await filesDir.delete();
+      } catch (_) {
+        // Best effort cleanup; keep the original import error.
+      }
     }
   }
 
