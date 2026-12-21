@@ -62,6 +62,10 @@ typedef BackupImportCounts = ({
   /// the card imports, but its picture does not.
   int droppedImages,
 
+  /// Settings rows dropped at import (their value was not valid JSON):
+  /// counted so the summary does not silently claim they were restored.
+  int droppedSettings,
+
   /// A non-fatal problem after the import committed (the replaced
   /// profile's old bytes could not be compacted away), or null.
   String? warning,

@@ -397,7 +397,7 @@ and control ad consent without internal jargon.
 | State | Today | Cite |
 |---|---|---|
 | empty | Reminders/monetization sections hide when unavailable EXIST | `settings_screen.dart:238-240`, `268` |
-| loading | Purchase loading/purchasing/restoring EXIST; backup busy only disables rows (no spinner) | `settings_screen.dart:212-213`, `356-373` |
+| loading | Purchase loading/purchasing/restoring EXIST; backup busy shows the inline progress and label EXIST | `settings_screen.dart:212-213`, `679-688` |
 | error | Purchase error EXISTS; backup error snackbar EXISTS | `settings_screen.dart:374-381`, `87-91` |
 | success | Owned state, reminder outcomes, backup snackbar EXIST | `settings_screen.dart:340-346`; `reminder_settings_section.dart:326-444` |
 | disabled | Web backup rows disabled with honest copy EXIST | `settings_screen.dart:79-85`, `286`, `295` |
@@ -510,7 +510,7 @@ The theme's documented motion rule already exists: press 100 ms, selection
 | O11 | OMR reattempt reset | Instant | **MISSING** | `AnimatedSwitcher` back to question 1 |
 | J1 | JEE option / palette / timer / result | Same as O4–O8 | **MISSING** | Same specs; share widgets with the NEET attempt where possible |
 | T1 | Settings premium state changes | Stream rebuild | **MISSING** | `AnimatedSwitcher` 200 ms keyed by state type |
-| T2 | Settings backup busy | Rows disabled only | **MISSING** | `LinearProgressIndicator` 2 px under the section + `AnimatedSize` |
+| T2 | Settings backup busy | Inline progress bar + busy label while the backup runs | **EXISTS** | `settings_screen.dart` `_backupBusy` block (`settings-backup-progress`) |
 | T3 | Reminder outcome appear/disappear | Instant column insert | **MISSING** | `AnimatedSize` 200 ms + fade |
 | T4 | Ad banner load / tab switch | Height jumps; banner reloads | **MISSING** | Reserve height; `AnimatedSize` 200 ms; keep one banner instance |
 | E1 | Vault list scroll end | No feedback | **MISSING** | `ScrollEndHint`: `NotificationListener<ScrollNotification>`, show when `extentAfter == 0`, `AnimatedOpacity` 200 ms; the existing footer text (`vault_list_screen.dart:396-407`) fades in |

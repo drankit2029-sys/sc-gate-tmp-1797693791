@@ -33,8 +33,8 @@ List<Map<String, dynamic>> _rows(Map<String, dynamic> tables, String name) {
 
 /// Rejects card rows a scheduler or the UI cannot safely consume.
 ///
-/// The database has no CHECK constraints yet, and backup rows are inserted
-/// verbatim, so this is the boundary that keeps a negative [Cards.step]
+/// The database enforces only a few CHECK constraints, and backup rows are
+/// inserted verbatim, so this is the boundary that keeps a negative [Cards.step]
 /// (RangeError in the step table), an unknown [Cards.phase] (silent
 /// demotion to a new card while keeping S/D/due) or a non-finite
 /// stability/difficulty out of the store.

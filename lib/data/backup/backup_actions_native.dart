@@ -183,6 +183,7 @@ SettingsBackupActions createNativeBackupActions({
             '${counts.topicStats} topic stats, ${counts.settings} settings '
             'and ${counts.files} images.'
             '${counts.droppedImages == 0 ? '' : ' ${counts.droppedImages} card photo(s) could not be restored.'}'
+            '${counts.droppedSettings == 0 ? '' : ' ${counts.droppedSettings} setting(s) were unreadable and not restored.'}'
             '${counts.warning == null ? '' : ' Note: ${counts.warning}.'}';
       } finally {
         // Even a failed import must not leave the unencrypted backup the

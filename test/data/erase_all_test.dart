@@ -133,6 +133,16 @@ void main() {
               updatedAt: now,
             ),
           );
+      // Seeded so the "kept" classification below is exercised, not
+      // skipped on an empty table (r102 panel).
+      await db
+          .into(db.packQuestions)
+          .insert(
+            PackQuestionsCompanion.insert(
+              packId: 'pack',
+              questionId: 'q1',
+            ),
+          );
       final cardId = await db
           .into(db.cards)
           .insert(
@@ -192,15 +202,22 @@ void main() {
       // Generic over every table: a table added later must be classified -
       // user content (erased) or deliberately kept - instead of silently
       // surviving erase-all (r95 panel).
+      const kept = <String>{
+        'questions',
+        'pack_questions',
+        'entitlement',
+      };
       for (final table in db.allTables) {
         final name = table.entityName;
-        if (name == 'questions' || name == 'entitlement') continue;
+        if (kept.contains(name)) continue;
         final row = await db
             .customSelect('SELECT COUNT(*) AS n FROM "$name"')
             .getSingle();
         expect(row.read<int>('n'), 0, reason: name);
       }
       expect(filesCleared, 1);
+      // The pack ledger is bank content, not user data: it survives.
+      expect(await db.select(db.packQuestions).get(), hasLength(1));
       // The install anchor is not user content: it survives so a v1 student
       // does not lose the cohort by erasing their data.
       final anchor = await db.select(db.entitlement).getSingle();

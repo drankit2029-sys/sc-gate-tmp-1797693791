@@ -94,6 +94,7 @@ extension BackupApply on BackupService {
       );
       final counts = replaced.counts;
       final droppedImages = replaced.droppedImages;
+      final droppedSettings = replaced.droppedSettings;
 
       final warning = await _sweepAndCompact(
         preExistingFiles: preExistingFiles,
@@ -112,6 +113,7 @@ extension BackupApply on BackupService {
         entitlement: counts.entitlement,
         files: restoredFiles,
         droppedImages: droppedImages,
+        droppedSettings: droppedSettings,
         warning: warning,
       );
     } catch (_) {
@@ -276,7 +278,10 @@ extension BackupApply on BackupService {
   /// One transaction; returns the row counts and the images no card could
   /// link. Split out of [_importArchive] (r101 panel: the last piece of the
   /// 322-line body).
-  Future<({BackupTableCounts counts, int droppedImages})> _replaceTables({
+  Future<
+    ({BackupTableCounts counts, int droppedImages, int droppedSettings})
+  >
+  _replaceTables({
     required BackupRows rows,
     required Map<String, String> files,
     required Map<String, String> restoredPaths,
@@ -354,9 +359,14 @@ extension BackupApply on BackupService {
       // already parsed and validated, so each table goes in one batch
       // (r99 panel).
       final settingInserts = <SettingRow>[];
+      var droppedSettings = 0;
       for (final row in settingRows) {
         final setting = _sanitizedSetting(row);
-        if (setting != null) settingInserts.add(setting);
+        if (setting != null) {
+          settingInserts.add(setting);
+        } else {
+          droppedSettings++;
+        }
       }
       await _db.batch((b) {
         b.insertAll(_db.cards, cardInserts);
@@ -445,6 +455,10 @@ extension BackupApply on BackupService {
         entitlement: storedEntitlement == null ? 0 : 1,
       );
     });
-    return (counts: counts, droppedImages: droppedImages);
+    return (
+      counts: counts,
+      droppedImages: droppedImages,
+      droppedSettings: droppedSettings,
+    );
   }
 }
