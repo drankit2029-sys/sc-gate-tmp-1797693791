@@ -853,11 +853,11 @@ class _OmrScreenState extends State<OmrScreen> {
         switchOutCurve: MotionTokens.swapOutCurve,
         child: paper == null
             ? KeyedSubtree(
-                key: const ValueKey('omr-import'),
+                key: const ValueKey('omr-body-import'),
                 child: _importBody(context),
               )
             : KeyedSubtree(
-                key: const ValueKey('omr-paper'),
+                key: const ValueKey('omr-body-paper'),
                 child: _paperBody(context, paper),
               ),
       ),

@@ -44,8 +44,15 @@ class QuestionDiagram extends StatelessWidget {
           image: true,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(radius),
-            child: ColoredBox(
-              color: scheme.surfaceContainerHighest,
+            // The bundled diagrams are authored on opaque white, so the
+            // frame stays light in both themes: a dark frame showed a white
+            // square in dark mode (r102 panel). The border keeps it a
+            // deliberate figure card rather than a pasted image.
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xFFFDFCFF),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
               child: Image.asset(
                 asset,
                 key: imageKey,

@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:study_companion/core/theme/app_theme.dart';
 import 'package:study_companion/data/db/app_database.dart';
 import 'package:study_companion/data/repositories/question_repository.dart';
+import 'package:study_companion/data/repositories/settings_repository.dart';
 import 'package:study_companion/feature/practice/question_pack_loader.dart';
+import 'package:study_companion/feature/practice/quick_test_draft.dart';
 import 'package:study_companion/feature/practice/quick_test_screen.dart';
 
 import 'practice_fixtures.dart';
@@ -458,6 +460,57 @@ void main() {
     expect(find.text('+2 · partial'), findsOneWidget);
     final session = await db.select(db.testSessions).get();
     expect(session.single.scoreRaw, 2);
+
+    await _unmount(tester);
+    await db.close();
+  });
+
+  testWidgets('an untimed draft resumed under a timed setup keeps its clock', (
+    tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repo = QuestionRepository(db);
+    final settings = SettingsRepository(db);
+    var now = DateTime.utc(2026, 1, 2, 10);
+    // Saved by an untimed sitting: a stored duration 0 parses to null and
+    // the remaining clock was zero, so the resume used to hand back zero
+    // time and auto-submit on the first tick (r102 panel).
+    final draft = QuickTestDraft(
+      sessionId: 's',
+      questionIds: const ['qt_mcq_1', 'qt_mcq_2'],
+      index: 0,
+      mcq: const {},
+      numeric: const {},
+      startedAt: now,
+      savedAt: now,
+      remainingMs: 0,
+    );
+    await settings.setJson(QuickTestDraft.storageKey, draft.encode());
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appLightTheme(),
+        home: QuickTestScreen(
+          questions: repo,
+          settings: settings,
+          questionCount: 2,
+          duration: const Duration(minutes: 15),
+          clock: () => now,
+          loader: QuestionPackLoader(
+            repository: repo,
+            bundle: FakePackBundle(content: _twoQuestionPack),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Resume'));
+    await tester.pumpAndSettle();
+
+    // A live clock for two seconds: the old zero clock submitted at once.
+    now = now.add(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byKey(const ValueKey('quick-test-score')), findsNothing);
 
     await _unmount(tester);
     await db.close();

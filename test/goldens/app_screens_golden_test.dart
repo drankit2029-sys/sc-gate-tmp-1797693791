@@ -427,6 +427,15 @@ void main() {
         await _unmount(tester);
       });
 
+      testWidgets('Shell · home · 2x text · $mode', (tester) async {
+        // WCAG 1.4.4: the shell must survive doubled text. An overflow
+        // reports a FlutterError and fails this test.
+        tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await _pumpShell(tester, db, brightness);
+        await _unmount(tester);
+      });
+
       testWidgets('Shell · home · a11y · $mode', (tester) async {
         // Flutter's own accessibility guidelines over the real shell, not
         // just raw token contrast (r102 panel).
