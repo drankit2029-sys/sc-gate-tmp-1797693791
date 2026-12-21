@@ -853,8 +853,16 @@ class _OmrScreenState extends State<OmrScreen> {
     final theme = Theme.of(context);
     final questionCount = paper.questions.length;
     // Presence, not the sign: a negative numerical key is a real answer.
+    // A dropped question awards its marks whatever the answer, so grade()
+    // never reads its key - requiring one blocked Start for a pointless
+    // edit (r101 panel). The engine's own dropped rule is mirrored here.
     final missingKeys = paper.questions
-        .where((question) => !question.hasCorrectKey)
+        .where(
+          (question) =>
+              !question.hasCorrectKey &&
+              !(question.droppedOrMultiCorrect &&
+                  question.answerKeys.length <= 1),
+        )
         .length;
     final canStart = questionCount > 0 && missingKeys == 0;
     final windowText = paper.windowMin == null
