@@ -739,7 +739,12 @@ class _MonetizationSection extends StatelessWidget {
         key: ValueKey('settings-monetization-owned'),
         leading: Icon(Icons.verified_outlined),
         title: Text('Support purchased'),
-        subtitle: Text('Thank you for supporting Study Companion.'),
+        // Ads stay for now even when owned: saying so beats silence that
+        // invites a refund request (r101 panel).
+        subtitle: Text(
+          'Thank you for supporting Study Companion. '
+          'The app stays ad-supported for now.',
+        ),
       );
     } else if (current is PurchaseAvailable) {
       showUnlock = true;
