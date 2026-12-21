@@ -573,40 +573,7 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'Block distracting apps while you finish your due reviews.',
-                  // The header already carries the title weight; the intro is
-                  // supporting copy and takes the secondary tone (the critic read
-                  // header and intro as one flat 16.3:1 block).
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: FeatureMetrics.controlGap),
-                // r33 light golden: the two lines a blind critic read as
-                // "unreadable text at 1.7-2.6:1" (y272-284, y288-300) are AA
-                // fringes of THIS onSurfaceVariant token (#46464F, 6.40:1 on
-                // the page), not a second faint colour. #A5A1AF is exactly
-                // 35.5% of the token over the page and #83818D 58%; both lines
-                // still hold full-coverage #46464F pixels (36 and 17 px), and
-                // the darkest pixel in each is the token itself at 6.40. The
-                // effective contrast of most glyph area is low because
-                // bodySmall (12 px) is thin at this size - a size/weight
-                // question, not a wrong role - so the colour stays the theme's
-                // secondary text.
-                //
-                // Round-43 re-measure (same golden, PIL exact counts): the
-                // three rendered lines y256-268 / 272-284 / 288-300 hold
-                // 26 / 36 / 17 exact #46464F px (79 total), and the darkest
-                // rendered pixel is that token (6.40), not #817E8B (a ~60 %
-                // blend, 2.72). The dominant #A5A1AF is the 35.5 % AA fringe.
-                // The r33 census stands; no colour change.
-                Text(
-                  'Enforcement runs on this device only. It can be bypassed by '
-                  'force-stopping the app or revoking a permission, so it is a '
-                  'focus aid, not a parental lock.',
-                  style: helperStyle,
-                ),
+                const _FocusIntro(),
                 const SizedBox(height: FeatureMetrics.pageGap),
                 _PermissionTile(
                   title: 'Usage access',
@@ -1145,4 +1112,58 @@ class _FocusTimerCardState extends State<_FocusTimerCard>
       ],
     );
   }
+
+/// The focus screen's intro: what a block does and what it cannot do.
+///
+/// Split out of the 415-line build (r101 panel: god state class).
+class _FocusIntro extends StatelessWidget {
+  const _FocusIntro();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final helperStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Block distracting apps while you finish your due reviews.',
+          // The header already carries the title weight; the intro is
+          // supporting copy and takes the secondary tone (the critic read
+          // header and intro as one flat 16.3:1 block).
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: FeatureMetrics.controlGap),
+        // r33 light golden: the two lines a blind critic read as
+        // "unreadable text at 1.7-2.6:1" (y272-284, y288-300) are AA
+        // fringes of THIS onSurfaceVariant token (#46464F, 6.40:1 on
+        // the page), not a second faint colour. #A5A1AF is exactly
+        // 35.5% of the token over the page and #83818D 58%; both lines
+        // still hold full-coverage #46464F pixels (36 and 17 px), and
+        // the darkest pixel in each is the token itself at 6.40. The
+        // effective contrast of most glyph area is low because
+        // bodySmall (12 px) is thin at this size - a size/weight
+        // question, not a wrong role - so the colour stays the theme's
+        // secondary text.
+        //
+        // Round-43 re-measure (same golden, PIL exact counts): the
+        // three rendered lines y256-268 / 272-284 / 288-300 hold
+        // 26 / 36 / 17 exact #46464F px (79 total), and the darkest
+        // rendered pixel is that token (6.40), not #817E8B (a ~60 %
+        // blend, 2.72). The dominant #A5A1AF is the 35.5 % AA fringe.
+        // The r33 census stands; no colour change.
+        Text(
+          'Enforcement runs on this device only. It can be bypassed by '
+          'force-stopping the app or revoking a permission, so it is a '
+          'focus aid, not a parental lock.',
+          style: helperStyle,
+        ),
+      ],
+    );
+  }
+}
 }
