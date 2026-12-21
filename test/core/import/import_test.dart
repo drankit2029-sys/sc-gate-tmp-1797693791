@@ -266,6 +266,27 @@ void main() {
       expect(question.answerKeySet, isEmpty);
     });
 
+    test('a fractional MCQ key is dropped, not kept as text', () {
+      // An MCQ grades by option index, so key text can never match: the
+      // question must read as keyless instead of startable (r101 panel).
+      final result = parsePaper(
+        paperJson(
+          questions: <Map<String, dynamic>>[
+            mcqJson()..['correct_key'] = 0.25,
+          ],
+        ),
+      );
+
+      final question = result.paper!.questions.single;
+      expect(question.correctKeyText, isNull);
+      expect(question.hasCorrectKey, isFalse);
+      expect(question.fractionalKeyDropped, isTrue);
+      expect(
+        result.validation.warnings,
+        contains(PaperImportCode.fractionalAnswerKey),
+      );
+    });
+
     test('a string decimal key parses too', () {
       final result = parsePaper(
         paperJson(

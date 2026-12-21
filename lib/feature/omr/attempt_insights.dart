@@ -113,7 +113,12 @@ List<ChapterCauseStat> summarizeChapterCausesFrom(
       final chapter = question.syllabusItemId;
       if (chapter.isEmpty) continue;
       if (question.correct == true) continue;
-      wrong[chapter] = (wrong[chapter] ?? 0) + 1;
+      // A positive partial award is not a wrong answer: the result view and
+      // history treat it as its own bucket (r101 panel). Its lost marks
+      // still count below.
+      if (question.partial == 0) {
+        wrong[chapter] = (wrong[chapter] ?? 0) + 1;
+      }
       // Dropped questions award marks to everyone: not a loss.
       if (question.dropped) continue;
       // Wrong: max - (-1); skipped: max - 0. The max is the question's own

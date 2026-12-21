@@ -77,8 +77,6 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   bool _stallPromptOpen = false;
   DateTime _lastInteractionAt = DateTime.now();
 
-  /// Repaints only the timer header once per tick (r90 panel: the whole
-  /// attempt body used to rebuild every second).
   Timer? _stallTimer;
 
   late final SettingsRepository _settings;

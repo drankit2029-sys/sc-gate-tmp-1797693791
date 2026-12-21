@@ -663,7 +663,13 @@ abstract final class PaperImportParser {
       }
       final rawKeys = entry['correct_key'] ?? entry['correct'];
       final keys = _parseCorrectKeys(rawKeys);
-      final keyText = keys.isEmpty ? _parseCorrectKeyText(rawKeys) : null;
+      final options = _parseOptions(entry['options']);
+      // The decimal-key fallback is numeric-only (_parseCorrectKeyText):
+      // applied to an MCQ it made the question look keyed while no option
+      // could ever grade correct (r101 panel).
+      final keyText = keys.isEmpty && (options == null || options.isEmpty)
+          ? _parseCorrectKeyText(rawKeys)
+          : null;
       questions.add(
         PaperQuestion(
           // A decimal key is a real key now: the warning stays only for a
@@ -674,7 +680,7 @@ abstract final class PaperImportParser {
           stemText: entry['stem_text'] is String
               ? entry['stem_text'] as String
               : null,
-          options: _parseOptions(entry['options']),
+          options: options,
           correctKey: keys.isEmpty ? -1 : keys.first,
           correctKeyIsSet: keys.isNotEmpty || keyText != null,
           extraCorrectKeys: keys.skip(1).toList(growable: false),
@@ -737,14 +743,13 @@ List<String>? _parseOptions(Object? value) {
 
 /// A `correct_key`/`correct` value: one key or a list of keys.
 ///
-/// -1 is the missing-key sentinel, so it is dropped from a list (an empty or
-/// all-missing list keeps one sentinel for the validator/editor). The first
-/// entry is the primary key; input order is kept and duplicates collapse.
+/// The first entry is the primary key; input order is kept and duplicates
+/// collapse. A key of -1 is kept: it is a legitimate numerical answer, and
+/// dropping it made it indistinguishable from "no key" (r93 panel).
 /// The parsed keys, empty when the source carried none.
 ///
-/// A key of -1 is kept: it is a legitimate numerical answer, and dropping it
-/// made it indistinguishable from "no key" (r93 panel).
-/// [hasNonIntegralNumber], except that answer keys are skipped.
+/// Whether [value] holds a non-integral number anywhere structural: every
+/// field except answer keys.
 ///
 /// A fractional number anywhere else is malformed input (round 30 panel),
 /// but a JEE Advanced numerical key like 0.25 must not reject the WHOLE
@@ -764,7 +769,6 @@ bool _hasNonIntegralStructuralNumber(Object? value) {
   return false;
 }
 
-/// Whether [value] (a key or key list) contains a finite fractional number.
 /// A per-question marking scheme from the paper JSON, or null.
 ///
 /// Missing fields fall back to the standard scheme; the validator bounds the
@@ -798,6 +802,7 @@ String? _parseCorrectKeyText(Object? value) {
   return (number.toDouble()).toStringAsFixed(2);
 }
 
+/// Whether [value] (a key or key list) contains a finite fractional number.
 bool _hasFractionalKey(Object? value) {
   final raw = value is List ? value : <Object?>[value];
   return raw.any(

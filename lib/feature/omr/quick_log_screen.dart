@@ -614,6 +614,15 @@ class _RowEditor extends StatelessWidget {
                       if (draft.correct + draft.wrong > draft.attempted) {
                         draft.attempted = draft.correct + draft.wrong;
                       }
+                      // Causes are tagged per wrong answer: lowering Wrong
+                      // below their sum leaves a "2/1 tagged" row. The
+                      // restore path already refuses to load one (r101
+                      // panel), so the live editor clears them the same way.
+                      final causeSum = draft.causes.values.fold<int>(
+                        0,
+                        (a, b) => a + b,
+                      );
+                      if (causeSum > draft.wrong) draft.causes.clear();
                       onChanged();
                     },
                   ),

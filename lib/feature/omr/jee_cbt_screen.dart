@@ -108,9 +108,6 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   OmrTimer get _timer => _controller.timer;
   final Map<int, NumericEntry> _numeric = <int, NumericEntry>{};
 
-  /// Repaints only the timer header once per tick (r90 panel: the whole
-  /// attempt body used to rebuild every second).
-
   late final SettingsRepository _settings;
 
   /// Draft key is per paper: a different paper never resumes this one.

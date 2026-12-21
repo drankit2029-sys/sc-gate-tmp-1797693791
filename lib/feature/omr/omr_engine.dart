@@ -8,11 +8,14 @@
 /// [Answer.option] as the entered integer, so there is one grading path.
 ///
 /// Dropped-question rule (02§1.2; FEATURE_SET §3-A6): NTA awards the marks of
-/// a dropped (or all-options-correct) question to **every appeared candidate**,
-/// whatever they bubbled. The engine therefore awards `marks.correct` to every
-/// question that is dropped, including unattempted ones, and reports those
-/// separately as [OmrResult.droppedAwarded]. A dropped question is recorded
-/// as `correct: true` in [QuestionResult] because marks were awarded for it.
+/// a dropped question to **every appeared candidate**, whatever they bubbled.
+/// The engine therefore awards `marks.correct` to every question that is
+/// dropped, including unattempted ones, and reports those separately as
+/// [OmrResult.droppedAwarded]. A dropped question is recorded as
+/// `correct: true` in [QuestionResult] because marks were awarded for it.
+///
+/// An all-options-correct question is not the same case: on NEET only those
+/// who attempted it get the marks, so an unattempted one scores 0.
 library;
 
 import '../../core/attempt/answer.dart';
@@ -343,9 +346,12 @@ class OmrResult {
 
   final int rawScore;
 
-  /// Questions × +4. A dropped question still counts toward the maximum
-  /// (everyone is awarded its marks), so a full NEET paper is always 720 and a
-  /// full JEE Paper-1 is always 300.
+  /// The sum of every question's effective maximum.
+  ///
+  /// A dropped question still counts toward the maximum (everyone is awarded
+  /// its marks), so a full NEET paper is always 720 and a full JEE Paper-1 is
+  /// always 300 - but a paper with per-question schemes (JEE Advanced) sums
+  /// those, not questions × +4.
   final int maxScore;
 
   /// Includes dropped questions (see [droppedAwarded]).
