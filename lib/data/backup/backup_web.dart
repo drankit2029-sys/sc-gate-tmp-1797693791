@@ -20,13 +20,17 @@ class WebBackupUnsupported implements Exception {
 
   final BackupOperation operation;
 
+  /// Every message starts with [backupNotSavedPrefix]: the settings screen
+  /// treats anything else as a saved backup (and would record one that never
+  /// happened).
   String get message => switch (operation) {
     BackupOperation.export =>
-      'Backup export is not available in the web preview yet. '
-          'Use a phone or desktop build to export your data.',
+      '$backupNotSavedPrefix - backup export is not available in the web '
+          'preview yet. Use a phone or desktop build to export your data.',
     BackupOperation.import =>
-      'Backup import is not available in the web preview yet. '
-          'A backup can only be restored in a phone or desktop build.',
+      '$backupNotSavedPrefix - backup import is not available in the web '
+          'preview yet. A backup can only be restored in a phone or desktop '
+          'build.',
   };
 
   @override

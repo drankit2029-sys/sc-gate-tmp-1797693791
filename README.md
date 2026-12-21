@@ -22,8 +22,8 @@ only and is disabled in v1.0 builds unless enabled at build time
 ## Requirements
 
 - Flutter (stable channel, Dart 3.14+)
-- Supported targets: Android, iOS and web. Desktop (Linux, macOS, Windows)
-  builds may work but are not CI-gated or release-validated yet.
+- Supported targets: Android, iOS and web. Linux desktop is built in CI;
+  macOS and Windows may work but are not CI-gated or release-validated yet.
   Android builds need an Android SDK, iOS builds need Xcode on macOS, and the
   web build needs no extra SDK.
 
