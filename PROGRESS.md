@@ -150,3 +150,37 @@ construction, draft apply, submit epilogue), FSRS-7/17/19-param *reading* compat
 with a preset store, web backup (web runtime), macOS TEST_HOST (Apple build), the
 native Android blocker service (device), and the owner-side content scale and
 difficulty spread.
+
+## Panel round 101 (2026-12-21) - valid 18/18, bar not met
+
+Scores: data-model 9, backup-erase 9.4, omr-jee 9, practice-question 8,
+fsrs-review 9, revision-planner 9, question-bank 8, design-ux 9, monetization 9.5,
+permissions-privacy 9.5, security 9.5 (second-pass review by the permissions
+critic - the assigned shard's own report was lost to a mis-routed follow-up),
+code-structure 8.5, performance 9, web-desktop 8.5, ios-macos 9.3, tests 9,
+product-completeness 8.5, focus-reminders 9. Average 8.93 (round 100: 8.69).
+Pass bar is EVERY scorer > 9.5: not met; the max is 9.5.
+
+Fixed after the round (each gated in CI): an MCQ with a fractional key is
+keyless instead of ungradeable; positive partial awards are not counted as
+wrong; the quick-log cause tag re-clamps when Wrong drops; formatCode reaches
+the parsed question; the practice stopwatch pauses in the background; the
+revision drill requires a scheduled due card; untimed quick-test drafts never
+expire; backup post-commit cleanups cannot report a committed import/export as
+failed; the Vault-add completion is keyed to its question; pack retirement
+reads DISTINCT pack ids; the progress report and digest share one history
+read; input error text uses the text-safe ink; a hot -journal sidecar is
+quarantined too; card photos carry text alternatives; the layering guard
+catches any new plugin in core; the privacy policy's section cross-reference
+is fixed; a database from a newer build is refused; ad consent is re-checked
+on resume; the revision budget persists; the weak-chapter ranking gets the
+real exam weightage; the holdout sort is deterministic; backup apply resolves
+both image forms; the revision model needs a real margin before claiming a
+learned pattern. The attempt controller now owns run state, clock, ticker,
+draft restore and submit/reattempt for both shells.
+
+Known open items: the remaining attempt-shell state split, FSRS-7/17/19-param
+*reading* compat with a preset store, web backup and browser runtime, macOS
+TEST_HOST (Apple build), desktop file-permission hardening, CHECK constraints,
+per-area coverage floors, engagement/teaching depth, and the owner-side
+content scale and difficulty spread.
