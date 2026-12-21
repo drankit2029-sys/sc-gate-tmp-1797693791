@@ -1113,6 +1113,9 @@ class _FocusTimerCardState extends State<_FocusTimerCard>
     );
   }
 
+
+}
+
 /// The focus screen's intro: what a block does and what it cannot do.
 ///
 /// Split out of the 415-line build (r101 panel: god state class).
@@ -1165,5 +1168,4 @@ class _FocusIntro extends StatelessWidget {
       ],
     );
   }
-}
 }
