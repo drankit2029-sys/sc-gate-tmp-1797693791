@@ -764,9 +764,7 @@ class _CoachCardState extends State<_CoachCard> {
             confidence: mastery[stat.syllabusItemId]?.confidence ?? 0,
             attempts: mastery[stat.syllabusItemId]?.attempts ?? 0,
             mastered: (mastery[stat.syllabusItemId]?.mastery ?? 0) >= 0.9,
-            examWeight: examReady
-                ? examWeightOf(stat.syllabusItemId)
-                : 0.5,
+            examWeight: examReady ? examWeightOf(stat.syllabusItemId) : 0.5,
             daysToExam: daysToExam,
           ),
       ]);
