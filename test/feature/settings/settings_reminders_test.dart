@@ -2,7 +2,6 @@
 /// injected, and its controls drive that scheduler through the existing seams.
 library;
 
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:study_companion/core/permissions/permission_service.dart';
