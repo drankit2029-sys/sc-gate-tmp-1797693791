@@ -260,6 +260,14 @@ class AdsConsentController {
   @visibleForTesting
   void reset() => _consent = null;
 
+  /// Drops the memoized result and bumps the epoch, so the next ad surface
+  /// re-asks UMP: the decision can change outside the app (Android's ad
+  /// settings) while it is in the background (r101 panel).
+  void invalidateMemo() {
+    _consent = null;
+    _epoch.value++;
+  }
+
   /// Forgets the stored ad-consent decision, so the next launch runs UMP
   /// again. Erase-all promises to remove every setting; the SDK's stored
   /// consent record is one of them.
@@ -319,6 +327,9 @@ final AdsConsentController _adsConsent = AdsConsentController();
 /// Forgets the stored ad-consent decision (see
 /// [AdsConsentController.resetConsent]).
 Future<bool> resetAdsConsent() => _adsConsent.resetConsent();
+
+/// Re-checks consent on the next ad surface (called when the app resumes).
+void invalidateAdsConsentMemo() => _adsConsent.invalidateMemo();
 
 /// Fires when the stored ad-consent decision may have changed. Ad surfaces
 /// drop an already-requested ad on it, so a withdrawn consent never keeps a

@@ -34,7 +34,8 @@ class _HomeShell extends StatefulWidget {
   State<_HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<_HomeShell> {
+class _HomeShellState extends State<_HomeShell>
+    with WidgetsBindingObserver {
   static const int _dashboardIndex = 0;
   static const int _vaultIndex = 1;
   static const int _reviewIndex = 2;
@@ -88,6 +89,7 @@ class _HomeShellState extends State<_HomeShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // Warm notification taps arrive through the container's notifier.
     widget.container.onReminderTap = _handleReminderTap;
     // Cold start: the notification that launched the app opens Review. The
@@ -103,7 +105,16 @@ class _HomeShellState extends State<_HomeShell> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // A consent change made in the OS ad settings while the app was in the
+    // background must take effect: the memo would keep the old answer for
+    // the rest of the session (r101 panel).
+    if (state == AppLifecycleState.resumed) invalidateAdsConsentMemo();
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.container.onReminderTap = null;
     super.dispose();
   }

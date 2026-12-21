@@ -175,6 +175,19 @@ void main() {
       expect(gateway.formCalls, 1);
     });
 
+    test('a resume drops the memo so a changed decision is read', () async {
+      expect(await controller.ensureConsent(), isTrue);
+      expect(gateway.updateCalls, 1);
+      final epoch = controller.epoch;
+
+      controller.invalidateMemo();
+
+      expect(controller.epoch, greaterThan(epoch));
+      // The next surface re-asks instead of trusting the old answer.
+      expect(await controller.ensureConsent(), isTrue);
+      expect(gateway.updateCalls, 2);
+    });
+
     test(
       'the form is skipped when the ad surface was left meanwhile',
       () async {
