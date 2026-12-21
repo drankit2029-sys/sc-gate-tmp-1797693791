@@ -227,12 +227,35 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
   /// over at midnight.
   Timer? _minuteTicker;
 
+  /// The local day [_newLeftToday] was computed for; a different day means
+  /// the allowance must be re-read (r101 panel: the line stayed on
+  /// yesterday's count while the screen sat open across midnight).
+  DateTime? _allowanceDay;
+
+  Future<void> _refreshAllowance() async {
+    final now = _now();
+    final day = DateTime(now.year, now.month, now.day);
+    if (_allowanceDay == day) return;
+    _allowanceDay = day;
+    final introduced = await widget.cards.introducedSince(day);
+    if (!mounted) return;
+    setState(() {
+      _newLeftToday = (CardRepository.dailyNewCardLimit - introduced).clamp(
+        0,
+        CardRepository.dailyNewCardLimit,
+      );
+      _invalidateDerived();
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     _load();
     _minuteTicker = Timer.periodic(const Duration(minutes: 1), (_) {
-      if (mounted) setState(() {});
+      if (!mounted) return;
+      unawaited(_refreshAllowance());
+      setState(() {});
     });
   }
 
@@ -258,12 +281,12 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
         _decksFailed = true;
       }
       final now = _now();
-      final introduced = await widget.cards.introducedSince(
-        DateTime(now.year, now.month, now.day),
-      );
+      final day = DateTime(now.year, now.month, now.day);
+      final introduced = await widget.cards.introducedSince(day);
       if (!mounted) return;
       setState(() {
         _cards = cards;
+        _allowanceDay = day;
         _newLeftToday = (CardRepository.dailyNewCardLimit - introduced).clamp(
           0,
           CardRepository.dailyNewCardLimit,

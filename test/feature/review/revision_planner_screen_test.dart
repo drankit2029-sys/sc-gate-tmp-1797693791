@@ -40,6 +40,7 @@ void main() {
     Future<MemoryDeckLibrary> Function()? deckLoader,
     Future<void> Function(BuildContext context, List<int> ids)? onOpenReview,
     ForgetRiskValidator? validator,
+    DateTime Function()? clock,
   }) async {
     // Train on the test thread: a worker isolate is not deterministic under
     // the widget-test clock (the production path is exercised on device).
@@ -67,6 +68,7 @@ void main() {
               validator ?? (rows) async => ForgetRiskModel.beatsBaseline(rows),
           // The real host (ReviewScreen) owns the drill route; this test
           // supplies the same one to keep the cycle broken.
+          clock: clock,
           onOpenReview:
               onOpenReview ??
               (context, ids) => Navigator.of(context).push<void>(
@@ -232,6 +234,37 @@ void main() {
 
     // One card was introduced today, so 19 of the day's 20 remain.
     expect(find.textContaining('19 left today'), findsOneWidget);
+  });
+
+  testWidgets('the daily allowance rolls over at midnight', (tester) async {
+    var now = DateTime(2026, 12, 21, 23, 59);
+    final cardId = await seedDueCard();
+    await db
+        .into(db.reviews)
+        .insert(
+          ReviewsCompanion.insert(
+            cardId: cardId,
+            reviewedAt: DateTime(2026, 12, 21, 12).toUtc(),
+            rating: 3,
+            elapsedDays: 0,
+            scheduledDaysBefore: 0,
+            stabilityAfter: 1,
+            difficultyAfter: 5,
+            stateAfter: 'review',
+          ),
+        );
+    await pump(tester, clock: () => now);
+
+    // One card was introduced on the 21st: 19 remain that day.
+    expect(find.textContaining('19 left today'), findsOneWidget);
+
+    // The screen stays open across midnight: the next minute tick must
+    // re-read the allowance instead of showing yesterday's count (r101).
+    now = DateTime(2026, 12, 22, 0, 0);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('20 left today'), findsOneWidget);
   });
 
   testWidgets('weak spots name the dominant cause and the streak', (
