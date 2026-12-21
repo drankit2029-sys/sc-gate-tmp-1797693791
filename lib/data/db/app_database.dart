@@ -78,6 +78,13 @@ class Reviews extends Table {
   RealColumn get stabilityAfter => real()();
   RealColumn get difficultyAfter => real()();
   TextColumn get stateAfter => text()();
+
+  // The rating is 1..4 (again..easy) by contract; a CHECK makes a bad write
+  // fail loudly instead of skewing the FSRS history (r102 panel).
+  @override
+  List<String> get customConstraints => const <String>[
+    'CHECK (rating BETWEEN 1 AND 4)',
+  ];
 }
 
 /// Syllabus progress. [stageIndex] is an app-internal stage label only (the
@@ -315,7 +322,7 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(openDatabaseFile(file));
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   /// Indexes for the queries every screen runs (review queue, Vault,
   /// attempt history, mastery, bank filtering).
@@ -612,6 +619,21 @@ class AppDatabase extends _$AppDatabase {
         // v15 -> v16: the subject/type tally's covering index (r100 panel).
         // Idempotent like every earlier index step.
         await _createIndexes();
+      }
+      if (from < 17) {
+        // v16 -> v17: the rating CHECK. The table is rebuilt; a legacy row
+        // outside 1..4 is clamped instead of aborting the whole migration
+        // (an old build or a hand-edited backup could carry one).
+        await m.alterTable(
+          TableMigration(
+            reviews,
+            columnTransformer: {
+              reviews.rating: const CustomExpression<int>(
+                'MAX(1, MIN(4, rating))',
+              ),
+            },
+          ),
+        );
       }
     },
     beforeOpen: (details) async {

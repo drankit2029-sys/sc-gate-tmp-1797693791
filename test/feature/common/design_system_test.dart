@@ -58,6 +58,10 @@ const Map<String, String> _rawColourExceptions = <String, String>{
   // Measured ring track tone (contrast documented at the call site).
   'lib/feature/syllabus/syllabus_screen.dart: Color(0xFFA8A3B9)':
       'ring track tone',
+  // Diagrams are authored on opaque white: their frame stays light in both
+  // themes by design (r102 panel).
+  'lib/feature/common/question_diagram.dart: Color(0xFFFDFCFF)':
+      'diagram paper stays light in dark mode',
 };
 
 /// Any literal colour: a named Material colour or a raw hex constructor.

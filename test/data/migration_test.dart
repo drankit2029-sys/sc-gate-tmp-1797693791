@@ -154,6 +154,7 @@ Future<File> _writeV1Database(
   Directory dir, {
   List<String> preAppliedCardColumns = const <String>[],
   String reviewStateAfter = 'review',
+  int reviewRating = 3,
 }) async {
   final file = File('${dir.path}/v1.sqlite');
   final db = AppDatabase(NativeDatabase(file));
@@ -209,7 +210,7 @@ Future<File> _writeV1Database(
         1,
         1,
         _seconds(_createdAt),
-        3,
+        reviewRating,
         2,
         4,
         3.5,
@@ -267,6 +268,33 @@ void main() {
     if (tempDir.existsSync()) {
       await tempDir.delete(recursive: true);
     }
+  });
+
+  test('a v1 review with an out-of-range rating is clamped, then checked', () async {
+    final file = await _writeV1Database(tempDir, reviewRating: 9);
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+
+    // The v17 rebuild clamped the legacy row instead of aborting...
+    expect((await db.select(db.reviews).get()).single.rating, 4);
+    // ...and the CHECK now rejects a bad write.
+    await expectLater(
+      db
+          .into(db.reviews)
+          .insert(
+            ReviewsCompanion.insert(
+              cardId: 1,
+              reviewedAt: _createdAt,
+              rating: 5,
+              elapsedDays: 1,
+              scheduledDaysBefore: 1,
+              stabilityAfter: 1,
+              difficultyAfter: 1,
+              stateAfter: 'review',
+            ),
+          ),
+      throwsA(isA<Exception>()),
+    );
   });
 
   test('v2 -> v3 adds the question bank tables and keeps old rows', () async {

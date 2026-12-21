@@ -505,7 +505,10 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Resume'));
-    await tester.pumpAndSettle();
+    // Not pumpAndSettle: the running ticker setStates every second, so the
+    // tree never settles while the sitting is live.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
 
     // A live clock for two seconds: the old zero clock submitted at once.
     now = now.add(const Duration(seconds: 2));
