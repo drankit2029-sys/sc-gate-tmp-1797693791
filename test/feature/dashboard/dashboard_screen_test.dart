@@ -361,11 +361,13 @@ void main() {
           reason: 'gap above metric card $i',
         );
       }
-      // The section heading takes the 24 px section gap, then the actions
-      // stack on the 8 px control gap.
+      // The section heading takes the 24 px section gap after the last
+      // metric card (the syllabus card - the list grew by the first-run
+      // card, so index 5 is no longer last), then the actions stack on the
+      // 8 px control gap.
       final title = tester.getRect(find.text('Quick actions'));
       expect(
-        title.top - tester.getRect(cards.at(5)).bottom,
+        title.top - tester.getRect(cards.last).bottom,
         FeatureMetrics.sectionGap,
       );
       expect(
@@ -445,6 +447,12 @@ void main() {
     testWidgets('the daily goal is editable from the coach card', (
       tester,
     ) async {
+      // Tall surface: the coach card sits below the first-run card in the
+      // lazy list (r100).
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       await _pumpDashboard(tester, db);
       expect(find.text('Daily goal: 20 questions'), findsOneWidget);
 
@@ -499,7 +507,9 @@ void main() {
     testWidgets('five equal cause cells fit one row at the 411 width', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(411, 891);
+      // 411 wide is the point; tall so the cause card is built in the lazy
+      // list below the first-run card (r100).
+      tester.view.physicalSize = const Size(411, 2400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
