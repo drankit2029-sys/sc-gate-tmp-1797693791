@@ -271,9 +271,7 @@ void main() {
       // question must read as keyless instead of startable (r101 panel).
       final result = parsePaper(
         paperJson(
-          questions: <Map<String, dynamic>>[
-            mcqJson()..['correct_key'] = 0.25,
-          ],
+          questions: <Map<String, dynamic>>[mcqJson()..['correct_key'] = 0.25],
         ),
       );
 
