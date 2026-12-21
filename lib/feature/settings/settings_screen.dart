@@ -15,6 +15,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/fsrs/fsrs.dart';
 import '../revision/revision_model_store.dart';
 import '../../data/db/web_storage_status.dart';
 import '../../data/repositories/study_repository.dart';
@@ -984,6 +985,7 @@ class _RetentionTile extends StatefulWidget {
 
 class _RetentionTileState extends State<_RetentionTile> {
   double? _value;
+  FsrsParameterSet? _preset;
   bool _saving = false;
 
   @override
@@ -995,8 +997,13 @@ class _RetentionTileState extends State<_RetentionTile> {
   Future<void> _load() async {
     try {
       final value = await widget.repository.getDesiredRetention();
+      // A stored preset may come from another FSRS version: shown read-only.
+      final preset = await widget.repository.getFsrsPreset();
       if (!mounted) return;
-      setState(() => _value = value);
+      setState(() {
+        _value = value;
+        _preset = preset;
+      });
     } catch (_) {
       // A settings read failure must not break the screen.
     }
@@ -1025,6 +1032,7 @@ class _RetentionTileState extends State<_RetentionTile> {
       );
     }
     final percent = (value * 100).round();
+    final preset = _preset;
     return Column(
       key: const ValueKey('settings-retention'),
       mainAxisSize: MainAxisSize.min,
@@ -1054,6 +1062,18 @@ class _RetentionTileState extends State<_RetentionTile> {
           onChanged: (next) => setState(() => _value = next),
           onChangeEnd: _save,
         ),
+        if (preset != null)
+          ListTile(
+            key: const ValueKey('settings-fsrs-preset'),
+            leading: const Icon(Icons.memory),
+            title: Text('Parameter preset: ${preset.version}'),
+            subtitle: Text(
+              preset.canSchedule
+                  ? '${preset.weights.length} parameters'
+                  : '${preset.notice}. Your reviews keep using the built-in '
+                        'FSRS-6 parameters.',
+            ),
+          ),
       ],
     );
   }

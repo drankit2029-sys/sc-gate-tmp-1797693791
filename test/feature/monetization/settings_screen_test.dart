@@ -305,6 +305,22 @@ void main() {
     expect(await repository.getDesiredRetention(), 0.95);
   });
 
+  testWidgets('a stored FSRS-7 preset is shown read-only', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final repository = SettingsRepository(db);
+    await repository.setFsrsPreset(List<Object?>.filled(34, 0.5));
+    final purchase = _FakePurchaseController(const PurchaseOwned());
+    addTearDown(purchase.dispose);
+    await _pumpSettings(tester, purchase: purchase, settings: repository);
+    await tester.pumpAndSettle();
+
+    final tile = find.byKey(const ValueKey('settings-fsrs-preset'));
+    await tester.ensureVisible(tile);
+    expect(find.textContaining('Parameter preset: FSRS-7'), findsOneWidget);
+    expect(find.textContaining('not in this build'), findsOneWidget);
+  });
+
   testWidgets('the revision-model opt-out persists', (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
