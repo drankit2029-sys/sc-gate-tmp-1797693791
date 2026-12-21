@@ -1112,8 +1112,6 @@ class _FocusTimerCardState extends State<_FocusTimerCard>
       ],
     );
   }
-
-
 }
 
 /// The focus screen's intro: what a block does and what it cannot do.
