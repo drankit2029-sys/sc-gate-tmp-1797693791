@@ -111,7 +111,9 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
       if (fresh.isNotEmpty) {
         await settings.setJson(
           key,
-          jsonEncode(<String>[for (final m in [...shown, ...fresh.map((m) => m.name)]) m]),
+          jsonEncode(<String>[
+            for (final m in [...shown, ...fresh.map((m) => m.name)]) m,
+          ]),
         );
       }
       return fresh;
@@ -154,6 +156,23 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
       for (final mock in mocks)
         if (!mock.startedAt.isBefore(from)) dayOf(mock.startedAt),
     };
+    // The next best action from this week's real misses: the chapter the
+    // student got wrong most, named the way they know it.
+    final wrongByChapter = <String, int>{};
+    for (final row in practice) {
+      // A partial answer is not a miss; only zero credit counts.
+      if (row.score > 0 || row.createdAt.isBefore(from)) continue;
+      wrongByChapter[row.chapterId] = (wrongByChapter[row.chapterId] ?? 0) + 1;
+    }
+    final misses = wrongByChapter.entries.toList()
+      ..sort((a, b) {
+        final byCount = b.value.compareTo(a.value);
+        return byCount != 0 ? byCount : a.key.compareTo(b.key);
+      });
+    final nextBestAction = misses.isEmpty
+        ? null
+        : 'Practise ${_chapterTitles[misses.first.key] ?? misses.first.key} '
+              'next: ${misses.first.value} wrong this week.';
     return buildWeeklyDigest(
       now: now,
       reviews: reviews.length,
@@ -167,6 +186,7 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
             ),
       ],
       activeDays: days.length,
+      nextBestAction: nextBestAction,
     );
   }
 
@@ -247,8 +267,7 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
                             _WeeklyDigestCard(
                               digest: digest,
                               milestones:
-                                  milestoneSnapshot.data ??
-                                  const <Milestone>[],
+                                  milestoneSnapshot.data ?? const <Milestone>[],
                             ),
                       ),
                     );
@@ -320,6 +339,17 @@ class _WeeklyDigestCard extends StatelessWidget {
                   ),
                 ),
             ],
+            if (digest.nextBestAction case final action?)
+              Padding(
+                padding: const EdgeInsets.only(top: FeatureMetrics.controlGap),
+                child: Text(
+                  action,
+                  key: const ValueKey('progress-next-action'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.primary,
+                  ),
+                ),
+              ),
             // Real thresholds, celebrated once - no confetti economy
             // (engagement brief §2). Persisted by the parent on load.
             if (milestones.isNotEmpty)
@@ -332,7 +362,10 @@ class _WeeklyDigestCard extends StatelessWidget {
                   children: [
                     for (final milestone in milestones)
                       Chip(
-                        avatar: const Icon(Icons.emoji_events_outlined, size: 16),
+                        avatar: const Icon(
+                          Icons.emoji_events_outlined,
+                          size: 16,
+                        ),
                         label: Text(milestone.label),
                       ),
                   ],

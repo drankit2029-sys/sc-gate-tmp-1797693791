@@ -523,6 +523,60 @@ void main() {
     await db.close();
   });
 
+  testWidgets('discarding an unfinished draft removes it and starts fresh', (
+    tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repo = QuestionRepository(db);
+    final settings = SettingsRepository(db);
+    final now = DateTime.utc(2026, 1, 2, 10);
+    final draft = QuickTestDraft(
+      sessionId: 's',
+      questionIds: const ['qt_mcq_1', 'qt_mcq_2'],
+      index: 1,
+      mcq: const {0: <String>{'A'}},
+      numeric: const {},
+      startedAt: now,
+      savedAt: now,
+      remainingMs: 60000,
+      durationMs: 900000,
+    );
+    await settings.setJson(QuickTestDraft.storageKey, draft.encode());
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appLightTheme(),
+        home: QuickTestScreen(
+          questions: repo,
+          settings: settings,
+          questionCount: 2,
+          duration: const Duration(minutes: 15),
+          clock: () => now,
+          loader: QuestionPackLoader(
+            repository: repo,
+            bundle: FakePackBundle(content: _twoQuestionPack),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    await tester.tap(find.text('Discard'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    // The stored draft is gone and a fresh sitting is on screen (the
+    // sample order is random, so assert the sitting, not a question).
+    expect(await settings.getJson(QuickTestDraft.storageKey), isNull);
+    expect(find.text('Resume the unfinished test?'), findsNothing);
+    expect(find.byKey(const ValueKey('quick-test-submit')), findsOneWidget);
+
+    await _unmount(tester);
+    await db.close();
+  });
+
   testWidgets('a correct subset of a multi answer is partial, not wrong', (
     tester,
   ) async {
