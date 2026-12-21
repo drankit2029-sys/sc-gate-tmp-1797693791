@@ -5,6 +5,34 @@
 /// and archive-reading halves live in their own parts (r98 panel: god class).
 part of 'backup_service.dart';
 
+/// The validated rows of one backup, by table.
+///
+/// Named so the applying step can take them as one value (r101 panel).
+typedef BackupRows = ({
+  List<Map<String, dynamic>> cards,
+  List<Map<String, dynamic>> reviews,
+  List<Map<String, dynamic>> progress,
+  List<Map<String, dynamic>> attempts,
+  List<Map<String, dynamic>> questionAttempts,
+  List<Map<String, dynamic>> testSessions,
+  List<Map<String, dynamic>> topicStats,
+  List<Map<String, dynamic>> settings,
+  List<Map<String, dynamic>> entitlement,
+});
+
+/// Row counts of one replaced profile, by table.
+typedef BackupTableCounts = ({
+  int cards,
+  int reviews,
+  int progress,
+  int attempts,
+  int questionAttempts,
+  int testSessions,
+  int topicStats,
+  int settings,
+  int entitlement,
+});
+
 extension BackupApply on BackupService {
   Future<BackupImportCounts> _importArchive({
     required Archive archive,
@@ -17,15 +45,6 @@ extension BackupApply on BackupService {
     final entryByName = payload.entryByName;
     final restoredPaths = payload.restoredPaths;
     final rows = _validateRows(tables, version);
-    final cardRows = rows.cards;
-    final reviewRows = rows.reviews;
-    final progressRows = rows.progress;
-    final attemptRows = rows.attempts;
-    final questionAttemptRows = rows.questionAttempts;
-    final testSessionRows = rows.testSessions;
-    final topicStatRows = rows.topicStats;
-    final settingRows = rows.settings;
-    final entitlementRows = rows.entitlement;
     final hadFilesDir = await filesDir.exists();
     // Snapshot what was on disk before this import: after a successful
     // replace those files are swept if nothing references them (the UI
@@ -68,162 +87,13 @@ extension BackupApply on BackupService {
       // rewrites the file anyway; the pragma covers a vacuum that cannot
       // run.
       await _db.customStatement('PRAGMA secure_delete = ON');
-      // Outside the transaction so the success record can report it.
-      var droppedImages = 0;
-      final counts = await _db.transaction(() async {
-        final localEntitlement = await (_db.select(
-          _db.entitlement,
-        )..where((t) => t.id.equals(1))).getSingleOrNull();
-
-        // Permission memory describes THIS install, not the student's data:
-        // the zip may not restore it (see _isDeviceLocalSetting), but the
-        // import must not erase it either (round 87).
-        final deviceLocalSettings = <SettingRow>[
-          for (final row in await _db.select(_db.settings).get())
-            if (_isDeviceLocalSetting(row.key)) row,
-        ];
-
-        // Children before parents: foreign keys may be enforced.
-        await _db.delete(_db.reviews).go();
-        await _db.delete(_db.cards).go();
-        await _db.delete(_db.progress).go();
-        await _db.delete(_db.attempts).go();
-        await _db.delete(_db.questionAttempts).go();
-        await _db.delete(_db.testSessions).go();
-        await _db.delete(_db.topicStats).go();
-        await _db.delete(_db.settings).go();
-        await _db.delete(_db.entitlement).go();
-        // AUTOINCREMENT high-water marks are metadata the table deletes keep:
-        // without this the restored profile's next ids continue from the old
-        // one's maximum (erase_all.dart documents the same rule - r99 panel).
-        await _db.customStatement('DELETE FROM sqlite_sequence');
-
-        final restoredAttemptIds = <int>{
-          for (final row in attemptRows) AttemptRow.fromJson(row).id,
-        };
-        final cardInserts = <CardRow>[];
-        for (final row in cardRows) {
-          final card = _schedulableCard(CardRow.fromJson(row));
-          final imagePath = card.imagePath;
-          var toInsert = _withoutDanglingAttempt(card, restoredAttemptIds);
-          if (imagePath != null) {
-            // A path is kept only when its payload was actually restored. The
-            // exporting device's absolute path (including one listed in
-            // missingImages) is never carried over, so no card keeps a dangling
-            // image path.
-            // The planner accepts either the map key or its value as the
-            // card's stored path, so apply must resolve both - key-only
-            // resolution wrote an image the card then never linked (r101).
-            final name = files[imagePath];
-            final entryName = name != null
-                ? 'files/$name'
-                : files.containsValue(imagePath)
-                ? 'files/$imagePath'
-                : null;
-            final restoredPath = entryName == null
-                ? null
-                : restoredPaths[entryName];
-            if (restoredPath == null) droppedImages++;
-            toInsert = toInsert.copyWith(imagePath: Value(restoredPath));
-          }
-          cardInserts.add(toInsert);
-        }
-
-        // One statement per row fsynced the whole import: the rows are
-        // already parsed and validated, so each table goes in one batch
-        // (r99 panel).
-        final settingInserts = <SettingRow>[];
-        for (final row in settingRows) {
-          final setting = _sanitizedSetting(row);
-          if (setting != null) settingInserts.add(setting);
-        }
-        await _db.batch((b) {
-          b.insertAll(_db.cards, cardInserts);
-          b.insertAll(_db.reviews, [
-            for (final row in reviewRows) ReviewRow.fromJson(row),
-          ]);
-          b.insertAll(_db.progress, [
-            for (final row in progressRows) ProgressRow.fromJson(row),
-          ]);
-          b.insertAll(_db.attempts, [
-            for (final row in attemptRows) AttemptRow.fromJson(row),
-          ]);
-          b.insertAll(_db.questionAttempts, [
-            for (final row in questionAttemptRows)
-              QuestionAttemptRow.fromJson(row),
-          ]);
-          b.insertAll(_db.testSessions, [
-            for (final row in testSessionRows) TestSessionRow.fromJson(row),
-          ]);
-          b.insertAll(_db.topicStats, [
-            for (final row in topicStatRows) TopicStatRow.fromJson(row),
-          ]);
-          b.insertAll(_db.settings, settingInserts);
-          // The replace dropped this device's own permission memory; put it
-          // back exactly as it was.
-          b.insertAllOnConflictUpdate(_db.settings, deviceLocalSettings);
-        });
-        final restoredSettings = settingInserts.length;
-
-        final importedEntitlement = entitlementRows.isEmpty
-            ? null
-            : EntitlementRow.fromJson(entitlementRows.single);
-
-        EntitlementRow? storedEntitlement;
-        if (importedEntitlement == null) {
-          // No entitlement row in the backup: keep the local grandfather
-          // anchor and a purchase this device already owns - neither can come
-          // from the zip, so neither is discarded (round 34 panel).
-          if (localEntitlement != null) {
-            storedEntitlement = EntitlementRow(
-              id: 1,
-              premiumEnabled: false,
-              oneTimeUnlockOwned: localEntitlement.oneTimeUnlockOwned,
-              firstInstallAt: localEntitlement.firstInstallAt,
-              cohortFlag: localEntitlement.cohortFlag,
-              updatedAt: localEntitlement.updatedAt,
-            );
-          }
-        } else {
-          // The install anchor and grandfather cohort are LOCAL facts: a
-          // shareable backup could otherwise backdate a post-v1 install into
-          // the v1 cohort (round 21 panel). Never adopt them from the zip:
-          // keep the local row when present, else use what a fresh local
-          // install would have (the import runs after app init in practice;
-          // v1.0 is the schema default for a new install's cohort).
-          final baselineInstall =
-              localEntitlement?.firstInstallAt ?? DateTime.now().toUtc();
-          final baselineCohort = localEntitlement?.cohortFlag ?? 'v1.0';
-          storedEntitlement = EntitlementRow(
-            id: 1,
-            premiumEnabled: false,
-            // The zip's ownership is never adopted, but this device's own
-            // purchase is not the zip's to erase.
-            oneTimeUnlockOwned: localEntitlement?.oneTimeUnlockOwned ?? false,
-            firstInstallAt: baselineInstall,
-            cohortFlag: baselineCohort,
-            updatedAt: importedEntitlement.updatedAt,
-          );
-        }
-        if (storedEntitlement != null) {
-          // premiumEnabled is a legacy column: enablement is build-owned
-          // (kPremiumEnabled), so writing false here cannot disable the
-          // store surface any more (round 27 panel).
-          await _db.into(_db.entitlement).insert(storedEntitlement);
-        }
-
-        return (
-          cards: cardRows.length,
-          reviews: reviewRows.length,
-          progress: progressRows.length,
-          attempts: attemptRows.length,
-          questionAttempts: questionAttemptRows.length,
-          testSessions: testSessionRows.length,
-          topicStats: topicStatRows.length,
-          settings: restoredSettings,
-          entitlement: storedEntitlement == null ? 0 : 1,
-        );
-      });
+      final replaced = await _replaceTables(
+        rows: rows,
+        files: files,
+        restoredPaths: restoredPaths,
+      );
+      final counts = replaced.counts;
+      final droppedImages = replaced.droppedImages;
 
       final warning = await _sweepAndCompact(
         preExistingFiles: preExistingFiles,
@@ -261,7 +131,7 @@ extension BackupApply on BackupService {
   /// empty.
   ///
   /// Split out of [_importArchive] (r101 panel: the cleanup half was the
-  /// last piece of the 322-line body).
+  /// tail of the body).
   Future<void> _cleanupFailedImport({
     required List<String> writtenPaths,
     required Directory filesDir,
@@ -399,5 +269,182 @@ extension BackupApply on BackupService {
       }
     }
     return warning;
+  }
+
+  /// Replaces every table with the backup's rows and remaps the references.
+  ///
+  /// One transaction; returns the row counts and the images no card could
+  /// link. Split out of [_importArchive] (r101 panel: the last piece of the
+  /// 322-line body).
+  Future<({BackupTableCounts counts, int droppedImages})> _replaceTables({
+    required BackupRows rows,
+    required Map<String, String> files,
+    required Map<String, String> restoredPaths,
+  }) async {
+    final cardRows = rows.cards;
+    final reviewRows = rows.reviews;
+    final progressRows = rows.progress;
+    final attemptRows = rows.attempts;
+    final questionAttemptRows = rows.questionAttempts;
+    final testSessionRows = rows.testSessions;
+    final topicStatRows = rows.topicStats;
+    final settingRows = rows.settings;
+    final entitlementRows = rows.entitlement;
+    var droppedImages = 0;
+    final counts = await _db.transaction(() async {
+      final localEntitlement = await (_db.select(
+        _db.entitlement,
+      )..where((t) => t.id.equals(1))).getSingleOrNull();
+
+      // Permission memory describes THIS install, not the student's data:
+      // the zip may not restore it (see _isDeviceLocalSetting), but the
+      // import must not erase it either (round 87).
+      final deviceLocalSettings = <SettingRow>[
+        for (final row in await _db.select(_db.settings).get())
+          if (_isDeviceLocalSetting(row.key)) row,
+      ];
+
+      // Children before parents: foreign keys may be enforced.
+      await _db.delete(_db.reviews).go();
+      await _db.delete(_db.cards).go();
+      await _db.delete(_db.progress).go();
+      await _db.delete(_db.attempts).go();
+      await _db.delete(_db.questionAttempts).go();
+      await _db.delete(_db.testSessions).go();
+      await _db.delete(_db.topicStats).go();
+      await _db.delete(_db.settings).go();
+      await _db.delete(_db.entitlement).go();
+      // AUTOINCREMENT high-water marks are metadata the table deletes keep:
+      // without this the restored profile's next ids continue from the old
+      // one's maximum (erase_all.dart documents the same rule - r99 panel).
+      await _db.customStatement('DELETE FROM sqlite_sequence');
+
+      final restoredAttemptIds = <int>{
+        for (final row in attemptRows) AttemptRow.fromJson(row).id,
+      };
+      final cardInserts = <CardRow>[];
+      for (final row in cardRows) {
+        final card = _schedulableCard(CardRow.fromJson(row));
+        final imagePath = card.imagePath;
+        var toInsert = _withoutDanglingAttempt(card, restoredAttemptIds);
+        if (imagePath != null) {
+          // A path is kept only when its payload was actually restored. The
+          // exporting device's absolute path (including one listed in
+          // missingImages) is never carried over, so no card keeps a dangling
+          // image path.
+          // The planner accepts either the map key or its value as the
+          // card's stored path, so apply must resolve both - key-only
+          // resolution wrote an image the card then never linked (r101).
+          final name = files[imagePath];
+          final entryName = name != null
+              ? 'files/$name'
+              : files.containsValue(imagePath)
+              ? 'files/$imagePath'
+              : null;
+          final restoredPath = entryName == null
+              ? null
+              : restoredPaths[entryName];
+          if (restoredPath == null) droppedImages++;
+          toInsert = toInsert.copyWith(imagePath: Value(restoredPath));
+        }
+        cardInserts.add(toInsert);
+      }
+
+      // One statement per row fsynced the whole import: the rows are
+      // already parsed and validated, so each table goes in one batch
+      // (r99 panel).
+      final settingInserts = <SettingRow>[];
+      for (final row in settingRows) {
+        final setting = _sanitizedSetting(row);
+        if (setting != null) settingInserts.add(setting);
+      }
+      await _db.batch((b) {
+        b.insertAll(_db.cards, cardInserts);
+        b.insertAll(_db.reviews, [
+          for (final row in reviewRows) ReviewRow.fromJson(row),
+        ]);
+        b.insertAll(_db.progress, [
+          for (final row in progressRows) ProgressRow.fromJson(row),
+        ]);
+        b.insertAll(_db.attempts, [
+          for (final row in attemptRows) AttemptRow.fromJson(row),
+        ]);
+        b.insertAll(_db.questionAttempts, [
+          for (final row in questionAttemptRows)
+            QuestionAttemptRow.fromJson(row),
+        ]);
+        b.insertAll(_db.testSessions, [
+          for (final row in testSessionRows) TestSessionRow.fromJson(row),
+        ]);
+        b.insertAll(_db.topicStats, [
+          for (final row in topicStatRows) TopicStatRow.fromJson(row),
+        ]);
+        b.insertAll(_db.settings, settingInserts);
+        // The replace dropped this device's own permission memory; put it
+        // back exactly as it was.
+        b.insertAllOnConflictUpdate(_db.settings, deviceLocalSettings);
+      });
+      final restoredSettings = settingInserts.length;
+
+      final importedEntitlement = entitlementRows.isEmpty
+          ? null
+          : EntitlementRow.fromJson(entitlementRows.single);
+
+      EntitlementRow? storedEntitlement;
+      if (importedEntitlement == null) {
+        // No entitlement row in the backup: keep the local grandfather
+        // anchor and a purchase this device already owns - neither can come
+        // from the zip, so neither is discarded (round 34 panel).
+        if (localEntitlement != null) {
+          storedEntitlement = EntitlementRow(
+            id: 1,
+            premiumEnabled: false,
+            oneTimeUnlockOwned: localEntitlement.oneTimeUnlockOwned,
+            firstInstallAt: localEntitlement.firstInstallAt,
+            cohortFlag: localEntitlement.cohortFlag,
+            updatedAt: localEntitlement.updatedAt,
+          );
+        }
+      } else {
+        // The install anchor and grandfather cohort are LOCAL facts: a
+        // shareable backup could otherwise backdate a post-v1 install into
+        // the v1 cohort (round 21 panel). Never adopt them from the zip:
+        // keep the local row when present, else use what a fresh local
+        // install would have (the import runs after app init in practice;
+        // v1.0 is the schema default for a new install's cohort).
+        final baselineInstall =
+            localEntitlement?.firstInstallAt ?? DateTime.now().toUtc();
+        final baselineCohort = localEntitlement?.cohortFlag ?? 'v1.0';
+        storedEntitlement = EntitlementRow(
+          id: 1,
+          premiumEnabled: false,
+          // The zip's ownership is never adopted, but this device's own
+          // purchase is not the zip's to erase.
+          oneTimeUnlockOwned: localEntitlement?.oneTimeUnlockOwned ?? false,
+          firstInstallAt: baselineInstall,
+          cohortFlag: baselineCohort,
+          updatedAt: importedEntitlement.updatedAt,
+        );
+      }
+      if (storedEntitlement != null) {
+        // premiumEnabled is a legacy column: enablement is build-owned
+        // (kPremiumEnabled), so writing false here cannot disable the
+        // store surface any more (round 27 panel).
+        await _db.into(_db.entitlement).insert(storedEntitlement);
+      }
+
+      return (
+        cards: cardRows.length,
+        reviews: reviewRows.length,
+        progress: progressRows.length,
+        attempts: attemptRows.length,
+        questionAttempts: questionAttemptRows.length,
+        testSessions: testSessionRows.length,
+        topicStats: topicStatRows.length,
+        settings: restoredSettings,
+        entitlement: storedEntitlement == null ? 0 : 1,
+      );
+    });
+    return (counts: counts, droppedImages: droppedImages);
   }
 }

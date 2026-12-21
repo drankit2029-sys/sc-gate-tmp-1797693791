@@ -191,18 +191,7 @@ extension BackupRestore on BackupService {
   /// ~500-line god method mixing parsing, validation, file planning and the
   /// restore transaction). This half touches no database state and no files;
   /// it returns the raw rows, which the restore step re-parses.
-  ({
-    List<Map<String, dynamic>> cards,
-    List<Map<String, dynamic>> reviews,
-    List<Map<String, dynamic>> progress,
-    List<Map<String, dynamic>> attempts,
-    List<Map<String, dynamic>> questionAttempts,
-    List<Map<String, dynamic>> testSessions,
-    List<Map<String, dynamic>> topicStats,
-    List<Map<String, dynamic>> settings,
-    List<Map<String, dynamic>> entitlement,
-  })
-  _validateRows(Map<String, dynamic> tables, int version) {
+  BackupRows _validateRows(Map<String, dynamic> tables, int version) {
     final cardRows = _rows(tables, 'cards');
     final reviewRows = _rows(tables, 'reviews');
     final progressRows = _rows(tables, 'progress');
