@@ -620,7 +620,7 @@ class AppDatabase extends _$AppDatabase {
       // the newer schema would be silently downgraded and the next upgrade
       // would re-run already-applied steps (r101 panel). The startup failure
       // screen keeps the file and offers a retry.
-      if (details.versionBefore > schemaVersion) {
+      if ((details.versionBefore ?? 0) > schemaVersion) {
         throw StateError(
           'This data was written by a newer version of Study Companion '
           '(schema ${details.versionBefore}); this build reads '
