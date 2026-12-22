@@ -24,7 +24,7 @@ extension _QuickTestQuestionView on _QuickTestScreenState {
           Row(
             children: [
               Expanded(
-                child: Text(
+                child: Heading(
                   'Question ${_index + 1} of ${_session.length}',
                   style: theme.textTheme.labelLarge,
                 ),
@@ -85,10 +85,15 @@ extension _QuickTestQuestionView on _QuickTestScreenState {
                       );
                     },
                   ),
-                Text(
-                  question.stem,
-                  key: const ValueKey('quick-test-stem'),
-                  style: theme.textTheme.titleMedium,
+                Semantics(
+                  // Same reason as Practice: Next swaps the question while
+                  // focus stays put (r106 critic).
+                  liveRegion: true,
+                  child: Text(
+                    question.stem,
+                    key: const ValueKey('quick-test-stem'),
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
                 const SizedBox(height: 16),
                 if (question.imageAsset != null) ...[

@@ -138,7 +138,10 @@ class QuestionPackLoader {
     try {
       live.addAll(await _importedPackIds());
     } catch (_) {
-      // A broken ledger setting only costs the retire this run.
+      // An unreadable ledger must not delete imported packs: retire
+      // nothing this run (r106 critic - the catch used to fall through to
+      // the retire with only the bundled paths live).
+      return result;
     }
     // A pack removed from the bundle must not stay in the bank: its ledger
     // rows are reconciled against an empty list (shared ids survive). The
@@ -179,6 +182,22 @@ class QuestionPackLoader {
     final key = packId.startsWith(kFilePackPrefix)
         ? packId
         : '$kFilePackPrefix$packId';
+    // Remember the pack BEFORE its questions land: the questions are
+    // upserted and stamped first, so a kill (or a failed settings write)
+    // between the two used to let the next reconciliation delete the whole
+    // import (r106 critic).
+    try {
+      final ids = await _importedPackIds();
+      if (!ids.contains(key)) {
+        ids
+          ..add(key)
+          ..sort();
+        await settings?.setJson(kFilePacksSetting, jsonEncode(ids));
+      }
+    } catch (_) {
+      // No ledger, no retirement protection - but the load below is still
+      // the student's request, so it runs.
+    }
     final result = await _loadPacks(
       <String>[key],
       readers: <String, Future<String> Function()>{key: () async => raw},
@@ -186,17 +205,15 @@ class QuestionPackLoader {
         key: 'file:$key:${raw.length}:${raw.hashCode}',
       },
     );
-    if (result.packErrors.isEmpty) {
+    if (result.packErrors.isNotEmpty) {
+      // Nothing landed: the id must not keep a pack that never imported.
       try {
         final ids = await _importedPackIds();
-        if (!ids.contains(key)) {
-          ids
-            ..add(key)
-            ..sort();
+        if (ids.remove(key)) {
           await settings?.setJson(kFilePacksSetting, jsonEncode(ids));
         }
       } catch (_) {
-        // The questions are in; only the retire protection is lost.
+        // A stale id only keeps an absent pack live.
       }
     }
     return result;
@@ -275,7 +292,10 @@ class QuestionPackLoader {
       // was cheaper but missed a same-length middle edit (r96 panel).
       // Bundle identity is part of the key: two same-length packs from
       // different bundles in one process must not share a stamp (r97 panel).
-      final stampKeyInCache = '$packId:${raw.length}';
+      // Keyed like the session stamp (bundle identity, or the content key a
+      // file import passes): path + length alone let a same-length re-import
+      // reuse the old hash and skip the new content (r106 critic).
+      final stampKeyInCache = '$cacheKey:${raw.length}';
       var stamp = _stampCache[stampKeyInCache];
       if (stamp == null) {
         // Hashing 38 MB is the same seconds-long UI-isolate stall parsing

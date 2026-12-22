@@ -312,6 +312,20 @@ void main() {
     );
   });
 
+  testWidgets('a double tap on Check records one attempt', (tester) async {
+    await _pumpPractice(tester, db, content: _mcqOnlyPack);
+    await tester.tap(find.byKey(const ValueKey('practice-option-A')));
+    await tester.pump();
+    // Both taps land before the disabled button rebuilds.
+    await tester.tap(find.byKey(const ValueKey('practice-check')));
+    await tester.tap(find.byKey(const ValueKey('practice-check')));
+    await tester.pumpAndSettle();
+
+    expect(await db.select(db.questionAttempts).get(), hasLength(1));
+
+    await _unmount(tester);
+  });
+
   testWidgets('correct MCQ answer shows the verdict and the summary', (
     tester,
   ) async {
@@ -461,6 +475,12 @@ void main() {
   testWidgets('2x text scale renders the question without overflow', (
     tester,
   ) async {
+    // A phone viewport, not the 800 px default: a wide window hides exactly
+    // the horizontal overflow 2x text causes (r106 critic).
+    tester.view.physicalSize = const Size(411, 891);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await _pumpPractice(tester, db, content: _mcqOnlyPack, textScale: 2);
 
     // An overflowing row reports a FlutterError in debug; the fixed-size

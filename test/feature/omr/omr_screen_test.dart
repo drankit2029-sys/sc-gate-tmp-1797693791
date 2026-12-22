@@ -131,6 +131,27 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the question precedes the 180-bubble palette in reading order', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    await pumpAttempt(tester, loadFixture());
+
+    OrdinalSortKey keyOf(String key) =>
+        tester.getSemantics(find.byKey(ValueKey(key))).sortKey!
+            as OrdinalSortKey;
+    // The palette is above visually; traversal must reach the question first
+    // or a screen-reader user crosses 180 buttons to get to the stem
+    // (r106 critic).
+    expect(
+      keyOf('omr-question-semantics').order,
+      lessThan(keyOf('omr-palette-semantics').order),
+    );
+    // Must be disposed inside the body: the framework verifies handles
+    // before tear-downs run.
+    handle.dispose();
+  });
+
   testWidgets('a paper file that cannot be read is reported', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

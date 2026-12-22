@@ -250,22 +250,45 @@ class _FollowUp extends StatelessWidget {
         for (final display in displayOptions(question))
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: OutlinedButton(
-              key: ValueKey('concept-option-${display.option.key}'),
-              onPressed: grade != null
-                  ? null
-                  : () => onSelect(display.option.key),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(
-                  FeatureMetrics.controlHeight,
+            child: Semantics(
+              // The fill alone said "selected": a screen reader heard the
+              // same button either way (r106 critic), and a colour-blind
+              // student saw no marker.
+              checked: selected.contains(display.option.key),
+              inMutuallyExclusiveGroup: !multi,
+              child: OutlinedButton(
+                key: ValueKey('concept-option-${display.option.key}'),
+                onPressed: grade != null
+                    ? null
+                    : () => onSelect(display.option.key),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(
+                    FeatureMetrics.controlHeight,
+                  ),
+                  backgroundColor: selected.contains(display.option.key)
+                      ? scheme.secondaryContainer
+                      : null,
                 ),
-                backgroundColor: selected.contains(display.option.key)
-                    ? scheme.secondaryContainer
-                    : null,
-              ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text('${display.label}. ${display.option.text}'),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    children: [
+                      if (selected.contains(display.option.key)) ...[
+                        Icon(
+                          multi ? Icons.check_box : Icons.radio_button_checked,
+                          size: 18,
+                          color: scheme.onSecondaryContainer,
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      Expanded(
+                        child: Text(
+                          '${display.label}. ${display.option.text}',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),

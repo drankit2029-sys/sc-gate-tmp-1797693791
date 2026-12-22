@@ -154,6 +154,18 @@ extension _JeeCbtParts on _JeeCbtScreenState {
   Widget _numericPanel(BuildContext context, int index) {
     final theme = Theme.of(context);
     final entry = _numeric.entryFor(index);
+    final question = _questions[index];
+    // A negative key (an imported Main paper, or a corrected key) is
+    // unanswerable on a digits-only keypad: offer the sign key whenever the
+    // key or the stored entry is negative, not only for Advanced (r106
+    // critic).
+    final needsSign =
+        _advanced ||
+        entry.text.startsWith('-') ||
+        (question.correctKeyIsSet &&
+            (question.correctKey < 0 ||
+                (question.correctKeyText?.startsWith('-') ?? false)) &&
+            question.type == PaperQuestionType.numeric);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -193,9 +205,10 @@ extension _JeeCbtParts on _JeeCbtScreenState {
           decimal: _entry.allowsDecimal,
           onDigit: (digit) => _numericAction(() => _numeric.enterDigit(digit)),
           onDot: () => _numericAction(_numeric.enterDot),
-          // JEE Main Section B is a digits-only integer keypad (NTA);
-          // Advanced numericals can be negative.
-          onSign: _advanced ? () => _numericAction(_numeric.toggleSign) : null,
+          // JEE Main Section B is normally a digits-only integer keypad
+          // (NTA); Advanced numericals can be negative, and so can an
+          // imported Main key.
+          onSign: needsSign ? () => _numericAction(_numeric.toggleSign) : null,
           onBackspace: () => _numericAction(_numeric.backspace),
           onClear: () => _numericAction(_numeric.clearEntry),
         ),

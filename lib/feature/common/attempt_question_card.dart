@@ -10,6 +10,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import 'feature_metrics.dart';
+import 'semantics_text.dart';
 import 'question_diagram.dart';
 
 class AttemptQuestionCard extends StatelessWidget {
@@ -71,7 +72,7 @@ class AttemptQuestionCard extends StatelessWidget {
                 // Flexible on both sides: at 2x text the counter and the
                 // pill together overflowed the card (r105 panel).
                 Expanded(
-                  child: Text(
+                  child: Heading(
                     'Question ${index + 1} of $total',
                     style: theme.textTheme.labelLarge,
                   ),

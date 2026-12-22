@@ -223,7 +223,8 @@ void main() {
   testWidgets('2x text scale renders the report without overflow', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(800, 2000);
+    // A phone viewport: a wide one hides horizontal overflow (r106 critic).
+    tester.view.physicalSize = const Size(411, 891);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

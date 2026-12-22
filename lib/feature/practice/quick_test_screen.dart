@@ -30,6 +30,7 @@ import '../common/feature_colors.dart';
 import '../common/passage_panel.dart';
 import '../common/question_diagram.dart';
 import '../common/feature_metrics.dart';
+import '../common/semantics_text.dart';
 import '../common/motion.dart';
 import '../common/omr_timer.dart';
 import '../common/option_row.dart';

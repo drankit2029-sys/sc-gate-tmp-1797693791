@@ -257,7 +257,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
         for (final entry in _numeric.entries.entries)
           if (entry.value.isNotEmpty) entry.key: entry.value.text,
       },
-      paperFingerprint: paperContentFingerprint(_paper),
+      paperFingerprint: paperDraftFingerprint(_paper),
     );
     // A failed draft write must never interrupt the attempt, but the
     // student should hear once that a crash would lose the answers.
@@ -601,17 +601,31 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
                 FeatureMetrics.pageHorizontal,
               ),
               children: [
-                AttemptPaletteCard(
-                  questions: _questions,
-                  answers: _run.answers,
-                  visited: _run.visited,
-                  currentIndex: _run.index,
-                  paletteScroll: _paletteScroll,
-                  paletteKeys: _paletteKeys,
-                  onGoTo: _goTo,
+                // The palette is above the question visually, but its 180
+                // focusable bubbles came first in reading order: a screen
+                // reader or switch user had to cross all of them to reach
+                // the stem. The sort keys keep the layout and fix traversal
+                // (the JEE shell achieves the same by layout - r106 critic).
+                Semantics(
+                  key: const ValueKey('omr-palette-semantics'),
+                  container: true,
+                  sortKey: const OrdinalSortKey(1),
+                  child: AttemptPaletteCard(
+                    questions: _questions,
+                    answers: _run.answers,
+                    visited: _run.visited,
+                    currentIndex: _run.index,
+                    paletteScroll: _paletteScroll,
+                    paletteKeys: _paletteKeys,
+                    onGoTo: _goTo,
+                  ),
                 ),
                 const SizedBox(height: FeatureMetrics.omrSectionGap),
-                AnimatedSwitcher(
+                Semantics(
+                  key: const ValueKey('omr-question-semantics'),
+                  container: true,
+                  sortKey: const OrdinalSortKey(0),
+                  child: AnimatedSwitcher(
                   key: const ValueKey('omr-question-switcher'),
                   duration: MotionTokens.durationOf(
                     context,
@@ -628,6 +642,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
                       index: _run.index,
                       child: _questionCard(context, _questions[_run.index]),
                     ),
+                  ),
                   ),
                 ),
               ],

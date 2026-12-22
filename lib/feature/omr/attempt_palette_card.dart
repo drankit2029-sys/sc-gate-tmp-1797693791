@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/import/paper_import.dart';
 import '../common/palette_state.dart';
 import '../common/feature_metrics.dart';
+import '../common/semantics_text.dart';
 import '../common/palette_bubble.dart';
 import '../common/scroll_end_hint.dart';
 import 'omr_engine.dart';
@@ -50,7 +51,7 @@ class AttemptPaletteCard extends StatelessWidget {
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('Question palette', style: theme.textTheme.titleSmall),
+                Heading('Question palette', style: theme.textTheme.titleSmall),
                 // Every state the bubbles can show, the same set the JEE
                 // legend draws: a NEET student saw the dash and the
                 // check+flag bubble with no legend entry (r93 panel).

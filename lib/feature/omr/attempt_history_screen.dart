@@ -794,8 +794,13 @@ class _AttemptCardState extends State<_AttemptCard> {
   String _chapterLine(ChapterBreakdown chapter) {
     final title =
         widget.titles[chapter.syllabusItemId] ?? chapter.syllabusItemId;
+    // Partial and dropped awards are part of the marks: without them a
+    // line could read "2 marks · 0 correct, 0 wrong, 0 unattempted"
+    // (r106 critic).
     return '$title · ${chapter.marks} marks · ${chapter.correct} correct, '
-        '${chapter.wrong} wrong, ${chapter.unattempted} unattempted';
+        '${chapter.wrong} wrong, ${chapter.unattempted} unattempted'
+        '${chapter.partial > 0 ? ', ${chapter.partial} partial' : ''}'
+        '${chapter.dropped > 0 ? ', ${chapter.dropped} dropped' : ''}';
   }
 
   static IconData _stateIcon(QuestionResult question) {

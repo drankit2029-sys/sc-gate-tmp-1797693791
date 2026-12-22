@@ -54,12 +54,16 @@ class _TimerLabel extends StatelessWidget {
             color: low ? scheme.error : scheme.onSurfaceVariant,
           ),
           const SizedBox(width: 4),
-          Text(
-            clock,
-            key: const ValueKey('quick-test-timer'),
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: low ? errorTextOn(theme) : scheme.onSurface,
-              fontFeatures: const [FontFeature.tabularFigures()],
+          // The wrapper already speaks label + value: without this the
+          // merged node also carried the bare "05:00" (r106 critic).
+          ExcludeSemantics(
+            child: Text(
+              clock,
+              key: const ValueKey('quick-test-timer'),
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: low ? errorTextOn(theme) : scheme.onSurface,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ],
@@ -129,7 +133,7 @@ class _Results extends StatelessWidget {
       key: const ValueKey('quick-test-results'),
       padding: const EdgeInsets.all(FeatureMetrics.pageHorizontal),
       children: [
-        Text('Result', style: theme.textTheme.titleLarge),
+        Heading('Result', style: theme.textTheme.titleLarge),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(12),

@@ -156,6 +156,14 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('editor-syllabus')), findsOneWidget);
 
+    // And a routine edit does not erase it: the dropdown sanitises its own
+    // value, the stored id is saved back unchanged (r106 critic).
+    await tester.enterText(find.byKey(const ValueKey('editor-back')), 'Answer');
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect((await allVaultCards(db)).single.syllabusItemId, 'bogus-paper-id');
+
     await unmount(tester);
   });
 
@@ -311,6 +319,43 @@ void main() {
     expect(back.controller!.text, 'Draft back');
     expect(tags.controller!.text, 'resume');
 
+    await unmount(tester);
+  });
+
+  testWidgets('restoring a draft keeps a cleared photo cleared', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('editor_draft_photo');
+    final file = File('${dir.path}/mistake-1.png')
+      ..writeAsBytesSync(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk'
+          '+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        ),
+      );
+    final card = await insertVaultCard(
+      db,
+      front: 'Photo',
+      imagePath: file.path,
+    );
+    await pumpEditor(tester, db, card: card);
+
+    final remove = find.byKey(const ValueKey('editor-image-remove'));
+    await tester.ensureVisible(remove);
+    await tester.pumpAndSettle();
+    await tester.tap(remove);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+
+    // Killed before Save: the draft says the photo is gone.
+    await unmount(tester);
+    await pumpEditor(tester, db, card: card);
+    await tester.tap(find.widgetWithText(FilledButton, 'Restore'));
+    await tester.pumpAndSettle();
+
+    // Restoring is authoritative - the old code resurrected the stored
+    // photo and the next Save wrote it back (r106 critic).
+    expect(find.byKey(const ValueKey('editor-image')), findsNothing);
     await unmount(tester);
   });
 

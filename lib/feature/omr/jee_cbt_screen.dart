@@ -211,7 +211,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
         for (final entry in _numeric.entries.entries)
           if (entry.value.isNotEmpty) entry.key: entry.value.text,
       },
-      paperFingerprint: paperContentFingerprint(widget.paper),
+      paperFingerprint: paperDraftFingerprint(widget.paper),
     );
     // A failed draft write must never interrupt the attempt, but the
     // student should hear once that a crash would lose the answers.

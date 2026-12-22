@@ -20,13 +20,22 @@ import '../../data/repositories/study_repository.dart';
 import '../common/omr_timer.dart';
 import 'omr_engine.dart';
 
+/// Draft identity: the paper content minus its answer keys.
+///
+/// A key correction does not change question identity and the stored answers
+/// are option indexes, so it must not discard an unfinished bubbling (r106
+/// critic). The stored key edits have their own identity check
+/// (`paper_keys.dart`), which still uses the full fingerprint.
+String paperDraftFingerprint(PaperImport paper) =>
+    paperContentFingerprint(paper, includeKeys: false);
+
 /// Stable identity of the exact paper content a draft was written against.
 ///
 /// A paper id alone is not identity: re-importing an edited body under the
 /// same id restored answers, marks and numeric entries by index onto
 /// different questions. Every question's stem, options, key and syllabus
 /// item participate, in order, so any edit changes the fingerprint.
-String paperContentFingerprint(PaperImport paper) {
+String paperContentFingerprint(PaperImport paper, {bool includeKeys = true}) {
   final buffer = StringBuffer(paper.paperId)
     // Paper-level identity too: the exam decides the shell and marking, the
     // duration and window the clock - an edited paper under the same id used
@@ -47,18 +56,22 @@ String paperContentFingerprint(PaperImport paper) {
       ..write(question.stemText ?? '')
       ..write('\u0001')
       ..write(question.options?.join('\u0002') ?? '')
-      ..write('\u0001')
+      ..write('\u0001');
+    if (includeKeys) {
       // The full key set: a single key joins to the same text as before, so
       // existing drafts keep their fingerprint.
-      ..write(question.answerKeys.join(','))
-      // A decimal key is text, and answerKeys is empty for it: without this
-      // two versions differing only in a decimal key shared identity and
-      // stored key edits could land on a different key (r97 panel). An
-      // integer-keyed question writes nothing, so stored drafts keep their
-      // fingerprint.
-      ..write(
-        question.correctKeyText == null ? '' : '/${question.correctKeyText}',
-      )
+      buffer
+        ..write(question.answerKeys.join(','))
+        // A decimal key is text, and answerKeys is empty for it: without
+        // this two versions differing only in a decimal key shared identity
+        // and stored key edits could land on a different key (r97 panel).
+        // An integer-keyed question writes nothing, so stored drafts keep
+        // their fingerprint.
+        ..write(
+          question.correctKeyText == null ? '' : '/${question.correctKeyText}',
+        );
+    }
+    buffer
       ..write('\u0001')
       ..write(question.syllabusItemId)
       // Per-question marks and the dropped flag change grading: a paper
@@ -154,7 +167,10 @@ class AttemptDraft with DraftClock {
       paperId == paper.paperId &&
       this.mode == mode &&
       paperFingerprint != null &&
-      paperFingerprint == paperContentFingerprint(paper);
+      // Drafts from before the key split stored the full identity: they
+      // still belong when nothing but the key changed.
+      (paperFingerprint == paperDraftFingerprint(paper) ||
+          paperFingerprint == paperContentFingerprint(paper));
 
   /// Reads and parses the draft at [key]; null when absent or corrupt.
   static Future<AttemptDraft?> read(

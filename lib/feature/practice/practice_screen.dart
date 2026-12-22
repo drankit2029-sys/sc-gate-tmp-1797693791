@@ -576,6 +576,9 @@ class _PracticeScreenState extends State<PracticeScreen>
   }
 
   Future<void> _check() async {
+    // Two taps in one frame used to grade and record the same attempt twice
+    // (the disabled button only exists after the rebuild) - r106 critic.
+    if (_checked) return;
     final question = _current;
     final submitted = buildSubmittedAnswer(question, _inputs);
     if (submitted == null) return;

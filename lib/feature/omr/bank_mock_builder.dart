@@ -81,7 +81,14 @@ Future<BankMockBuild> buildBankMockPaper({
     seed: effectiveSeed,
     weights: weights,
     accepts: (question) {
-      if (!isMockGradeable(question) || question.exam != examTag) return false;
+      // The SQL window selected by exam MASK, so the filter must use the same
+      // membership rule: a JEE_MAIN-tagged row can carry the Advanced bit
+      // (163 do), and the old tag equality counted it as available in the
+      // pre-start coverage and then refused it here (r106 critic).
+      if (!isMockGradeable(question) ||
+          (question.examMask & examMaskFor(examTag)) == 0) {
+        return false;
+      }
       // JEE Main's Section B keypad is digits-only: a negative key would be
       // unanswerable there (Advanced keeps them).
       final answer = question.answer;

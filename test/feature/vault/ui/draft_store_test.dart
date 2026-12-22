@@ -59,6 +59,21 @@ void main() {
     expect((await drafts.load(2))!.front, 'two');
   });
 
+  test('a draft holding only a cause is kept', () async {
+    // The cause is editable content too: it used to read as empty and be
+    // deleted on the next persist (r106 critic).
+    await drafts.save(null, const CardDraft(
+      front: '',
+      back: '',
+      cause: 'R',
+    ));
+    final loaded = await drafts.load(null);
+    expect(loaded, isNotNull);
+    expect(loaded!.cause, 'R');
+    expect(loaded.isEmpty, isFalse);
+    expect(loaded.preview, contains('cause: R'));
+  });
+
   test('corrupt and empty drafts load as null', () async {
     final settings = SettingsRepository(db);
     await settings.setJson(DraftStore.keyFor(null), '{not json');

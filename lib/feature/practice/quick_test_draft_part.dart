@@ -84,9 +84,10 @@ extension _QuickTestDraft on _QuickTestScreenState {
         // once every answer reached the bank, exactly like the open sitting.
         await _submit(auto: true);
         if (mounted) _gradedExpiredDraft = true;
-      } else {
-        await _removeDraft();
       }
+      // No else-delete: _restoreDraft removes a draft whose questions are
+      // all gone, and a screen left while loading must keep the saved
+      // answers for the next open (r106 critic - it deleted them).
       return null;
     }
     return draft;
@@ -123,7 +124,9 @@ extension _QuickTestDraft on _QuickTestScreenState {
       await _removeDraft();
       return false;
     }
-    if (!mounted) return false;
+    // The restore itself succeeded: the caller skips the submit when the
+    // screen is gone, and the draft stays for the next open.
+    if (!mounted) return true;
     _update(() {
       _session = restored;
       _sessionId = draft.sessionId.isEmpty ? _sessionId : draft.sessionId;

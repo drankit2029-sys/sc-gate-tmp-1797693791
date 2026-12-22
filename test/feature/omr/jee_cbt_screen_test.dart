@@ -205,6 +205,13 @@ void main() {
     expect(rowData(2).flagsCollection.isChecked, CheckedState.isTrue);
     semantics.dispose();
 
+    // The selected rows carry a check icon too, not only a fill: the JEE
+    // selected/unselected fills are 1.4:1 (light) / 2.1:1 (dark) apart
+    // (r106 critic).
+    expect(find.byKey(const ValueKey('jee-option-check-0-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('jee-option-check-0-1')), findsNothing);
+    expect(find.byKey(const ValueKey('jee-option-check-0-2')), findsOneWidget);
+
     AnimatedContainer tile(int option) => tester.widget<AnimatedContainer>(
       find
           .ancestor(
@@ -1227,7 +1234,8 @@ void main() {
   });
 
   testWidgets('2x text scale renders the CBT without overflow', (tester) async {
-    tester.view.physicalSize = const Size(800, 2400);
+    // A phone viewport: a wide one hides horizontal overflow (r106 critic).
+    tester.view.physicalSize = const Size(411, 891);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

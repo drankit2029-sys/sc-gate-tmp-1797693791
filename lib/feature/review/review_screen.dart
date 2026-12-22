@@ -805,6 +805,19 @@ class _ProgressHeader extends StatelessWidget {
                 icon: Icons.auto_awesome_outlined,
                 label: '${session.newCount} new',
               ),
+              // A plan drill serves cards early: they are neither due nor
+              // new, and the header used to claim there was nothing to do
+              // while the card was on screen (r106 critic).
+              if (session.plannedCountAt(DateTime.now()) > 0) ...[
+                const SizedBox(width: 8),
+                _CountPill(
+                  key: const ValueKey('review-planned-count'),
+                  role: _CountPillRole.planned,
+                  icon: Icons.event_available_outlined,
+                  label:
+                      '${session.plannedCountAt(DateTime.now())} planned',
+                ),
+              ],
               const SizedBox(width: 8),
               // Expanded, not Spacer + intrinsic text: at 200% text the
               // unconstrained label pushed the row 42 px past its width
@@ -885,7 +898,7 @@ class _ProgressHeader extends StatelessWidget {
 /// Role of a count pill. The two labels are not tabs and not interchangeable
 /// chips: "due" is the sitting's identity (work waiting now), "new" is the
 /// nested secondary count inside it.
-enum _CountPillRole { due, newCard }
+enum _CountPillRole { due, newCard, planned }
 
 class _CountPill extends StatelessWidget {
   const _CountPill({

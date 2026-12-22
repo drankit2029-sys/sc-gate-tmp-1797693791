@@ -52,6 +52,7 @@ class CardDraft {
   bool get isEmpty =>
       front.trim().isEmpty &&
       back.trim().isEmpty &&
+      cause == null &&
       tags.isEmpty &&
       imagePath == null &&
       syllabusItemId == null;
@@ -61,10 +62,27 @@ class CardDraft {
     final parts = <String>[
       if (front.trim().isNotEmpty) front.trim(),
       if (back.trim().isNotEmpty) back.trim(),
+      if (cause != null) 'cause: $cause',
       if (tags.isNotEmpty) tags.map((tag) => '#$tag').join(' '),
       if (imagePath != null) '[photo]',
     ];
     return parts.isEmpty ? '(empty draft)' : parts.join('\n');
+  }
+
+  /// Field-wise equality, for the editor's save-time snapshot comparison.
+  bool sameAs(CardDraft other) {
+    if (front != other.front ||
+        back != other.back ||
+        cause != other.cause ||
+        imagePath != other.imagePath ||
+        syllabusItemId != other.syllabusItemId ||
+        tags.length != other.tags.length) {
+      return false;
+    }
+    for (var i = 0; i < tags.length; i++) {
+      if (tags[i] != other.tags[i]) return false;
+    }
+    return true;
   }
 
   Map<String, Object?> toJson() => {

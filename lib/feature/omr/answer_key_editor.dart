@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/import/paper_import.dart';
 import '../common/feature_colors.dart';
 import '../common/feature_metrics.dart';
+import '../common/semantics_text.dart';
 
 class AnswerKeyEditor extends StatefulWidget {
   const AnswerKeyEditor({super.key, required this.paper});
@@ -206,7 +207,7 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
                   FeatureMetrics.pageHorizontal,
                   0,
                 ),
-                child: Text(
+                child: LiveStatus(
                   _error!,
                   key: const ValueKey('answer-key-error'),
                   style: TextStyle(color: errorTextOn(theme)),
@@ -247,7 +248,10 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
                               decimal: true,
                             ),
                             decoration: InputDecoration(
-                              labelText: 'Answer',
+                              // Without the index every field read as
+                              // "Answer" while tabbing a 180-question key
+                              // (r106 critic).
+                              labelText: 'Q${index + 1} answer',
                               errorText: _numericValid[index]
                                   ? null
                                   : 'Number required',
@@ -265,15 +269,27 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
                               )
                                 ChoiceChip(
                                   key: ValueKey('answer-key-$index-$option'),
-                                  label: Text(String.fromCharCode(65 + option)),
+                                  // The index is spoken too: tabbing a
+                                  // 180-question key otherwise repeated
+                                  // "A, checkbox" (r106 critic).
+                                  label: Text(
+                                    String.fromCharCode(65 + option),
+                                    semanticsLabel:
+                                        'Question ${index + 1} option '
+                                        '${String.fromCharCode(65 + option)}',
+                                  ),
                                   selected: _selected[index].contains(option),
                                   onSelected: (on) => setState(() {
                                     final keys = _selected[index];
                                     if (!on) {
                                       keys.remove(option);
-                                    } else if (_multiKeyAllowed) {
+                                    } else if (_multiKeyAllowed ||
+                                        keys.length > 1) {
                                       // JEE Advanced marks every correct
-                                      // option.
+                                      // option - and an imported multi-key
+                                      // question keeps its other keys on any
+                                      // exam instead of collapsing to one
+                                      // (r106 critic).
                                       keys.add(option);
                                     } else {
                                       // Anywhere else one key: a second chip

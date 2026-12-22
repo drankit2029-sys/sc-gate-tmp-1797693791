@@ -188,7 +188,9 @@ class _CardEditorScreenState extends State<CardEditorScreen>
       if (!mounted) return;
       setState(() {
         _seed = seed;
-        _syllabusItemId = _knownChapter(_syllabusItemId);
+        // The stored id stays untouched: only the dropdown's value is
+        // sanitised. Nulling it here erased an OMR/import chapter id on the
+        // next Save (r106 critic).
       });
     } catch (_) {
       // No seed, no picker: the card still saves without a chapter.
@@ -277,8 +279,13 @@ class _CardEditorScreenState extends State<CardEditorScreen>
             restoredCause != null && vaultCauseCodes.contains(restoredCause)
             ? restoredCause
             : '';
-        _imagePath = draft.imagePath ?? _imagePath;
-        _syllabusItemId = draft.syllabusItemId ?? _syllabusItemId;
+        // The draft is a full snapshot: assigning it directly lets a
+        // cleared photo/chapter stay cleared (the old `?? _imagePath`
+        // resurrected the stored photo and then saved it again - r106
+        // critic). A fresh capture's image survives only when the draft
+        // never had one.
+        _imagePath = draft.imagePath ?? widget.initialImagePath;
+        _syllabusItemId = draft.syllabusItemId;
       });
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Draft restored')));
@@ -330,7 +337,9 @@ class _CardEditorScreenState extends State<CardEditorScreen>
           back: _back.text.trim(),
           cause: cause,
           imagePath: _imagePath,
-          syllabusItemId: _knownChapter(_syllabusItemId),
+          // Persisted as stored: a chapter the bundled seed does not know
+          // is still the student's data.
+          syllabusItemId: _syllabusItemId,
           tags: _parseTags(),
         );
       } else {
@@ -339,7 +348,7 @@ class _CardEditorScreenState extends State<CardEditorScreen>
           front: front,
           back: _back.text.trim(),
           cause: cause,
-          syllabusItemId: _knownChapter(_syllabusItemId),
+          syllabusItemId: _syllabusItemId,
           imagePath: _imagePath,
           tags: _parseTags(),
         );
@@ -374,7 +383,22 @@ class _CardEditorScreenState extends State<CardEditorScreen>
     // failure here must not report the save as failed, or the user retries
     // and gets a duplicate card (round 30 panel).
     try {
-      await _drafts.clear(card?.id);
+      // Edits typed while the write ran are neither in the card nor flushed
+      // later (dispose skips a saving editor): keep them as the draft
+      // instead of clearing it (r106 critic). Unmounted, the controllers are
+      // gone, so the captured snapshot is the only copy.
+      if (!mounted) {
+        await _drafts.save(card?.id, draftAtSave);
+      } else if (_currentDraft().sameAs(draftAtSave)) {
+        await _drafts.clear(card?.id);
+      } else {
+        final pending = _currentDraft();
+        if (pending.isEmpty) {
+          await _drafts.clear(card?.id);
+        } else {
+          await _drafts.save(card?.id, pending);
+        }
+      }
     } catch (_) {}
     if (!mounted) return;
     _saved = true;

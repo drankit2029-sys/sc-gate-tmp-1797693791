@@ -36,8 +36,23 @@ void main() {
     // Four of five correct options: every mark is correct, so the old
     // fallthrough must not apply the wrong-option penalty (r105 panel).
     final result = gradeMultiKey(<int>{0, 1, 2, 3, 4}, <int>{0, 1, 2, 3});
-    expect(result.marks, 0);
+    expect(result.marks, 3);
     expect(result.outcome, MultiKeyOutcome.partial);
+
+    // Monotone: more correct options never earn less (r106 critic).
+    final awards = <int>[
+      for (final chosen in <Set<int>>[
+        <int>{0},
+        <int>{0, 1},
+        <int>{0, 1, 2},
+        <int>{0, 1, 2, 3},
+        <int>{0, 1, 2, 3, 4},
+      ])
+        gradeMultiKey(<int>{0, 1, 2, 3, 4}, chosen).marks,
+    ];
+    for (var i = 1; i < awards.length; i++) {
+      expect(awards[i], greaterThanOrEqualTo(awards[i - 1]), reason: '$awards');
+    }
   });
 
   test('+2 when at least three are correct and two are chosen', () {

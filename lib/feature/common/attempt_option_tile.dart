@@ -203,15 +203,19 @@ class AttemptOptionTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    // Non-colour carrier on NEET: only the chosen row shows
-                    // it. The JEE fill is enough there.
-                    if (!jee && selected) ...[
+                    // Non-colour carrier: only the chosen row shows it. The
+                    // JEE fill alone is not a boundary (1.4:1 light / 2.1:1
+                    // dark against the unselected fill), so it carries the
+                    // same check (r106 critic).
+                    if (selected) ...[
                       const SizedBox(width: FeatureMetrics.omrOptionGap),
                       Icon(
                         Icons.check,
-                        key: ValueKey('omr-option-check-$index-$option'),
+                        key: ValueKey(
+                          '$prefix-option-check-$index-$option',
+                        ),
                         size: 18,
-                        color: scheme.onSecondaryContainer,
+                        color: onBackground,
                       ),
                     ],
                   ],

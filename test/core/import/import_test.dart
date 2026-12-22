@@ -754,6 +754,87 @@ void main() {
       );
     });
 
+    test('an Advanced paper may declare its own negative marking', () {
+      final advanced = parsePaper(
+        paperJson(
+          examConfig: ExamConfigs.jeeAdvanced,
+          marks: <String, int>{
+            'correct': 4,
+            'wrong': -2,
+            'unattempted': 0,
+          },
+        ),
+      );
+      // The 2025 Advanced paper used -2: the engine reads the paper scheme,
+      // so it must import (r106 critic).
+      expect(
+        advanced.validation.errors,
+        isNot(contains(PaperImportCode.unsupportedMarkingScheme)),
+      );
+
+      final neet = parsePaper(
+        paperJson(
+          marks: <String, int>{
+            'correct': 4,
+            'wrong': -2,
+            'unattempted': 0,
+          },
+        ),
+      );
+      expect(
+        neet.validation.errors,
+        contains(PaperImportCode.unsupportedMarkingScheme),
+      );
+    });
+
+    test('Advanced shape defaults fill the questions without marks', () {
+      final result = parsePaper(
+        paperJson(
+          examConfig: ExamConfigs.jeeAdvanced,
+          questions: <Map<String, dynamic>>[
+            <String, dynamic>{
+              ...mcqJson(correctKey: 0),
+              'marks': <String, int>{
+                'correct': 4,
+                'wrong': -2,
+                'unattempted': 0,
+              },
+            },
+            mcqJson(correctKey: 1),
+          ],
+        ),
+      );
+      final questions = result.paper!.questions;
+      // The declared scheme wins where it exists...
+      expect(questions[0].marks!.wrong, -2);
+      // ...and the official shape default fills the rest (a single MCQ is
+      // +3/-1, not the Main +4/-1).
+      expect(questions[1].marks!.correct, 3);
+      expect(questions[1].marks!.wrong, -1);
+    });
+
+    test('a five-option key list maps E by position', () {
+      final result = parsePaper(
+        paperJson(
+          examConfig: ExamConfigs.jeeAdvanced,
+          questions: <Map<String, dynamic>>[
+            <String, dynamic>{
+              ...mcqJson(
+                options: const <String>['A', 'B', 'C', 'D', 'E'],
+                correctKey: 0,
+              ),
+              'correct_key': <String>['A', 'E'],
+            },
+          ],
+        ),
+      );
+      // "A","E" is {0,4}: E used to be dropped silently, leaving a
+      // single-key question that awarded full marks for A alone (r106
+      // critic).
+      expect(result.paper!.questions.single.answerKeys, <int>[0, 4]);
+      expect(result.validation.errors, isEmpty);
+    });
+
     test('MCQ correct key out of range', () {
       final result = parsePaper(
         paperJson(questions: <Map<String, dynamic>>[mcqJson(correctKey: 4)]),

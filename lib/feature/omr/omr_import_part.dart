@@ -219,7 +219,10 @@ extension _OmrImportBody on _OmrScreenState {
                       ],
                       if (_error != null) ...[
                         const SizedBox(height: FeatureMetrics.pageGap),
-                        Text(
+                        // Announced, like the same error deeper in the flow:
+                        // a failed first import was silent to a screen
+                        // reader (r106 critic).
+                        LiveStatus(
                           _error!,
                           key: const ValueKey('omr-import-error'),
                           style: TextStyle(color: errorTextOn(theme)),

@@ -144,7 +144,7 @@ extension _PracticeQuestionView on _PracticeScreenState {
           Row(
             children: [
               Expanded(
-                child: Text(
+                child: Heading(
                   'Question ${_index + 1} of ${_session.length}',
                   style: theme.textTheme.labelLarge,
                 ),
@@ -228,10 +228,16 @@ extension _PracticeQuestionView on _PracticeScreenState {
                       );
                     },
                   ),
-                Text(
-                  question.stem,
-                  key: const ValueKey('practice-stem'),
-                  style: theme.textTheme.titleMedium,
+                Semantics(
+                  // The session swaps the question without moving focus:
+                  // the attempt shell announces its stem for the same
+                  // reason (r106 critic).
+                  liveRegion: true,
+                  child: Text(
+                    question.stem,
+                    key: const ValueKey('practice-stem'),
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
                 if (question.imageAsset != null) ...[
                   const SizedBox(height: 12),

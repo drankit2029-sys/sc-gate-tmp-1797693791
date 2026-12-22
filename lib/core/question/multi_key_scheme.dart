@@ -68,8 +68,9 @@ MultiKeyGrade gradeMultiKey(
   if (chosen == 1) {
     return (marks: 1, outcome: MultiKeyOutcome.oneSelected);
   }
-  // An all-correct subset outside the official rows (a 5-option key): the
-  // student marked nothing wrong, so it earns no penalty - the old return
-  // applied one here (r105 panel).
-  return (marks: 0, outcome: MultiKeyOutcome.partial);
+  // An all-correct subset outside the official rows (a 5-option key with
+  // three or four chosen): no penalty, and never less than a smaller subset
+  // earns - the old return was 0 while two chosen earned +2, so marking
+  // MORE correct options lowered the award (r106 critic).
+  return (marks: 3, outcome: MultiKeyOutcome.partial);
 }

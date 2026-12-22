@@ -11,6 +11,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/core/theme/app_theme.dart';
+import 'package:study_companion/feature/common/feature_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:study_companion/feature/settings/settings_screen.dart';
 
@@ -76,6 +77,73 @@ Iterable<File> _featureSources() =>
         .where((f) => f.path.endsWith('.dart'));
 
 void main() {
+  test('core token pairs meet AA in both themes', () {
+    // The golden harness skips Flutter's textContrastGuideline (its pixel
+    // histogram reads anti-aliasing blends, not solid cores); this table is
+    // the real token check it points at (r106 critic).
+    double contrast(Color a, Color b) {
+      final la = a.computeLuminance();
+      final lb = b.computeLuminance();
+      final hi = la > lb ? la : lb;
+      final lo = la > lb ? lb : la;
+      return (hi + 0.05) / (lo + 0.05);
+    }
+
+    for (final theme in <ThemeData>[appLightTheme(), appDarkTheme()]) {
+      final scheme = theme.colorScheme;
+      final mode = theme.brightness.name;
+      void atLeast(double floor, Color a, Color b, String what) {
+        expect(
+          contrast(a, b),
+          greaterThanOrEqualTo(floor),
+          reason: '$what in $mode',
+        );
+      }
+
+      // Text pairs: AA (4.5) for body ink, AA-large (3.0) for the outline
+      // that carries a control boundary.
+      atLeast(4.5, scheme.onSurface, scheme.surface, 'onSurface/surface');
+      atLeast(
+        4.5,
+        scheme.onSurfaceVariant,
+        scheme.surface,
+        'onSurfaceVariant/surface',
+      );
+      atLeast(4.5, scheme.onPrimary, scheme.primary, 'onPrimary/primary');
+      atLeast(
+        4.5,
+        scheme.onPrimaryContainer,
+        scheme.primaryContainer,
+        'onPrimaryContainer/primaryContainer',
+      );
+      atLeast(
+        4.5,
+        scheme.onSecondaryContainer,
+        scheme.secondaryContainer,
+        'onSecondaryContainer/secondaryContainer',
+      );
+      // The theme's raw error is 3.99:1 on the light page; the app paints
+      // error text with its own AA ink (errorTextOn), which is what must
+      // hold.
+      atLeast(
+        4.5,
+        errorTextOn(theme),
+        scheme.surface,
+        'errorTextOn/surface',
+      );
+      atLeast(3.0, scheme.outline, scheme.surface, 'outline/surface');
+      // The outside edge is the component boundary (the card/page behind a
+      // control), not the control's own fill: outline on the nested bubble
+      // fill is 2.90 in dark, documented at attempt_option_tile.dart.
+      atLeast(
+        3.0,
+        scheme.outline,
+        scheme.surfaceContainerLow,
+        'outline/surfaceContainerLow',
+      );
+    }
+  });
+
   test('feature sources use no raw colours outside the exceptions', () {
     final offenders = <String>[];
     for (final file in _featureSources()) {

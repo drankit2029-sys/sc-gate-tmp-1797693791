@@ -420,7 +420,10 @@ class PaperImport {
   PaperImport withAdvancedShapeMarks() {
     if (examConfig != ExamConfigs.jeeAdvanced) return this;
     if (marks != Marks.standard) return this;
-    if (questions.any((question) => question.marks != null)) return this;
+    // Per question, not for the whole paper: one annotated question used to
+    // leave every other question on the Main scheme (a single MCQ +4 instead
+    // of +3, a numerical -1 instead of 0 - r106 critic).
+    if (questions.every((question) => question.marks != null)) return this;
     return PaperImport(
       paperId: paperId,
       sourceLabel: sourceLabel,
@@ -430,15 +433,18 @@ class PaperImport {
       windowMin: windowMin,
       questions: List<PaperQuestion>.unmodifiable([
         for (final question in questions)
-          question.withMarks(
-            question.isMatrix
-                ? const Marks(correct: 4, wrong: 0, unattempted: 0)
-                : question.type == PaperQuestionType.numeric
-                ? const Marks(correct: 4, wrong: 0, unattempted: 0)
-                : question.answerKeys.length > 1
-                ? const Marks(correct: 4, wrong: -1, unattempted: 0)
-                : const Marks(correct: 3, wrong: -1, unattempted: 0),
-          ),
+          if (question.marks != null)
+            question
+          else
+            question.withMarks(
+              question.isMatrix
+                  ? const Marks(correct: 4, wrong: 0, unattempted: 0)
+                  : question.type == PaperQuestionType.numeric
+                  ? const Marks(correct: 4, wrong: 0, unattempted: 0)
+                  : question.answerKeys.length > 1
+                  ? const Marks(correct: 4, wrong: -1, unattempted: 0)
+                  : const Marks(correct: 3, wrong: -1, unattempted: 0),
+            ),
       ]),
       marks: marks,
     );
@@ -568,7 +574,17 @@ abstract final class PaperImportValidator {
       errors.add(PaperImportCode.tooManyQuestions);
     }
     if (paper.marks != Marks.standard) {
-      errors.add(PaperImportCode.unsupportedMarkingScheme);
+      // JEE Advanced may declare its own negative marking (the 2025 paper
+      // used -2 for multi-correct) within the same bound as a per-question
+      // scheme: the engine reads the paper's scheme. Every other exam keeps
+      // the one standard scheme (r106 critic).
+      final advancedScheme =
+          paper.examConfig == ExamConfigs.jeeAdvanced &&
+          paper.marks.correct == Marks.standard.correct &&
+          paper.marks.wrong <= 0 &&
+          paper.marks.wrong >= -10 &&
+          paper.marks.unattempted == 0;
+      if (!advancedScheme) errors.add(PaperImportCode.unsupportedMarkingScheme);
     }
     // Per-question overrides are the JEE Advanced shape (+3/-1 single,
     // +4/0 numerical): they must be sane even though the paper-level scheme
@@ -1030,15 +1046,13 @@ int? _parseCorrectKey(Object? value) {
   }
   if (value is String) {
     final normalised = value.trim().toUpperCase();
-    switch (normalised) {
-      case 'A':
-        return 0;
-      case 'B':
-        return 1;
-      case 'C':
-        return 2;
-      case 'D':
-        return 3;
+    // Alphabet position, not an A-D switch: a JEE Advanced one-or-more
+    // question can carry five options, and 'E' used to be dropped from a
+    // mixed key list ("A","E" became {A}) with no error (r106 critic). The
+    // validator rejects anything beyond the option count.
+    if (normalised.length == 1) {
+      final letter = normalised.codeUnitAt(0) - 65;
+      if (letter >= 0 && letter < 26) return letter;
     }
     final parsed = int.tryParse(normalised);
     if (parsed != null) {
