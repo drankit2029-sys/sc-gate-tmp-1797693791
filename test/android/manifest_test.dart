@@ -64,6 +64,41 @@ void main() {
     }
   });
 
+  test('the blocker service keeps its foreground-service shape', () {
+    // Android 14 refuses a specialUse FGS without the subtype property, and
+    // an exported service would be startable by other apps: a one-line edit
+    // used to break this at runtime with no test failure (r105 panel).
+    final service = manifest
+        .findAllElements('service')
+        .singleWhere((e) => attr(e, 'name') == '.blocker.BlockerService');
+    expect(attr(service, 'exported'), 'false');
+    expect(attr(service, 'foregroundServiceType'), 'specialUse');
+    final property = service
+        .findElements('property')
+        .singleWhere(
+          (e) =>
+              attr(e, 'name') == 'android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE',
+        );
+    expect(attr(property, 'value'), isNotEmpty);
+
+    // The reminder receivers stay unexported, and the boot one still hears
+    // the update/boot broadcasts it exists for.
+    final receivers = manifest.findAllElements('receiver').toList();
+    expect(receivers, hasLength(2));
+    for (final receiver in receivers) {
+      expect(attr(receiver, 'exported'), 'false');
+    }
+    final boot = receivers.singleWhere(
+      (e) => attr(e, 'name')!.endsWith('ScheduledNotificationBootReceiver'),
+    );
+    final actions = boot
+        .findAllElements('action')
+        .map((e) => attr(e, 'name'))
+        .toSet();
+    expect(actions, contains('android.intent.action.BOOT_COMPLETED'));
+    expect(actions, contains('android.intent.action.MY_PACKAGE_REPLACED'));
+  });
+
   test('platform backup stays off and the camera stays optional', () {
     final application = manifest.findElements('application').single;
     expect(attr(application, 'allowBackup'), 'false');

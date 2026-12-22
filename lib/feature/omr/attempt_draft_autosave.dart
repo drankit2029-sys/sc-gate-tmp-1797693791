@@ -190,6 +190,10 @@ mixin AttemptDraftAutosave<T extends StatefulWidget> on State<T> {
 
   /// A pending debounced write must not die with a backgrounded process.
   Future<void> flushDraft() async {
+    // While the resume prompt offers the STORED draft, the fresh session
+    // must not overwrite it (the quick-log screen guards the same window -
+    // r105 panel).
+    if (resumePromptOpen) return;
     if (!draftWritable || !_draftDirty) return;
     cancelDraftSave();
     if (await writeDraft()) _draftDirty = false;

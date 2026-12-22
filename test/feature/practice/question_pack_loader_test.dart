@@ -65,6 +65,37 @@ void main() {
     expect(await repo.countQuestions(), 2);
   });
 
+  test('an imported pack is kept by the bundled reconciliation', () async {
+    final settings = SettingsRepository(db);
+    final loader = QuestionPackLoader(
+      repository: repo,
+      bundle: _MapBundle(<String, String>{'bundled.json': testPackJson}),
+      assetPaths: const <String>['bundled.json'],
+      settings: settings,
+    );
+    await loader.load();
+    expect(await repo.countQuestions(), 2);
+
+    final imported = jsonDecode(testPackJson) as Map<String, Object?>;
+    final questions = imported['questions'] as List<Object?>;
+    (questions.first as Map<String, Object?>)['id'] = 't_file_mcq_1';
+    final raw = jsonEncode(imported);
+    await loader.loadFile(packId: 'picked.json', raw: raw);
+    expect(await repo.countQuestions(), 3);
+    expect(await repo.isPackRecorded('file:picked.json'), isTrue);
+
+    // The next bundled load retires every ledger pack not in the asset
+    // list - the imported one must survive.
+    await loader.load();
+    expect(await repo.countQuestions(), 3);
+
+    // Re-importing under the same id with less content reconciles the
+    // dropped question away.
+    imported['questions'] = <Object?>[questions[1]];
+    await loader.loadFile(packId: 'picked.json', raw: jsonEncode(imported));
+    expect(await repo.countQuestions(), 2);
+  });
+
   test('a pack dropped from the bundle is retired from the bank', () async {
     await QuestionPackLoader(repository: repo, bundle: FakePackBundle()).load();
     expect(await repo.countQuestions(), 2);

@@ -227,7 +227,14 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    subtitle: question.type == PaperQuestionType.numeric
+                    // A match-list's key is its mapping, not an option
+                    // index: the chips changed nothing the grader reads
+                    // (r105 panel).
+                    subtitle: question.isMatrix
+                        ? const Text(
+                            'Key: the row-to-column mapping from the paper',
+                          )
+                        : question.type == PaperQuestionType.numeric
                         ? TextField(
                             key: ValueKey('answer-key-numeric-$index'),
                             controller: _numeric[index],

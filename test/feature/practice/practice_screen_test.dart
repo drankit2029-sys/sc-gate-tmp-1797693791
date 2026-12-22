@@ -282,6 +282,19 @@ void main() {
     await db.close();
   });
 
+  testWidgets('a failing file picker is reported, not thrown', (tester) async {
+    await _pumpPractice(tester, db, content: _mcqOnlyPack);
+
+    // No platform channel in the test host: the tap must stay a snackbar.
+    await tester.tap(find.byKey(const ValueKey('practice-import-pack')));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('Could not open the file picker'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('correct MCQ answer shows the verdict and the summary', (
     tester,
   ) async {

@@ -181,6 +181,11 @@ def main(argv):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--pack', action='append', required=True)
     parser.add_argument('--diagrams-dir', default=None)
+    parser.add_argument(
+        '--diagrams-manifest',
+        default=None,
+        help='the wave diagram manifest: indexes each copied PNG with a caption',
+    )
     parser.add_argument('--out', required=True)
     parser.add_argument('--pack-id', default=None)
     parser.add_argument('--explain-missing', action='store_true')
@@ -275,6 +280,33 @@ def main(argv):
                     shutil.copy2(os.path.join(root, name), target)
                     copied += 1
         print(f'copied {copied} diagram(s)')
+        if args.diagrams_manifest:
+            manifest_path = os.path.join(DIAGRAM_DIR, 'manifest.json')
+            with open(manifest_path, encoding='utf-8') as handle:
+                index = json.load(handle)
+            with open(args.diagrams_manifest, encoding='utf-8') as handle:
+                wave = json.load(handle).get('diagrams') or []
+            indexed = 0
+            for entry in wave:
+                name = os.path.basename(entry.get('png') or entry.get('file') or '')
+                if not name or name in index:
+                    continue
+                index[name] = {
+                    'family': entry.get('topicId')
+                    or entry.get('chapterId')
+                    or 'wave',
+                    'caption': entry.get('caption')
+                    or entry.get('title')
+                    or entry.get('alt')
+                    or name,
+                    'omitted': [],
+                }
+                indexed += 1
+            # Same formatting as the file the diagram generator writes.
+            with open(manifest_path, 'w', encoding='utf-8') as handle:
+                json.dump(index, handle, ensure_ascii=False, indent=2)
+                handle.write('\n')
+            print(f'indexed {indexed} diagram(s) in the manifest')
     with open(args.out, 'w', encoding='utf-8') as handle:
         json.dump(pack, handle, ensure_ascii=False)
     print(f'wrote {args.out} ({os.path.getsize(args.out)} bytes)')

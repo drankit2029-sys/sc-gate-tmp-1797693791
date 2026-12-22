@@ -442,5 +442,305 @@
     "family": "gramineae-poaceae-family",
     "caption": "Master Summary Matrix: Poaceae",
     "omitted": []
+  },
+  "phy114_eqrb_ladder_beam_panel.png": {
+    "family": "equilibrium-of-rigid-body",
+    "caption": "Canonical NCERT/JEE rigid-body equilibrium systems: ladder against a smooth wall and beam on two supports.",
+    "omitted": []
+  },
+  "phy114_eqrb_support_bars.png": {
+    "family": "equilibrium-of-rigid-body",
+    "caption": "Moment balance shifts support reaction linearly toward whichever support lies closer to load W.",
+    "omitted": []
+  },
+  "phy114_eqrb_torque_slope.png": {
+    "family": "equilibrium-of-rigid-body",
+    "caption": "Lever arm equals the slope of the torque-force line; top-pushed block tips before sliding when mu > b/(2h).",
+    "omitted": []
+  },
+  "phy114_eqrb_reaction_lookup.png": {
+    "family": "equilibrium-of-rigid-body",
+    "caption": "Direct lookup of wall reaction N_2 (and floor friction f = N_2) for a uniform ladder against a smooth wall.",
+    "omitted": []
+  },
+  "phy114_eqrb_equilibrium_traps.png": {
+    "family": "equilibrium-of-rigid-body",
+    "caption": "Key sign conventions and common pitfalls when applying equilibrium equations.",
+    "omitted": []
+  },
+  "phy114_eqrb_condition_audit.png": {
+    "family": "equilibrium-of-rigid-body",
+    "caption": "Complete rigid-body equilibrium requires both force balance and torque balance simultaneously.",
+    "omitted": []
+  },
+  "phy114_eqrb_mu_measure.png": {
+    "family": "equilibrium-of-rigid-body",
+    "caption": "Direct lookup of minimum tipping force F_t for a block pushed horizontally at the top edge.",
+    "omitted": []
+  },
+  "phy114_eqrb_selector_matrix.png": {
+    "family": "equilibrium-of-rigid-body",
+    "caption": "Four core rigid-body equilibrium relations organized as a quick-reference matrix.",
+    "omitted": []
+  },
+  "phy114_mpa_atwood_panel.png": {
+    "family": "massive-pulley-acceleration",
+    "caption": "Complete free-body diagram and equation set for an Atwood machine with a rotating massive pulley.",
+    "omitted": []
+  },
+  "phy114_mpa_shape_bars.png": {
+    "family": "massive-pulley-acceleration",
+    "caption": "Larger rotational inertia factor I/(MR^2) increases the effective mass denominator and reduces linear acceleration.",
+    "omitted": []
+  },
+  "phy114_mpa_tension_slope.png": {
+    "family": "massive-pulley-acceleration",
+    "caption": "Slopes directly yield pulley moment of inertia I (Panel A) and inverse effective mass g/m_eff (Panel B).",
+    "omitted": []
+  },
+  "phy114_mpa_accel_lookup.png": {
+    "family": "massive-pulley-acceleration",
+    "caption": "Direct lookup of massive-pulley acceleration from mass difference and effective inertia m_eff = m_1 + m_2 + I/R^2.",
+    "omitted": []
+  },
+  "phy114_mpa_tension_traps.png": {
+    "family": "massive-pulley-acceleration",
+    "caption": "Essential constraints and common mistakes in massive-pulley Atwood machine problems.",
+    "omitted": []
+  },
+  "phy114_mpa_energy_audit.png": {
+    "family": "massive-pulley-acceleration",
+    "caption": "With no slipping, total mechanical energy (translational + rotational + gravitational) is conserved.",
+    "omitted": []
+  },
+  "phy114_mpa_dt_measure.png": {
+    "family": "massive-pulley-acceleration",
+    "caption": "Direct lookup of tension difference T_1 - T_2 required to spin a massive pulley without slipping.",
+    "omitted": []
+  },
+  "phy114_mpa_selector_matrix.png": {
+    "family": "massive-pulley-acceleration",
+    "caption": "Four core massive-pulley Atwood machine formulas organized as a quick-reference matrix.",
+    "omitted": []
+  },
+  "chem114_gt_01_diagram_based.png": {
+    "family": "gibbs-temperature",
+    "caption": "NCERT temperature dependence of Gibbs energy concept hub.",
+    "omitted": []
+  },
+  "chem114_gt_02_graph_interpretation.png": {
+    "family": "gibbs-temperature",
+    "caption": "van 't Hoff and Gibbs-Helmholtz linear plots.",
+    "omitted": []
+  },
+  "chem114_gt_03_experimental_design.png": {
+    "family": "gibbs-temperature",
+    "caption": "van 't Hoff experimental determination workflow.",
+    "omitted": []
+  },
+  "chem114_gt_04_matrix_with_diagram.png": {
+    "family": "gibbs-temperature",
+    "caption": "Gibbs-temperature and van 't Hoff plotting matrix.",
+    "omitted": []
+  },
+  "chem114_gt_05_num_graph_read.png": {
+    "family": "gibbs-temperature",
+    "caption": "Equilibrium temperature T_eq bar chart for numerical reading.",
+    "omitted": []
+  },
+  "chem114_gt_06_num_diagram_measure.png": {
+    "family": "gibbs-temperature",
+    "caption": "Quantitative T_eq and van 't Hoff calculation card.",
+    "omitted": []
+  },
+  "chem114_gt_07_dual_diagram_compare.png": {
+    "family": "gibbs-temperature",
+    "caption": "Endothermic vs exothermic van 't Hoff comparison.",
+    "omitted": []
+  },
+  "chem114_gt_08_abx_label.png": {
+    "family": "gibbs-temperature",
+    "caption": "van 't Hoff equation A/B/X labeling schematic.",
+    "omitted": []
+  },
+  "chem114_hc_01_diagram_based.png": {
+    "family": "heat-capacity-cp-cv",
+    "caption": "NCERT heat capacity (C_p, C_v, γ) concept hub.",
+    "omitted": []
+  },
+  "chem114_hc_02_graph_interpretation.png": {
+    "family": "heat-capacity-cp-cv",
+    "caption": "Molar heat capacities and γ vs degrees of freedom.",
+    "omitted": []
+  },
+  "chem114_hc_03_experimental_design.png": {
+    "family": "heat-capacity-cp-cv",
+    "caption": "Experimental measurement of C_v and C_p.",
+    "omitted": []
+  },
+  "chem114_hc_04_matrix_with_diagram.png": {
+    "family": "heat-capacity-cp-cv",
+    "caption": "Ideal gas heat capacity and γ matrix.",
+    "omitted": []
+  },
+  "chem114_hc_05_num_graph_read.png": {
+    "family": "heat-capacity-cp-cv",
+    "caption": "Molar C_v,m and C_p,m bar chart for numerical reading.",
+    "omitted": []
+  },
+  "chem114_hc_06_num_diagram_measure.png": {
+    "family": "heat-capacity-cp-cv",
+    "caption": "Quantitative heat capacity calculation card.",
+    "omitted": []
+  },
+  "chem114_hc_07_dual_diagram_compare.png": {
+    "family": "heat-capacity-cp-cv",
+    "caption": "Isochoric vs isobaric heating comparison.",
+    "omitted": []
+  },
+  "chem114_hc_08_abx_label.png": {
+    "family": "heat-capacity-cp-cv",
+    "caption": "Mayer's relation C_p - C_v = R A/B/X labeling diagram.",
+    "omitted": []
+  },
+  "bio114-dr-overview-01.png": {
+    "family": "dicot-root",
+    "caption": "Dicot Root T.S. Overview",
+    "omitted": []
+  },
+  "bio114-dr-layers-chart-01.png": {
+    "family": "dicot-root",
+    "caption": "Dicot Root Layer Properties Chart",
+    "omitted": []
+  },
+  "bio114-dr-diagnostic-key-01.png": {
+    "family": "dicot-root",
+    "caption": "Dicot Root Diagnostic Key",
+    "omitted": []
+  },
+  "bio114-dr-apoplast-symplast-01.png": {
+    "family": "dicot-root",
+    "caption": "Casparian Strip Barrier Mechanism",
+    "omitted": []
+  },
+  "bio114-dr-dual-compare-01.png": {
+    "family": "dicot-root",
+    "caption": "Dicot Root vs Monocot Root Comparison",
+    "omitted": []
+  },
+  "bio114-dr-abx-label-01.png": {
+    "family": "dicot-root",
+    "caption": "A/B/X Labeled Dicot Root T.S.",
+    "omitted": []
+  },
+  "bio114-dr-omission-schematic-01.png": {
+    "family": "dicot-root",
+    "caption": "Dicot Root Endodermis Omission Schematic",
+    "omitted": []
+  },
+  "bio114-dr-audit-view-01.png": {
+    "family": "dicot-root",
+    "caption": "Dicot Root Wrong-Label Audit View",
+    "omitted": []
+  },
+  "bio114-dr-4panel-sequence-01.png": {
+    "family": "dicot-root",
+    "caption": "Dicot Root 4-Panel Centripetal Sequence",
+    "omitted": []
+  },
+  "bio114-dr-function-map-01.png": {
+    "family": "dicot-root",
+    "caption": "Dicot Root Structure-Function Map",
+    "omitted": []
+  },
+  "bio114-dr-pathway-missing-step-01.png": {
+    "family": "dicot-root",
+    "caption": "Dicot Root Water Pathway Missing Step",
+    "omitted": []
+  },
+  "bio114-dr-direction-trap-01.png": {
+    "family": "dicot-root",
+    "caption": "Dicot Root Direction & Origin Trap",
+    "omitted": []
+  },
+  "bio114-dr-traits-table-01.png": {
+    "family": "dicot-root",
+    "caption": "Dicot Root Tissue Traits Table",
+    "omitted": []
+  },
+  "bio114-dr-master-matrix-01.png": {
+    "family": "dicot-root",
+    "caption": "Master Summary Matrix: Dicot Root",
+    "omitted": []
+  },
+  "bio114-drb-overview-01.png": {
+    "family": "dicot-root-bundle",
+    "caption": "Dicot Root Vascular Bundle Overview",
+    "omitted": []
+  },
+  "bio114-drb-patches-chart-01.png": {
+    "family": "dicot-root-bundle",
+    "caption": "Xylem Patch Count Comparison Chart",
+    "omitted": []
+  },
+  "bio114-drb-diagnostic-key-01.png": {
+    "family": "dicot-root-bundle",
+    "caption": "Vascular Bundle Diagnostic Key",
+    "omitted": []
+  },
+  "bio114-drb-cambium-ring-01.png": {
+    "family": "dicot-root-bundle",
+    "caption": "Dicot Root Cambium Ring Mechanism",
+    "omitted": []
+  },
+  "bio114-drb-dual-compare-01.png": {
+    "family": "dicot-root-bundle",
+    "caption": "Primary vs Secondary Dicot Root Stele",
+    "omitted": []
+  },
+  "bio114-drb-abx-label-01.png": {
+    "family": "dicot-root-bundle",
+    "caption": "A/B/X Labeled Dicot Root Bundle",
+    "omitted": []
+  },
+  "bio114-drb-omission-schematic-01.png": {
+    "family": "dicot-root-bundle",
+    "caption": "Conjunctive Tissue Omission Schematic",
+    "omitted": []
+  },
+  "bio114-drb-audit-view-01.png": {
+    "family": "dicot-root-bundle",
+    "caption": "Dicot Root Bundle Wrong-Label Audit",
+    "omitted": []
+  },
+  "bio114-drb-4panel-sequence-01.png": {
+    "family": "dicot-root-bundle",
+    "caption": "Dicot Root Secondary Growth 4-Panel Sequence",
+    "omitted": []
+  },
+  "bio114-drb-function-map-01.png": {
+    "family": "dicot-root-bundle",
+    "caption": "Dicot Root Bundle Function Map",
+    "omitted": []
+  },
+  "bio114-drb-pathway-missing-step-01.png": {
+    "family": "dicot-root-bundle",
+    "caption": "Dicot Root Cambium Pathway Missing Step",
+    "omitted": []
+  },
+  "bio114-drb-direction-trap-01.png": {
+    "family": "dicot-root-bundle",
+    "caption": "Exarch vs Endarch Polarity Trap",
+    "omitted": []
+  },
+  "bio114-drb-traits-table-01.png": {
+    "family": "dicot-root-bundle",
+    "caption": "Vascular Bundle Comparison Table",
+    "omitted": []
+  },
+  "bio114-drb-master-matrix-01.png": {
+    "family": "dicot-root-bundle",
+    "caption": "Master Summary Matrix: Dicot Root Bundle",
+    "omitted": []
   }
 }

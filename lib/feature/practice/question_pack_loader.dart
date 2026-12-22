@@ -87,8 +87,18 @@ const List<String> kQuestionPackAssets = <String>[
   // The owner's wave pipeline (Drive): each validated wave pack adds its
   // chapters' questions without repeating ids or stems.
   'assets/question_bank/generated_wave111.json',
+  'assets/question_bank/generated_wave114.json',
   'assets/question_bank/authored_v1.json',
 ];
+
+/// Ledger-key prefix of packs the student imported from storage.
+const String kFilePackPrefix = 'file:';
+
+/// Settings key holding the ledger ids of imported packs (a JSON list).
+///
+/// The bundled-pack reconciliation retires every ledger pack not in the
+/// asset list, so imported ids are kept here and added to its live set.
+const String kFilePacksSetting = 'bank.filePacks';
 
 /// Reads JSON question packs and upserts them into the bank.
 class QuestionPackLoader {
@@ -120,6 +130,98 @@ class QuestionPackLoader {
   final SettingsRepository? settings;
 
   Future<QuestionPackLoadResult> load() async {
+    final result = await _loadPacks(assetPaths);
+    // Imported packs are live too: a bundled-pack reconciliation must not
+    // retire what the student added from storage.
+    final live = <String>{...assetPaths};
+    try {
+      live.addAll(await _importedPackIds());
+    } catch (_) {
+      // A broken ledger setting only costs the retire this run.
+    }
+    // A pack removed from the bundle must not stay in the bank: its ledger
+    // rows are reconciled against an empty list (shared ids survive). The
+    // asset list is the source of truth, so a pack whose asset merely failed
+    // to READ is still live and untouched.
+    try {
+      await repository.retirePacksNotIn(live);
+    } catch (_) {
+      // Upkeep; the packs above already loaded.
+    }
+    return result;
+  }
+
+  /// Loads one pack the student picked from storage.
+  ///
+  /// Additive and remembered (see [kFilePacksSetting]): the bundled-pack
+  /// reconciliation keeps it. Re-importing changed content under the same
+  /// [packId] reconciles the questions it dropped away.
+  /// Largest pack accepted from storage: a full latest-per-chapter bank is
+  /// ~200 MB of JSON, and the whole text is decoded in memory.
+  static const int maxFilePackBytes = 256 * 1024 * 1024;
+
+  Future<QuestionPackLoadResult> loadFile({
+    required String packId,
+    required String raw,
+  }) async {
+    if (raw.length > maxFilePackBytes) {
+      return QuestionPackLoadResult(
+        inserted: 0,
+        errors: const <String, String>{},
+        packErrors: <String, String>{
+          packId:
+              'pack is larger than '
+              '${maxFilePackBytes ~/ (1024 * 1024)} MB',
+        },
+      );
+    }
+    final key = packId.startsWith(kFilePackPrefix)
+        ? packId
+        : '$kFilePackPrefix$packId';
+    final result = await _loadPacks(
+      <String>[key],
+      readers: <String, Future<String> Function()>{key: () async => raw},
+      cacheKeys: <String, String>{
+        key: 'file:$key:${raw.length}:${raw.hashCode}',
+      },
+    );
+    if (result.packErrors.isEmpty) {
+      try {
+        final ids = await _importedPackIds();
+        if (!ids.contains(key)) {
+          ids
+            ..add(key)
+            ..sort();
+          await settings?.setJson(kFilePacksSetting, jsonEncode(ids));
+        }
+      } catch (_) {
+        // The questions are in; only the retire protection is lost.
+      }
+    }
+    return result;
+  }
+
+  /// Ledger ids of the packs imported from storage.
+  Future<List<String>> _importedPackIds() async {
+    final store = settings;
+    if (store == null) return <String>[];
+    final raw = await store.getJson(kFilePacksSetting);
+    if (raw == null) return <String>[];
+    final decoded = jsonDecode(raw);
+    return decoded is List
+        ? <String>[
+            for (final id in decoded)
+              if (id is String && id.isNotEmpty) id,
+          ]
+        : <String>[];
+  }
+
+  Future<QuestionPackLoadResult> _loadPacks(
+    List<String> packIds, {
+    Map<String, Future<String> Function()> readers =
+        const <String, Future<String> Function()>{},
+    Map<String, String> cacheKeys = const <String, String>{},
+  }) async {
     var inserted = 0;
     final errors = <String, String>{};
     final packErrors = <String, String>{};
@@ -135,9 +237,13 @@ class QuestionPackLoader {
     } catch (_) {
       // A failed probe only costs the backfill this run.
     }
-    for (final path in assetPaths) {
-      final stampKey = 'bank.pack.$path';
-      final cacheKey = '${identityHashCode(_bundle)}:$path';
+    for (final packId in packIds) {
+      final stampKey = 'bank.pack.$packId';
+      // The session-stamp fast path assumes the content cannot change in
+      // this process - true for bundled assets, false for a re-imported
+      // file, so a file pack passes a content-derived key.
+      final cacheKey =
+          cacheKeys[packId] ?? '${identityHashCode(_bundle)}:$packId';
       final cachedStamp = _sessionStamps[cacheKey];
       if (!needsBackfill && cachedStamp != null && settings != null) {
         try {
@@ -153,9 +259,12 @@ class QuestionPackLoader {
       try {
         // cache: false - the 38 MB pack text must not stay in the
         // bundle's string cache for the process lifetime (r92 panel).
-        raw = await _bundle.loadString(path, cache: false);
+        final read = readers[packId];
+        raw = read == null
+            ? await _bundle.loadString(packId, cache: false)
+            : await read();
       } catch (_) {
-        packErrors[path] = 'pack asset could not be read';
+        packErrors[packId] = 'pack could not be read';
         continue;
       }
       // The bank upsert is idempotent but not free: at a million questions a
@@ -165,8 +274,7 @@ class QuestionPackLoader {
       // was cheaper but missed a same-length middle edit (r96 panel).
       // Bundle identity is part of the key: two same-length packs from
       // different bundles in one process must not share a stamp (r97 panel).
-      final stampKeyInCache =
-          '${identityHashCode(_bundle)}:$path:${raw.length}';
+      final stampKeyInCache = '$packId:${raw.length}';
       var stamp = _stampCache[stampKeyInCache];
       if (stamp == null) {
         // Hashing 38 MB is the same seconds-long UI-isolate stall parsing
@@ -191,7 +299,7 @@ class QuestionPackLoader {
         if (!needsBackfill &&
             unchanged &&
             await repository.hasQuestions() &&
-            await repository.isPackRecorded(path)) {
+            await repository.isPackRecorded(packId)) {
           continue;
         }
       } catch (_) {
@@ -207,7 +315,7 @@ class QuestionPackLoader {
           : parseQuestionPack(raw);
       errors.addAll(<String, String>{
         for (final entry in parsed.errors.entries)
-          '$path#${entry.key}': entry.value,
+          '$packId#${entry.key}': entry.value,
       });
       // Written in chunks of parsed questions: a single 31k-row batch held
       // every companion at once on a low-end phone (r89 panel). Each chunk
@@ -272,9 +380,9 @@ class QuestionPackLoader {
       try {
         final ids = [for (final q in parsed.questions) q.id];
         if (parsed.errors.isEmpty) {
-          await repository.reconcilePackQuestions(path, ids);
+          await repository.reconcilePackQuestions(packId, ids);
         } else if (ids.isNotEmpty) {
-          await repository.recordPackQuestions(path, ids);
+          await repository.recordPackQuestions(packId, ids);
         }
       } catch (_) {
         // Reconciliation is upkeep; the upsert above already happened. But
@@ -290,15 +398,6 @@ class QuestionPackLoader {
           // The load happened; only the next skip is lost.
         }
       }
-    }
-    // A pack removed from the bundle must not stay in the bank: its ledger
-    // rows are reconciled against an empty list (shared ids survive). The
-    // asset list is the source of truth, so a pack whose asset merely failed
-    // to READ is still live and untouched.
-    try {
-      await repository.retirePacksNotIn(assetPaths.toSet());
-    } catch (_) {
-      // Upkeep; the packs above already loaded.
     }
     return QuestionPackLoadResult(
       inserted: inserted,

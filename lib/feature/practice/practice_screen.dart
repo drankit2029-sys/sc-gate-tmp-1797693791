@@ -15,6 +15,7 @@ library;
 
 import 'dart:async';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/mock/mock_paper_builder.dart'
@@ -274,6 +275,78 @@ class _PracticeScreenState extends State<PracticeScreen>
         ),
       ),
     );
+  }
+
+  /// Imports a question pack the student picked from storage.
+  ///
+  /// The bundled bank stays untouched: the pack is additive and remembered
+  /// by the loader, so the next reconciliation keeps it. This is how a bank
+  /// larger than the APK reaches the app.
+  Future<void> _importPack() async {
+    final List<PlatformFile> picked;
+    try {
+      picked = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const <String>['json'],
+        dialogTitle: 'Choose a question pack',
+      );
+    } catch (error) {
+      // A missing platform channel must say so, not crash the tap.
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open the file picker: $error')),
+        );
+      }
+      return;
+    }
+    if (picked.isEmpty || !mounted) return;
+    // XFile reads work on every platform (path, blob or data URI).
+    final xFile = picked.single.xFile;
+    final int length;
+    try {
+      length = await xFile.length();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Could not read it: $error')));
+      }
+      return;
+    }
+    if (!mounted) return;
+    if (length > QuestionPackLoader.maxFilePackBytes) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('That pack is too large to import.')),
+      );
+      return;
+    }
+    final String raw;
+    try {
+      raw = await xFile.readAsString();
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Could not read it: $error')));
+      }
+      return;
+    }
+    setState(() => _loading = true);
+    String message;
+    try {
+      final result = await _loader.loadFile(
+        packId: picked.single.name,
+        raw: raw,
+      );
+      message = result.packErrors.isNotEmpty
+          ? 'Import failed: ${result.packErrors.values.first}'
+          : 'Imported ${result.inserted} question(s)'
+                '${result.errors.isEmpty ? '' : ', skipped ${result.errors.length}'}.';
+    } catch (error) {
+      message = 'Import failed: $error';
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+    await _load();
   }
 
   Future<void> _load() async {
@@ -619,6 +692,12 @@ class _PracticeScreenState extends State<PracticeScreen>
       appBar: AppBar(
         title: const Text('Practice'),
         actions: [
+          IconButton(
+            key: const ValueKey('practice-import-pack'),
+            tooltip: 'Import question pack',
+            onPressed: _importPack,
+            icon: const Icon(Icons.library_add_outlined),
+          ),
           TextButton(
             key: const ValueKey('practice-quick-test'),
             onPressed: _openQuickTest,
