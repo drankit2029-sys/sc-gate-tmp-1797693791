@@ -43,6 +43,28 @@
 
   <title>Study Companion</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* Shown until the first Flutter frame: opening the database can take a
+       moment on web, and the page used to be blank meanwhile (r103 panel). */
+    #app-loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: system-ui, sans-serif;
+      background: #CEC9D9;
+      color: #1B1B21;
+    }
+    @media (prefers-color-scheme: dark) {
+      #app-loading { background: #0E0F13; color: #EDEBF2; }
+    }
+    #app-loading .mark { font-size: 20px; font-weight: 600; }
+    #app-loading .hint { font-size: 14px; opacity: 0.75; }
+  </style>
 </head>
 <body>
   <!--
@@ -53,6 +75,21 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <div id="app-loading" role="status" aria-live="polite">
+    <div class="mark">Study Companion</div>
+    <div class="hint">Opening your study data…</div>
+  </div>
+  <script>
+    {{flutter_js}}
+    {{flutter_build_config}}
+    _flutter.loader.load({
+      onEntrypointLoaded: async function (engineInitializer) {
+        const appRunner = await engineInitializer.initializeEngine();
+        await appRunner.runApp();
+        // The first frame is up: the placeholder has done its job.
+        document.getElementById('app-loading').remove();
+      },
+    });
+  </script>
 </body>
 </html>
