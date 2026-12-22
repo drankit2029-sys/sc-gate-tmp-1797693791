@@ -342,9 +342,18 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       } catch (_) {
         newLeft = null;
       }
+      // A failed read only hides the per-deck counts: the plan itself is
+      // independent of the memory decks.
+      Set<String> memoryFronts;
+      try {
+        memoryFronts = await widget.cards.memoryCardFronts();
+      } catch (_) {
+        memoryFronts = const <String>{};
+      }
       if (!mounted) return;
       setState(() {
         _cards = cards;
+        _memoryFronts = memoryFronts;
         _allowanceDay = day;
         if (newLeft != null) _newLeftToday = newLeft;
         _seed = seed;
@@ -522,6 +531,10 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
   /// New cards the daily cap still allows today (the queue enforces it).
   int _newLeftToday = CardRepository.dailyNewCardLimit;
 
+  /// Fronts of the memory-deck cards already in the queue, so a deck shows
+  /// what is in it and can be removed as a unit.
+  Set<String> _memoryFronts = const <String>{};
+
   Future<void> _addDeck(MemoryDeck deck) async {
     if (_importingDeck != null) return;
     setState(() => _importingDeck = deck.id);
@@ -556,6 +569,60 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       }
     } finally {
       if (mounted) setState(() => _importingDeck = null);
+    }
+  }
+
+  /// Removes the cards of one imported memory deck from the review queue.
+  ///
+  /// Matched by front (the import is idempotent on it) and limited to memory
+  /// cards, so a mistake with the same front survives. The deck asset stays,
+  /// so adding it again is the undo.
+  Future<void> _removeDeck(MemoryDeck deck) async {
+    final present = <String>{
+      for (final card in deck.cards)
+        if (_memoryFronts.contains(card.front)) card.front,
+    };
+    if (present.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Remove ${deck.title}?'),
+        content: Text(
+          '${present.length} card${present.length == 1 ? '' : 's'} from '
+          'this deck will leave your review queue. You can add the deck '
+          'again.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('planner-deck-remove-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      final removed = await widget.cards.deleteMemoryCardsByFronts(present);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Removed $removed card${removed == 1 ? '' : 's'}. Add the deck '
+            'again to restore them.',
+          ),
+        ),
+      );
+      await _load();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('The deck could not be removed.')),
+      );
     }
   }
 
@@ -727,6 +794,8 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
           importingDeck: _importingDeck,
           unavailable: _decksFailed,
           onAdd: _addDeck,
+          onRemove: _removeDeck,
+          memoryFronts: _memoryFronts,
         ),
       ],
     );
@@ -1057,6 +1126,8 @@ class _DecksCard extends StatelessWidget {
     required this.library,
     required this.importingDeck,
     required this.onAdd,
+    required this.onRemove,
+    required this.memoryFronts,
     this.unavailable = false,
   });
 
@@ -1066,6 +1137,11 @@ class _DecksCard extends StatelessWidget {
   final bool unavailable;
   final String? importingDeck;
   final ValueChanged<MemoryDeck> onAdd;
+  final ValueChanged<MemoryDeck> onRemove;
+
+  /// Fronts already in the queue: a deck's Add becomes Added and offers
+  /// Remove once any of its cards are there.
+  final Set<String> memoryFronts;
 
   @override
   Widget build(BuildContext context) {
@@ -1099,42 +1175,72 @@ class _DecksCard extends StatelessWidget {
                 ),
               ),
             for (final deck in library.decks)
-              Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(deck.title, style: theme.textTheme.bodyMedium),
-                          Text(
-                            '${deck.subject} · ${deck.cards.length} cards',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
+              Builder(
+                builder: (context) {
+                  final added = deck.cards
+                      .where((card) => memoryFronts.contains(card.front))
+                      .length;
+                  final all = added == deck.cards.length;
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                deck.title,
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                              Text(
+                                '${deck.subject} · ${deck.cards.length} cards'
+                                '${added == 0 ? '' : ' · $added in your queue'}',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        if (added > 0)
+                          TextButton(
+                            key: ValueKey('planner-deck-remove-${deck.id}'),
+                            onPressed: importingDeck == null
+                                ? () => onRemove(deck)
+                                : null,
+                            child: Text(
+                              'Remove',
+                              semanticsLabel: 'Remove ${deck.title}',
                             ),
                           ),
-                        ],
-                      ),
+                        FilledButton.tonal(
+                          key: ValueKey('planner-deck-${deck.id}'),
+                          onPressed: importingDeck == null && !all
+                              ? () => onAdd(deck)
+                              : null,
+                          child: importingDeck == deck.id
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              // The deck name is a sibling text: by control,
+                              // every Add button read the same (r100 panel).
+                              : Text(
+                                  all ? 'Added' : 'Add',
+                                  semanticsLabel: all
+                                      ? '${deck.title} already added'
+                                      : 'Add ${deck.title}',
+                                ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    FilledButton.tonal(
-                      key: ValueKey('planner-deck-${deck.id}'),
-                      onPressed: importingDeck == null
-                          ? () => onAdd(deck)
-                          : null,
-                      child: importingDeck == deck.id
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          // The deck name is a sibling text: by control,
-                          // every Add button read the same (r100 panel).
-                          : Text('Add', semanticsLabel: 'Add ${deck.title}'),
-                    ),
-                  ],
-                ),
+                  );
+                },
               ),
           ],
         ),

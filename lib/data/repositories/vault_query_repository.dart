@@ -94,6 +94,32 @@ extension DueQueueQueries on CardRepository {
       });
 }
 
+/// Memory-deck card lookups: the planner matches a deck to the queue by
+/// front (the import is idempotent on it) so a deck can be managed as a unit.
+extension MemoryDeckQueries on CardRepository {
+  /// Fronts of every imported memory-deck card.
+  Future<Set<String>> memoryCardFronts() async {
+    final query = _db.selectOnly(_db.cards)
+      ..addColumns([_db.cards.front])
+      ..where(_db.cards.cardType.equals('memory'));
+    return <String>{
+      for (final row in await query.get())
+        if (row.read(_db.cards.front) case final String front) front,
+    };
+  }
+
+  /// Deletes the memory cards whose front is in [fronts]; returns how many.
+  ///
+  /// Only memory cards: a mistake sharing a front is never touched. The deck
+  /// asset stays, so re-adding the deck is the undo.
+  Future<int> deleteMemoryCardsByFronts(Set<String> fronts) async {
+    if (fronts.isEmpty) return 0;
+    return (_db.delete(
+      _db.cards,
+    )..where((t) => t.cardType.equals('memory') & t.front.isIn(fronts))).go();
+  }
+}
+
 /// Card writes and history: create, edit, delete, restore.
 ///
 /// The last big cluster of CardRepository; [_watchTicking] and the

@@ -102,6 +102,21 @@ void main() {
     expect(memory.map((c) => c.front), ['deck card']);
   });
 
+  test('memory deck cards are removable as a unit', () async {
+    await insert(front: 'Newton law', cardType: 'memory');
+    await insert(front: 'Newton law');
+    await insert(front: 'Ohm law', cardType: 'memory');
+
+    expect(await cards.memoryCardFronts(), {'Newton law', 'Ohm law'});
+
+    // Only the memory rows go: the mistake with the same front survives.
+    final removed = await cards.deleteMemoryCardsByFronts({'Newton law'});
+    expect(removed, 1);
+    expect(await cards.memoryCardFronts(), {'Ohm law'});
+    final mistakes = await cards.watchVaultCards().first;
+    expect(mistakes.map((c) => c.front), ['Newton law']);
+  });
+
   test('the limit bounds the stream, newest kept', () async {
     for (var i = 0; i < 5; i++) {
       await insert(front: 'card $i', createdAt: DateTime(2026, 1, 1 + i));

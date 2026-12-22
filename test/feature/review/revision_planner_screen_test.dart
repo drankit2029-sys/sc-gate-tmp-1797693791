@@ -192,6 +192,31 @@ void main() {
     expect(await db.select(db.cards).get(), hasLength(1));
   });
 
+  testWidgets('an added deck can be removed as a unit', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byKey(const ValueKey('planner-deck-d1')));
+    await tester.pumpAndSettle();
+    expect(await db.select(db.cards).get(), hasLength(1));
+
+    // The deck is in the queue: Add is inert and says so, Remove appears.
+    final add = tester.widget<FilledButton>(
+      find.byKey(const ValueKey('planner-deck-d1')),
+    );
+    expect(add.onPressed, isNull);
+    expect(find.text('Added'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('planner-deck-remove-d1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('planner-deck-remove-confirm')));
+    await tester.pumpAndSettle();
+    expect(await db.select(db.cards).get(), isEmpty);
+
+    // The deck asset stays: it can be added again.
+    await tester.tap(find.byKey(const ValueKey('planner-deck-d1')));
+    await tester.pumpAndSettle();
+    expect(await db.select(db.cards).get(), hasLength(1));
+  });
+
   Future<int> seedDueCard({String? cause}) async {
     final cards = CardRepository(db);
     final now = DateTime.now();

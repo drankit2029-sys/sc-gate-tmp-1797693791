@@ -163,7 +163,9 @@ Future<int> importMemoryDeck(MemoryDeck deck, CardRepository cards) {
         front: card.front,
         back: card.back,
         syllabusItemId: card.chapterId,
-        tags: card.tags,
+        // The deck id travels as a tag so an import stays attributable even
+        // when two decks share a front.
+        tags: <String>[...card.tags, 'deck:${deck.id}'],
       ),
   ]);
 }
