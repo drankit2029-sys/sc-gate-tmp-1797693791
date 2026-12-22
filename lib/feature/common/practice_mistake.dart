@@ -32,8 +32,12 @@ Future<void> filePracticeMistake(
       question.explanation!,
     ...question.solutionSteps,
   ].join('\n\n');
+  final front = '${question.stem}$options';
+  // One card per mistake: the same wrong question from a later sitting
+  // would otherwise file a duplicate (r103 panel).
+  if (await cards.hasCardWithFront(front)) return;
   await cards.insertCard(
-    front: '${question.stem}$options',
+    front: front,
     back: back.isEmpty ? 'Practised as ${question.id}' : back,
     syllabusItemId: question.chapterId,
     tags: const ['practice'],

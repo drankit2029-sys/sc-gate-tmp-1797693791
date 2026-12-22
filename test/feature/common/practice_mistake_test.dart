@@ -55,6 +55,10 @@ void main() {
       // And the card is re-attemptable: the stem and the options are on it.
       expect(card.front, contains('Which unit is force?'));
       expect(card.syllabusItemId, 'phy-04-laws-of-motion');
+
+      // Filing the same mistake again (a later sitting) is a no-op.
+      await filePracticeMistake(CardRepository(db), question);
+      expect(await db.select(db.cards).get(), hasLength(1));
     },
   );
 }

@@ -529,7 +529,10 @@ class _OmrScreenState extends State<OmrScreen> {
   Future<void> _startAttempt(OmrMode mode) =>
       _guarded(() => _openAttempt(mode));
 
-  Future<void> _openAttempt(OmrMode mode, {bool resumeConfirmed = false}) async {
+  Future<void> _openAttempt(
+    OmrMode mode, {
+    bool resumeConfirmed = false,
+  }) async {
     final current = _paper;
     if (current == null) return;
     // Apply stored key edits (same as JEE/resume paths) so a corrected key is
