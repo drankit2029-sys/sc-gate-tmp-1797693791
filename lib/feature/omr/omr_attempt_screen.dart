@@ -26,6 +26,7 @@ class OmrAttemptView extends StatefulWidget {
     this.burstOffset = 0,
     this.seedLoader,
     this.onAttemptSubmitted,
+    this.resumeConfirmed = false,
   });
 
   final PaperImport paper;
@@ -56,6 +57,10 @@ class OmrAttemptView extends StatefulWidget {
   /// Called once per successful submit (R2-12): the burst offset advances
   /// on submit, not on drill start, so an abandoned drill repeats its slice.
   final void Function()? onAttemptSubmitted;
+
+  /// The caller already confirmed the resume (the OMR resume card): the
+  /// stored draft is applied without a second dialog (r103 panel).
+  final bool resumeConfirmed;
 
   @override
   State<OmrAttemptView> createState() => _OmrAttemptViewState();
@@ -141,7 +146,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     _settings = widget.settings;
     final seedLoader = widget.seedLoader;
     if (seedLoader != null) unawaited(_loadChapterTitles(seedLoader));
-    unawaited(offerResume());
+    unawaited(offerResume(confirmed: widget.resumeConfirmed));
   }
 
   @override

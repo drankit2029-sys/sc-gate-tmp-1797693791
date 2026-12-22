@@ -21,8 +21,8 @@ void main() {
   });
 
   test('the headline states what is left, without pressure copy', () {
-    expect(_snap(goalTotal: 3, completed: 1).headline, '2 reviews left today.');
-    expect(_snap(goalTotal: 2, completed: 1).headline, '1 review left today.');
+    expect(_snap(goalTotal: 3, completed: 1).headline, '2 to go today.');
+    expect(_snap(goalTotal: 2, completed: 1).headline, '1 to go today.');
     expect(
       _snap(goalTotal: 3, completed: 3).headline,
       'Today\'s goal is done.',

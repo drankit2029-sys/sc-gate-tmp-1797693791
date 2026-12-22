@@ -126,6 +126,8 @@ void main() {
 
     // The attempt reopened from the stored paper alone.
     expect(find.byKey(const ValueKey('omr-attempt')), findsOneWidget);
+    // The resume card already confirmed: no second dialog (r103 panel).
+    expect(find.text('Resume this attempt?'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));

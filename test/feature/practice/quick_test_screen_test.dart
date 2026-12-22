@@ -192,9 +192,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quick-test-confirm')));
     await tester.pumpAndSettle();
 
-    // +4 for the right one, the blank scores 0.
+    // +4 for the right one, the blank scores 0; two questions at +4 each.
     expect(find.byKey(const ValueKey('quick-test-results')), findsOneWidget);
-    expect(find.text('4'), findsOneWidget);
+    expect(find.text('4 / 8'), findsOneWidget);
     expect(find.textContaining('1 correct'), findsOneWidget);
     // The summary line and the skipped question's row both say "skipped";
     // the summary's exact count is unique.
@@ -700,7 +700,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quick-test-confirm')));
     await tester.pumpAndSettle();
 
-    expect(find.text('-1'), findsOneWidget);
+    expect(find.text('-1 / 8'), findsOneWidget);
 
     await _unmount(tester);
     await db.close();

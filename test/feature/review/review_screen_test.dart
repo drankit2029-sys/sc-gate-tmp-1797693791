@@ -179,6 +179,17 @@ void main() {
       );
     }
     expect(find.byKey(const ValueKey('review-grade-good')), findsOneWidget);
+    // The reveal is announced and takes focus instead of appearing silently
+    // under the screen reader's cursor (r103 panel).
+    final answerFocus = tester.widget<Focus>(
+      find
+          .ancestor(
+            of: find.byKey(const ValueKey('review-answer')),
+            matching: find.byType(Focus),
+          )
+          .first,
+    );
+    expect(answerFocus.focusNode?.hasFocus, isTrue);
     // Two theme hairlines now: meta/prompt and prompt/answer.
     expect(
       find.descendant(of: find.byType(Card), matching: find.byType(Divider)),

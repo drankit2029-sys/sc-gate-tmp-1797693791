@@ -328,7 +328,8 @@ class _OmrScreenState extends State<OmrScreen> {
     if (entry.mode == _jeeMode) {
       final paper = _paper;
       if (!mounted || paper == null) return;
-      // The JEE screen offers its own resume dialog and restores the draft.
+      // The resume card already asked: the screen applies the draft
+      // without a second dialog (r103 panel).
       await Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
           builder: (context) => JeeCbtScreen(
@@ -337,6 +338,7 @@ class _OmrScreenState extends State<OmrScreen> {
             attempts: widget.attempts,
             settings: widget.settings,
             questions: widget.questions,
+            resumeConfirmed: true,
           ),
         ),
       );
@@ -353,7 +355,7 @@ class _OmrScreenState extends State<OmrScreen> {
     }
     final mode = OmrMode.values.firstWhere((m) => m.name == entry.mode);
     // Already inside the guard of the resume tap.
-    await _openAttempt(mode);
+    await _openAttempt(mode, resumeConfirmed: true);
     if (mounted) await _loadResumable();
   }
 
@@ -527,7 +529,7 @@ class _OmrScreenState extends State<OmrScreen> {
   Future<void> _startAttempt(OmrMode mode) =>
       _guarded(() => _openAttempt(mode));
 
-  Future<void> _openAttempt(OmrMode mode) async {
+  Future<void> _openAttempt(OmrMode mode, {bool resumeConfirmed = false}) async {
     final current = _paper;
     if (current == null) return;
     // Apply stored key edits (same as JEE/resume paths) so a corrected key is
@@ -559,6 +561,7 @@ class _OmrScreenState extends State<OmrScreen> {
           settings: widget.settings,
           cards: widget.cards,
           mode: mode,
+          resumeConfirmed: resumeConfirmed,
           questions: widget.questions,
           burstOffset: burstOffset,
           seedLoader: widget.seedLoader,

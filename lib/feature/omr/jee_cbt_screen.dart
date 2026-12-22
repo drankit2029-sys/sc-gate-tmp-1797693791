@@ -66,6 +66,7 @@ class JeeCbtScreen extends StatefulWidget {
     this.seedLoader,
     this.tickInterval = const Duration(seconds: 1),
     this.clock,
+    this.resumeConfirmed = false,
   });
 
   final PaperImport paper;
@@ -87,6 +88,10 @@ class JeeCbtScreen extends StatefulWidget {
   /// Injectable wall clock (expiry and resume maths), like the OMR shell's;
   /// tests advance it instead of waiting a real minute.
   final DateTime Function()? clock;
+
+  /// The caller already confirmed the resume (the OMR resume card): the
+  /// stored draft is applied without a second dialog (r103 panel).
+  final bool resumeConfirmed;
   final Duration tickInterval;
 
   @override
@@ -129,7 +134,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     _settings = widget.settings;
     final seedLoader = widget.seedLoader;
     if (seedLoader != null) unawaited(_loadChapterTitles(seedLoader));
-    unawaited(offerResume());
+    unawaited(offerResume(confirmed: widget.resumeConfirmed));
   }
 
   // The pause/resume rule is shared with the OMR shell (AttemptLifecycle).

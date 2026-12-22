@@ -26,11 +26,15 @@ final class TodaySnapshot {
   bool get isDone => goalTotal > 0 ? completed >= goalTotal : completed > 0;
 
   /// One honest line, no pressure copy.
+  ///
+  /// Not "reviews left": the count folds reviews, practice questions and one
+  /// row per finished mock (a 180-question mock counts once), so the copy
+  /// names no single unit (r103 panel).
   String get headline {
     if (isDone) return 'Today\'s goal is done.';
     if (goalTotal == 0) return 'Nothing is due today.';
     final left = goalTotal - completed;
-    return '$left review${left == 1 ? '' : 's'} left today.';
+    return '$left to go today.';
   }
 
   /// The ring label, e.g. `12 / 20`.

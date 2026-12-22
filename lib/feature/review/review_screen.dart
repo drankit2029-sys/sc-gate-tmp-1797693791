@@ -163,6 +163,7 @@ class _ReviewScreenState extends State<ReviewScreen>
 
   @override
   void dispose() {
+    _answerFocus.dispose();
     unawaited(_queueSub?.cancel());
     unawaited(_nextDueSub?.cancel());
     unawaited(_newWaitingSub?.cancel());
@@ -361,6 +362,10 @@ class _ReviewScreenState extends State<ReviewScreen>
   /// the student never saw (r93 panel).
   DateTime? _revealAt;
 
+  /// Focus target of the revealed answer: a screen reader must land on the
+  /// answer, not stay on the vanished Show answer button (r103 panel).
+  final FocusNode _answerFocus = FocusNode();
+
   /// Reveals the answer and previews each grade's interval for this card.
   Future<void> _reveal(ReviewItem item) async {
     final now = DateTime.now();
@@ -368,6 +373,7 @@ class _ReviewScreenState extends State<ReviewScreen>
       _answerCardId = item.cardId;
       _revealAt = now;
     });
+    _answerFocus.requestFocus();
     await _previewIntervals(item, now);
   }
 
@@ -1000,10 +1006,18 @@ class _CardPanel extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              Text(
-                item.back.isEmpty ? 'No answer recorded.' : item.back,
-                key: const ValueKey('review-answer'),
-                style: theme.textTheme.bodyLarge,
+              // Live region + focus: the reveal is the screen's whole point,
+              // and it used to appear silently under the reader's cursor.
+              Focus(
+                focusNode: _answerFocus,
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    item.back.isEmpty ? 'No answer recorded.' : item.back,
+                    key: const ValueKey('review-answer'),
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                ),
               ),
             ],
           ],

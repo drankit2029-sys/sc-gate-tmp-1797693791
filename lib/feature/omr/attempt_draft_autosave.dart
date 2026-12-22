@@ -148,10 +148,11 @@ mixin AttemptDraftAutosave<T extends StatefulWidget> on State<T> {
   /// Offers to restore this sitting's unfinished draft.
   ///
   /// The shells had near-verbatim copies of this wiring (r95 panel).
-  Future<void> offerResume() async {
+  Future<void> offerResume({bool confirmed = false}) async {
     _resumePromptOpen = true;
     try {
       await offerStoredDraft(
+        resumeConfirmed: confirmed,
         read: () => AttemptDraft.read(draftSettings, draftKey),
         matches: draftBelongsTo,
         dialogPrefix: draftDialogPrefix,
@@ -219,6 +220,7 @@ mixin AttemptDraftAutosave<T extends StatefulWidget> on State<T> {
     required void Function(AttemptDraft draft) apply,
     required Future<void> Function() clear,
     Future<bool> Function(AttemptDraft draft)? salvageExpired,
+    bool resumeConfirmed = false,
   }) async {
     final draft = await read();
     if (draft == null || !mounted || !draftWritable) return;
@@ -256,11 +258,15 @@ mixin AttemptDraftAutosave<T extends StatefulWidget> on State<T> {
       }
       return;
     }
-    final resume = await showAttemptResumeDialog(
-      context,
-      answered: draft.answeredCount,
-      prefix: dialogPrefix,
-    );
+    // The resume card already asked: asking again is two confirmations for
+    // one decision (r103 panel).
+    final resume =
+        resumeConfirmed ||
+        await showAttemptResumeDialog(
+          context,
+          answered: draft.answeredCount,
+          prefix: dialogPrefix,
+        );
     if (!mounted || resume == null) return;
     // The countdown may have hit zero while the dialog was open: the attempt
     // was submitted and its draft deleted, so applying it would restore
