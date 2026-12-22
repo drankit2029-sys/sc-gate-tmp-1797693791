@@ -59,7 +59,7 @@ import 'jee_cbt_screen.dart';
 import 'leave_guard.dart';
 import 'omr_engine.dart';
 import 'omr_mode.dart';
-import 'omr_result_view.dart';
+import 'omr_result_wiring.dart';
 import 'paper_keys.dart';
 import 'quick_log_screen.dart';
 

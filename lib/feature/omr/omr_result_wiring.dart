@@ -43,7 +43,7 @@ Widget omrResultView(
         ? null
         : (wrong) => addWrongAnswersToVault(
             context,
-            cards!,
+            cards,
             run.savedAttemptId!,
             wrong,
           ),

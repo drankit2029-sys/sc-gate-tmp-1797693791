@@ -561,7 +561,7 @@ void main() {
     await _unmount(tester);
   });
 
-  testWidgets('weak topics filter keeps only flagged topics', (tester) async {
+  testWidgets('weak chapters filter keeps only flagged chapters', (tester) async {
     // Seed mastery before pumping: two wrong physics answers make that
     // topic weak (a wrong streak), one correct maths answer is not evidence.
     final dbRepo = QuestionRepository(db);

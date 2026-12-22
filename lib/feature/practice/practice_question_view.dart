@@ -60,7 +60,9 @@ extension _PracticeQuestionView on _PracticeScreenState {
                     child: featureFilterChip(
                       context,
                       key: const ValueKey('practice-filter-weak'),
-                      label: 'Weak topics',
+                      // Mastery is stored and filtered per chapter (question.chapterId):
+                      // the chip must not promise topic granularity (r103 panel).
+                      label: 'Weak chapters',
                       selected: _weakOnly,
                       onSelected: _setWeakOnly,
                     ),
