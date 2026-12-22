@@ -224,11 +224,7 @@ void main() {
       final today = DateTime(now.year, now.month, now.day, 12);
       final cardId = await _insertCard(db);
       await _insertReview(db, cardId, today);
-      await _insertReview(
-        db,
-        cardId,
-        today.subtract(const Duration(days: 1)),
-      );
+      await _insertReview(db, cardId, today.subtract(const Duration(days: 1)));
       await _pumpDashboard(tester, db);
 
       expect(

@@ -791,11 +791,7 @@ class _ConsistencyCard extends StatelessWidget {
           counts[day] = (counts[day] ?? 0) + entry.count;
         }
         final today = DateTime.now();
-        final start = DateTime(
-          today.year,
-          today.month,
-          today.day - (days - 1),
-        );
+        final start = DateTime(today.year, today.month, today.day - (days - 1));
         int countAt(int offset) =>
             counts[DateTime(start.year, start.month, start.day + offset)] ?? 0;
         final activeDays = [
