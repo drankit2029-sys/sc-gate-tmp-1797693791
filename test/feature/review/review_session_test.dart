@@ -84,19 +84,17 @@ void main() {
       expect(session.plannedCountAt(now), 1);
     });
 
-    test('a card deleted after grading leaves the total', () {
+    test('a card deleted before grading leaves the total', () {
       final session = ReviewSession([_item(1), _item(2), _item(3)]);
       session.sync([_item(1), _item(2), _item(3)]);
-      session.grade(Rating.good);
-      expect(session.total, 3);
-      expect(session.completed, 1);
 
-      // Deleted in the Vault: it can never be graded, so it must not keep
-      // the denominator above the cards left (r106 critic).
+      // Deleted in the Vault before it was graded: it can never be graded,
+      // so it must not keep the denominator above the cards left (r106
+      // critic).
       session.sync([_item(2), _item(3)]);
       expect(session.total, 2);
-      expect(session.completed, 1);
-      expect(session.remaining, 1);
+      expect(session.completed, 0);
+      expect(session.remaining, 2);
     });
 
     test('sync drops cards that vanished from the snapshot', () {

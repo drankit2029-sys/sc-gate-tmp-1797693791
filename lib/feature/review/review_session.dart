@@ -276,17 +276,13 @@ class ReviewSession {
       // Its id is not marked graded, so an Undo that brings it back makes it
       // reviewable again.
       final byId = {for (final item in rows) item.cardId: item};
-      // The done prefix is pruned too: a vanished card kept the denominator
-      // above the cards that can still be graded, so progress could never
-      // reach 100% (r106 critic).
-      var kept = 0;
-      for (var i = 0; i < _index; i++) {
-        if (byId.containsKey(_queue[i].cardId)) _queue[kept++] = _queue[i];
-      }
-      _index = kept;
       while (_index < _queue.length &&
           !byId.containsKey(_queue[_index].cardId)) {
-        // Drop it (not just step over) so it stops counting in the total.
+        // Drop it (not just step over) so a deleted card stops counting in
+        // the total (r106 critic). The done prefix is left alone: a graded
+        // card rescheduled to the future ("Again") is absent from the
+        // snapshot too, and pruning it lost its history and skewed the
+        // progress bar.
         _queue.removeAt(_index);
       }
       // A card whose id survived is refreshed in place (an import may have

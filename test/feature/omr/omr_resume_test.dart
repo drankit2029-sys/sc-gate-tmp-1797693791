@@ -241,8 +241,9 @@ void main() {
     await tester.pumpAndSettle();
     await unmount(tester);
 
-    // Same paper id, one question's key edited: the stored answers are for
-    // different questions, so it must not be offered - and is discarded.
+    // Same paper id, one question's key edited: the stored answers are
+    // option positions, unchanged by a key correction, so the draft is still
+    // offered (r106 critic: it used to be discarded).
     final edited = paper.withQuestions(<PaperQuestion>[
       paper.questions.first.withCorrectKey(
         paper.questions.first.correctKey == 0 ? 1 : 0,
@@ -250,6 +251,22 @@ void main() {
       ...paper.questions.skip(1),
     ]);
     await pumpAttempt(tester, edited);
+    await tester.pumpAndSettle();
+    expect(find.text('Resume this attempt?'), findsOneWidget);
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pumpAndSettle();
+    await unmount(tester);
+
+    // A stem edit changes the question itself: the draft is discarded.
+    final body = paper.toJson();
+    final rawQuestions = (body['questions']! as List)
+        .cast<Map<String, Object?>>();
+    rawQuestions.first['stem_text'] = 'A completely different question';
+    final stemEdited = PaperImportParser.parse(
+      jsonEncode(body),
+      knownSyllabusIds: const <String>{},
+    ).paper!;
+    await pumpAttempt(tester, stemEdited);
     await tester.pumpAndSettle();
     expect(find.text('Resume this attempt?'), findsNothing);
     expect(
