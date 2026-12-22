@@ -194,6 +194,14 @@ extension BackupRestore on BackupService {
   BackupRows _validateRows(Map<String, dynamic> tables, int version) {
     final cardRows = _rows(tables, 'cards');
     final reviewRows = _rows(tables, 'reviews');
+    // Rows from a pre-v2 export lack the columns the v2 migration added:
+    // normalized once, at the source, exactly like question_attempts below.
+    for (var i = 0; i < cardRows.length; i++) {
+      cardRows[i] = _withCardDefaults(cardRows[i]);
+    }
+    for (var i = 0; i < reviewRows.length; i++) {
+      reviewRows[i] = _withReviewDefaults(reviewRows[i]);
+    }
     final progressRows = _rows(tables, 'progress');
     final attemptRows = _rows(tables, 'attempts');
     // v3 tables are optional for a v2 backup: their rows import as empty,

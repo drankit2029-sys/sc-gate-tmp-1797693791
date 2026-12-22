@@ -162,6 +162,64 @@ void main() {
     expect(restored.partialCredit, isFalse);
   });
 
+  test('a pre-v2 card and review restore with migration defaults', () async {
+    final dir = await Directory.systemTemp.createTemp('sc-backup-legacy2');
+    addTearDown(() => dir.delete(recursive: true));
+    final filesDir = Directory('${dir.path}/files')..createSync();
+    final freshDb = AppDatabase(NativeDatabase.memory());
+    addTearDown(freshDb.close);
+
+    // Rows as exported before DB v2: the FSRS scheduler columns did not
+    // exist on cards, and a review had no snapshot at all. Built from real
+    // rows so only the pre-v2 columns are removed.
+    final card = await _insertCard(freshDb, front: 'legacy front');
+    final legacyCard = Map<String, Object?>.from(card.toJson())
+      ..remove('phase')
+      ..remove('step')
+      ..remove('scheduledDays')
+      ..remove('reps')
+      ..remove('lapses')
+      ..remove('lastReview');
+    final review = ReviewRow(
+      id: 1,
+      cardId: card.id,
+      reviewedAt: DateTime.utc(2026, 1, 3),
+      rating: 3,
+      elapsedDays: 1,
+      scheduledDaysBefore: 2,
+      stabilityAfter: 3.5,
+      difficultyAfter: 5,
+      stateAfter: '{}',
+    );
+    final legacyReview = Map<String, Object?>.from(review.toJson())
+      ..remove('elapsedDays')
+      ..remove('scheduledDaysBefore')
+      ..remove('stabilityAfter')
+      ..remove('difficultyAfter')
+      ..remove('stateAfter');
+    final zip = await _writePayloadZip(
+      dir,
+      'legacy2.zip',
+      _payload(
+        cards: [legacyCard],
+        reviews: [legacyReview],
+      ),
+    );
+
+    // One missing key used to reject the WHOLE restore as malformed.
+    await BackupService(freshDb).importAll(zipFile: zip, filesDir: filesDir);
+
+    final restoredCard = (await freshDb.select(freshDb.cards).get()).single;
+    // The v1->v2 migration's SQL defaults.
+    expect(restoredCard.phase, 'newCard');
+    expect(restoredCard.step, 0);
+    expect(restoredCard.reps, 0);
+    expect(restoredCard.lapses, 0);
+    final restoredReview = (await freshDb.select(freshDb.reviews).get()).single;
+    expect(restoredReview.stateAfter, '{}');
+    expect(restoredReview.stabilityAfter, 0);
+  });
+
   test('an unreadable attempt row is a named format error', () async {
     final dir = await Directory.systemTemp.createTemp('sc-backup-badrow');
     addTearDown(() => dir.delete(recursive: true));

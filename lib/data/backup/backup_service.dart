@@ -371,6 +371,38 @@ Object? _decodeNestedJson(String text) {
   }
 }
 
+/// Fills the FSRS columns a backup written before DB v2 lacks.
+///
+/// The v1->v2 migration added them with exactly these SQL defaults (see
+/// `app_database.dart`), so an old row restores with the state it had.
+/// fromJson hard-casts non-null columns: one missing key used to reject the
+/// WHOLE restore as "row malformed" (r104 panel).
+/// Keys are the generated fromJson's camelCase field names, not SQL names.
+Map<String, dynamic> _withCardDefaults(Map<String, dynamic> row) =>
+    <String, dynamic>{
+      'phase': 'newCard',
+      'step': 0,
+      'scheduledDays': 0,
+      'reps': 0,
+      'lapses': 0,
+      ...row,
+    };
+
+/// Fills the FSRS snapshot columns a v1 backup's reviews lack.
+///
+/// The columns arrived with the v2 scheduler state; a v1 review had no
+/// snapshot to restore, and the app's own "unknown state" value is what an
+/// older row means. Nullable columns (none here) need no default.
+Map<String, dynamic> _withReviewDefaults(Map<String, dynamic> row) =>
+    <String, dynamic>{
+      'elapsedDays': 0,
+      'scheduledDaysBefore': 0,
+      'stabilityAfter': 0,
+      'difficultyAfter': 0,
+      'stateAfter': '{}',
+      ...row,
+    };
+
 /// Fills the columns a backup written before DB v6 lacks.
 ///
 /// Older rows had no partial credit and a right answer scored 1 - exactly
@@ -379,7 +411,7 @@ Map<String, dynamic> _withAttemptDefaults(Map<String, dynamic> row) {
   final correct = row['correct'];
   return <String, dynamic>{
     'score': correct == true || correct == 1 ? 1 : 0,
-    'partial_credit': false,
+    'partialCredit': false,
     ...row,
   };
 }
