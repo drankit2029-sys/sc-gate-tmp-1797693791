@@ -69,9 +69,7 @@ Future<List<List<String>?>> _openPicker(
 }
 
 void main() {
-  testWidgets('never offers the launcher, dialer or system UI', (
-    tester,
-  ) async {
+  testWidgets('never offers the launcher, dialer or system UI', (tester) async {
     final client = _FakeBlocker(const <LaunchableApp>[
       LaunchableApp(package: 'com.android.systemui', label: 'System UI'),
       LaunchableApp(package: 'com.android.dialer', label: 'Phone'),

@@ -435,9 +435,7 @@ String _droppedLabel(OmrResult result) {
       .where((q) => q.dropped)
       .map((q) => q.maxMarks)
       .toSet();
-  return schemes.length == 1
-      ? 'Dropped · +${schemes.single} each'
-      : 'Dropped';
+  return schemes.length == 1 ? 'Dropped · +${schemes.single} each' : 'Dropped';
 }
 
 class _StatChip extends StatelessWidget {

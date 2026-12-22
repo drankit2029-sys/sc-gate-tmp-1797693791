@@ -71,8 +71,7 @@ bool isUnblockable(String package) {
     '.home',
     'launcher',
   ];
-  return exact.contains(package) ||
-      launcherSuffixes.any(package.endsWith);
+  return exact.contains(package) || launcherSuffixes.any(package.endsWith);
 }
 
 /// One app the student can choose to block.

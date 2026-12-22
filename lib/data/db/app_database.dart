@@ -463,9 +463,7 @@ class AppDatabase extends _$AppDatabase {
         // apply to the v2 rebuild of an old database too. Guarded by column
         // presence: a v1 cards table has card_type but no phase yet.
         final columns = await customSelect('PRAGMA table_info(cards)').get();
-        final names = columns
-            .map((row) => row.read<String>('name'))
-            .toSet();
+        final names = columns.map((row) => row.read<String>('name')).toSet();
         if (names.contains('card_type')) {
           await customStatement(
             "UPDATE cards SET card_type = 'custom' "
