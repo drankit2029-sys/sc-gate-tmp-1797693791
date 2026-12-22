@@ -282,9 +282,7 @@ class _FollowUp extends StatelessWidget {
                         const SizedBox(width: 6),
                       ],
                       Expanded(
-                        child: Text(
-                          '${display.label}. ${display.option.text}',
-                        ),
+                        child: Text('${display.label}. ${display.option.text}'),
                       ),
                     ],
                   ),

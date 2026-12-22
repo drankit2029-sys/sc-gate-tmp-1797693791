@@ -758,11 +758,7 @@ void main() {
       final advanced = parsePaper(
         paperJson(
           examConfig: ExamConfigs.jeeAdvanced,
-          marks: <String, int>{
-            'correct': 4,
-            'wrong': -2,
-            'unattempted': 0,
-          },
+          marks: <String, int>{'correct': 4, 'wrong': -2, 'unattempted': 0},
         ),
       );
       // The 2025 Advanced paper used -2: the engine reads the paper scheme,
@@ -774,11 +770,7 @@ void main() {
 
       final neet = parsePaper(
         paperJson(
-          marks: <String, int>{
-            'correct': 4,
-            'wrong': -2,
-            'unattempted': 0,
-          },
+          marks: <String, int>{'correct': 4, 'wrong': -2, 'unattempted': 0},
         ),
       );
       expect(

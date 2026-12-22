@@ -626,23 +626,23 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
                   container: true,
                   sortKey: const OrdinalSortKey(0),
                   child: AnimatedSwitcher(
-                  key: const ValueKey('omr-question-switcher'),
-                  duration: MotionTokens.durationOf(
-                    context,
-                    MotionTokens.swapIn,
-                  ),
-                  switchInCurve: MotionTokens.swapInCurve,
-                  switchOutCurve: MotionTokens.swapOutCurve,
-                  child: KeyedSubtree(
-                    key: ValueKey('omr-question-$_run.index'),
-                    // The current question is marked twice: the palette ring
-                    // (where you are in the grid) and this rail (which answer
-                    // panel is live). See _CurrentQuestionMarker.
-                    child: CurrentQuestionMarker(
-                      index: _run.index,
-                      child: _questionCard(context, _questions[_run.index]),
+                    key: const ValueKey('omr-question-switcher'),
+                    duration: MotionTokens.durationOf(
+                      context,
+                      MotionTokens.swapIn,
                     ),
-                  ),
+                    switchInCurve: MotionTokens.swapInCurve,
+                    switchOutCurve: MotionTokens.swapOutCurve,
+                    child: KeyedSubtree(
+                      key: ValueKey('omr-question-$_run.index'),
+                      // The current question is marked twice: the palette ring
+                      // (where you are in the grid) and this rail (which answer
+                      // panel is live). See _CurrentQuestionMarker.
+                      child: CurrentQuestionMarker(
+                        index: _run.index,
+                        child: _questionCard(context, _questions[_run.index]),
+                      ),
+                    ),
                   ),
                 ),
               ],

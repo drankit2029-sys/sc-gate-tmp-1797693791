@@ -814,8 +814,7 @@ class _ProgressHeader extends StatelessWidget {
                   key: const ValueKey('review-planned-count'),
                   role: _CountPillRole.planned,
                   icon: Icons.event_available_outlined,
-                  label:
-                      '${session.plannedCountAt(DateTime.now())} planned',
+                  label: '${session.plannedCountAt(DateTime.now())} planned',
                 ),
               ],
               const SizedBox(width: 8),

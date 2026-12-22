@@ -211,9 +211,7 @@ class AttemptOptionTile extends StatelessWidget {
                       const SizedBox(width: FeatureMetrics.omrOptionGap),
                       Icon(
                         Icons.check,
-                        key: ValueKey(
-                          '$prefix-option-check-$index-$option',
-                        ),
+                        key: ValueKey('$prefix-option-check-$index-$option'),
                         size: 18,
                         color: onBackground,
                       ),

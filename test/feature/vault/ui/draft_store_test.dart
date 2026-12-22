@@ -62,11 +62,7 @@ void main() {
   test('a draft holding only a cause is kept', () async {
     // The cause is editable content too: it used to read as empty and be
     // deleted on the next persist (r106 critic).
-    await drafts.save(null, const CardDraft(
-      front: '',
-      back: '',
-      cause: 'R',
-    ));
+    await drafts.save(null, const CardDraft(front: '', back: '', cause: 'R'));
     final loaded = await drafts.load(null);
     expect(loaded, isNotNull);
     expect(loaded!.cause, 'R');

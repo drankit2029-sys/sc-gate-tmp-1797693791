@@ -125,12 +125,7 @@ void main() {
       // The theme's raw error is 3.99:1 on the light page; the app paints
       // error text with its own AA ink (errorTextOn), which is what must
       // hold.
-      atLeast(
-        4.5,
-        errorTextOn(theme),
-        scheme.surface,
-        'errorTextOn/surface',
-      );
+      atLeast(4.5, errorTextOn(theme), scheme.surface, 'errorTextOn/surface');
       atLeast(3.0, scheme.outline, scheme.surface, 'outline/surface');
       // The outside edge is the component boundary (the card/page behind a
       // control), not the control's own fill: outline on the nested bubble

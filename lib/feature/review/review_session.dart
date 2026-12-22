@@ -137,8 +137,7 @@ class ReviewSession {
   /// while a card was on screen (r106 critic).
   int plannedCountAt(DateTime now) => _remaining
       .where(
-        (item) =>
-            !item.isNew && item.dueAt != null && item.dueAt!.isAfter(now),
+        (item) => !item.isNew && item.dueAt != null && item.dueAt!.isAfter(now),
       )
       .length;
 
