@@ -105,12 +105,16 @@ void main() {
       support: support.path,
     );
     final legacy = Directory('${temp.path}/captures')..createSync();
-    final old = File('${legacy.path}/mistake-old.jpg')
+    // The app's real naming (persistCapturedImage): the strict shape is
+    // what marks a file as ours.
+    final old = File('${legacy.path}/mistake-1700000000000000.jpg')
       ..writeAsBytesSync(<int>[7]);
-    // A user file that merely shares the folder: never copied, never
-    // deleted (r94 panel).
+    // User files that merely share the folder - even one with the prefix:
+    // never copied, never deleted (r94/r104 panels).
     final userFile = File('${legacy.path}/thesis.pdf')
       ..writeAsBytesSync(<int>[9]);
+    final userPrefixed = File('${legacy.path}/mistake-notes.jpg')
+      ..writeAsBytesSync(<int>[11]);
 
     final moved = await migrateLegacyCaptures();
 
@@ -125,6 +129,7 @@ void main() {
     await cleanupLegacyCaptures();
     expect(old.existsSync(), isFalse);
     expect(userFile.existsSync(), isTrue);
+    expect(userPrefixed.existsSync(), isTrue);
   });
 
   test('a locked capture folder is reported, not silently skipped', () async {

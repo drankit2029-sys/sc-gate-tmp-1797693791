@@ -328,10 +328,26 @@ void main() {
     await tester.pump();
     expect(find.text('Delete all my data?'), findsNothing);
     expect(eraseCalls, 0);
+    // A modal barrier covers the whole shell, not just this screen: every
+    // tab stays mounted during the import, and a grade tapped on a stale
+    // card would be written into the replaced profile (r104 panel). Let the
+    // confirm dialog finish leaving first.
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(AlertDialog), findsOneWidget);
+    // The tile shows the label too; the barrier's copy is the dialog's.
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Backing up…'),
+      ),
+      findsOneWidget,
+    );
 
     completer.complete('Backup written');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    // The barrier left with the action.
+    expect(find.text('Backing up…'), findsNothing);
   });
 
   testWidgets('an erase in flight disables the backup tiles', (tester) async {
