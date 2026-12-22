@@ -95,6 +95,33 @@ void main() {
       expect(session.current?.cardId, 1);
     });
 
+    test('a plan-pinned card graded Again rejoins with its earlier due', () {
+      // Served early by the planner, so its due is tomorrow. "Again" moves
+      // it to a learning step TODAY - earlier than the pre-grade due - and
+      // the old forward-only rule kept it out of the sitting (r104 panel).
+      final session = ReviewSession([
+        _item(1, dueAt: DateTime.utc(2026, 1, 2)),
+      ]);
+      final graded = session.grade(
+        Rating.again,
+        dueAfter: DateTime.utc(2026, 1, 1, 0, 1),
+      );
+      expect(graded, isNotNull);
+
+      final fresh = _item(1, dueAt: DateTime.utc(2026, 1, 1, 0, 1));
+      expect(session.isRescheduled(fresh), isTrue);
+      session.sync([fresh]);
+      // The finished sitting restarts on the fresh row, so it is current.
+      expect(session.queue.map((i) => i.cardId), [1]);
+      expect(session.current?.cardId, 1);
+      // A stale emission carrying the OLD (later) due is still rejected:
+      // re-serving it would apply a duplicate same-day FSRS update.
+      expect(
+        session.isRescheduled(_item(1, dueAt: DateTime.utc(2026, 1, 2))),
+        isFalse,
+      );
+    });
+
     test('undo after a second grading rewinds to the latest entry', () {
       final session = ReviewSession([_item(1), _item(2)]);
       session.grade(Rating.again);

@@ -1,7 +1,14 @@
 part of 'study_repository.dart';
 
 /// One local calendar day with the number of recorded study activities on it.
-typedef ActivityDay = ({DateTime day, int count});
+/// One local day of study activity.
+///
+/// [count] is every activity (reviews, practice questions, one per finished
+/// mock): the streak and the consistency strip use it. [questionCount] is
+/// the question-level work only (reviews + practice/attempt questions), the
+/// unit the daily goal is set in - a 180-question mock used to count as one
+/// against a "questions a day" goal (r104 panel).
+typedef ActivityDay = ({DateTime day, int count, int questionCount});
 
 /// One history row without its result payloads.
 ///

@@ -265,6 +265,7 @@ class QuestionPackLoader {
       // The ledger follows the pack, but only a CLEAN parse may retire: an
       // unreadable entry must never count as removed (r97 panel). A clean
       // parse with zero questions is a real empty pack, so it reconciles.
+      var ledgerClean = true;
       try {
         final ids = [for (final q in parsed.questions) q.id];
         if (parsed.errors.isEmpty) {
@@ -273,13 +274,18 @@ class QuestionPackLoader {
           await repository.recordPackQuestions(path, ids);
         }
       } catch (_) {
-        // Reconciliation is upkeep; the upsert above already happened.
+        // Reconciliation is upkeep; the upsert above already happened. But
+        // the stamp must NOT be written: it would skip the pack forever and
+        // its removed questions would never be retired (r104 panel).
+        ledgerClean = false;
       }
-      _sessionStamps[cacheKey] = stamp;
-      try {
-        await settings?.setJson(stampKey, storedStamp);
-      } catch (_) {
-        // The load happened; only the next skip is lost.
+      if (ledgerClean) {
+        _sessionStamps[cacheKey] = stamp;
+        try {
+          await settings?.setJson(stampKey, storedStamp);
+        } catch (_) {
+          // The load happened; only the next skip is lost.
+        }
       }
     }
     // A pack removed from the bundle must not stay in the bank: its ledger

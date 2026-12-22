@@ -21,6 +21,10 @@ enum ExamTrack {
   /// Student-facing name.
   final String label;
 
+  /// The syllabus seed's exam tag ('NEET' or 'JEE'): the seed groups the two
+  /// streams, so Main and Advanced share 'JEE'.
+  String get syllabusExam => this == ExamTrack.neet ? 'NEET' : 'JEE';
+
   /// The stored name back to a track, defaulting to [neet].
   static ExamTrack parse(String? name) => ExamTrack.values.firstWhere(
     (track) => track.name == name,

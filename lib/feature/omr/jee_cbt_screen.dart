@@ -43,7 +43,9 @@ import 'attempt_submit.dart';
 import 'attempt_timer_header.dart';
 import 'jee_palette_card.dart';
 import 'leave_guard.dart';
+import 'numeric_answers.dart';
 import 'numeric_entry.dart';
+import 'numeric_keypad.dart';
 import 'omr_engine.dart';
 import 'omr_mode.dart';
 import 'omr_result_wiring.dart';
@@ -109,7 +111,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   late final AttemptController _controller;
   AttemptRun get _run => _controller.run;
   OmrTimer get _timer => _controller.timer;
-  final Map<int, NumericEntry> _numeric = <int, NumericEntry>{};
+  late final NumericAnswers _numeric;
 
   late final SettingsRepository _settings;
 
@@ -128,6 +130,10 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       onExpired: () => unawaited(_finishAttempt()),
     );
     _controller.onMutated = scheduleDraftSave;
+    _numeric = NumericAnswers(
+      run: _run,
+      fractionDigitsFor: _fractionDigitsFor,
+    );
     _controller.start(hasQuestions: _questions.isNotEmpty);
     _startTicker();
     _settings = widget.settings;
@@ -204,7 +210,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       answers: _run.answers,
       visited: _run.visited.toList()..sort(),
       numeric: <int, String>{
-        for (final entry in _numeric.entries)
+        for (final entry in _numeric.entries.entries)
           if (entry.value.isNotEmpty) entry.key: entry.value.text,
       },
       paperFingerprint: paperContentFingerprint(widget.paper),
@@ -249,17 +255,6 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   }
 
   void _applyDraft(AttemptDraft draft) {
-    final numeric = <int, NumericEntry>{};
-    for (final entry in draft.numeric.entries) {
-      // parse keeps a leading '-' (the old char replay dropped it).
-      // The question's own mode, not the exam's: a decimal answer on a
-      // Main paper was reparsed as an integer (r99 panel).
-      final rebuilt = NumericEntry.parse(
-        entry.value,
-        fractionDigits: _fractionDigitsFor(entry.key),
-      );
-      if (rebuilt.isNotEmpty) numeric[entry.key] = rebuilt;
-    }
     // The controller restores the answer sheet, start stamp and clock;
     // dead time is debited from both clocks (a kill is not a free pause).
     final restored = _controller.restoreDraft(
@@ -267,11 +262,12 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       questionCount: _questions.length,
       clock: widget.clock,
     );
-    setState(() {
-      _numeric
-        ..clear()
-        ..addAll(numeric);
-    });
+    // parse keeps a leading '-' (the old char replay dropped it) and the
+    // question's own mode decides the fraction digits (a decimal answer on
+    // a Main paper was reparsed as an integer - r99 panel). Inside
+    // setState: restoreDraft mutates the run, and the screen must rebuild
+    // to show the restored question.
+    setState(() => _numeric.restore(draft.numeric));
     if (restored.timer == null) return;
     _controller.running = true;
     _startTicker();
@@ -312,72 +308,12 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     return text != null && text.contains('.') ? 2 : 0;
   }
 
-  /// The empty entry for question [index], in that question's mode.
-  NumericEntry _emptyEntryFor(int index) {
-    final digits = _fractionDigitsFor(index);
-    return digits > 0
-        ? NumericEntry.decimal(fractionDigits: digits)
-        : NumericEntry.empty;
-  }
+  NumericEntry get _entry => _numeric.entry;
 
-  NumericEntry get _entry => _numeric[_run.index] ?? _emptyEntryFor(_run.index);
-
-  void _enterDigit(int digit) {
-    final entry = _entry.appendDigit(digit);
-    _numeric[_run.index] = entry;
-    _applyNumeric(entry);
-  }
-
-  void _enterDot() {
-    final entry = _entry.appendDot();
-    _numeric[_run.index] = entry;
-    _applyNumeric(entry);
-  }
-
-  void _backspace() {
-    final entry = _entry.backspace();
-    _numeric[_run.index] = entry;
-    _applyNumeric(entry);
-  }
-
-  void _toggleSign() {
-    final entry = _entry.toggleSign();
-    _numeric[_run.index] = entry;
-    _applyNumeric(entry);
-  }
-
-  void _clearNumeric() {
-    _numeric[_run.index] = _emptyEntryFor(_run.index);
-    _applyNumeric(_numeric[_run.index]!);
-  }
-
-  /// Mirrors the keypad text into the answer sheet. An empty entry keeps a
-  /// review flag (NTA clears the value, not the mark) and otherwise removes
-  /// the answer.
-  void _applyNumeric(NumericEntry entry) {
-    final value = entry.decimalValue;
-    final current = _run.answers[_run.index];
-    final marked = current?.isMarkedForReview ?? false;
-    if (value == null) {
-      if (marked) {
-        _run.answers[_run.index] = const Answer.markedForReview();
-      } else {
-        _run.answers.remove(_run.index);
-      }
-    } else {
-      // A decimal entry keeps its exact text; an integer stays the legacy
-      // int answer so every stored payload and comparison is unchanged.
-      final text = entry.canonicalText;
-      final decimal = text.contains('.');
-      _run.answers[_run.index] = marked
-          ? Answer.markedForReview(
-              option: decimal ? null : value.toInt(),
-              numericText: decimal ? text : null,
-            )
-          : decimal
-          ? Answer.numericText(text)
-          : Answer.numeric(value.toInt());
-    }
+  /// Runs one keypad action and mirrors its consequences (draft save and a
+  /// repaint) - the same wrapper for every key.
+  void _numericAction(void Function() action) {
+    action();
     scheduleDraftSave();
     setState(() {});
   }
@@ -388,7 +324,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       // Keep the paper's numeric mode: an Advanced question accepts two
       // decimals, and an integer-mode entry silently disabled the dot key
       // after Clear (r97 panel).
-      _numeric[_run.index] = _emptyEntryFor(_run.index);
+      _numeric.resetEntry();
     }
     _controller.clearAnswer();
     setState(() {});
@@ -442,7 +378,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
 
   void _reattempt() {
     setState(() {
-      _numeric.clear();
+      _numeric.resetAll();
       // The controller clears the run, re-stamps the start and rebuilds the
       // clock.
       _controller.reattempt(hasQuestions: _questions.isNotEmpty);

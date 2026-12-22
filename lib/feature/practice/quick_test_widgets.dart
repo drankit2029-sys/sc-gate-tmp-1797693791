@@ -97,9 +97,12 @@ class _ChoiceTile extends StatelessWidget {
 /// True/false marks for a statement-grid question, one row per statement.
 /// Reviewed result of the run.
 class _Results extends StatelessWidget {
-  const _Results({required this.results});
+  const _Results({required this.results, this.onAddMistakes});
 
   final List<QuickTestResult> results;
+
+  /// Files the wrong answers as Vault cards; null hides the action.
+  final VoidCallback? onAddMistakes;
 
   @override
   Widget build(BuildContext context) {
@@ -157,6 +160,17 @@ class _Results extends StatelessWidget {
             ],
           ),
         ),
+        if (wrong > 0 && onAddMistakes != null) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            key: const ValueKey('quick-test-add-mistakes'),
+            onPressed: onAddMistakes,
+            icon: const Icon(Icons.add_circle_outline),
+            label: Text(
+              'Add $wrong wrong answer${wrong == 1 ? '' : 's'} to the Vault',
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         for (var i = 0; i < results.length; i++) ...[
           _ResultRow(index: i, result: results[i]),

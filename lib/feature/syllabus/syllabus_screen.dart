@@ -315,7 +315,7 @@ class _SyllabusScreenState extends State<SyllabusScreen>
       // subject row's 16dp grid line whenever its chips fit the viewport.
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SyllabusHeader(seed: seed, stages: _stages),
+        _SyllabusHeader(seed: seed, stages: _stages, exam: _examFilter),
         _subjectFilters(),
         _examFilters(),
         // Page rule on the 16 dp content grid; it used to bleed to x=0 while
@@ -594,10 +594,18 @@ Color _ringTrackColor(ThemeData theme) => theme.brightness == Brightness.light
 
 /// Overall completion ring plus per-subject progress.
 class _SyllabusHeader extends StatelessWidget {
-  const _SyllabusHeader({required this.seed, required this.stages});
+  const _SyllabusHeader({
+    required this.seed,
+    required this.stages,
+    this.exam,
+  });
 
   final SyllabusSeed seed;
   final Map<String, int> stages;
+
+  /// The exam filter the list below is showing, so the ring counts the same
+  /// items the student can see (null counts them all).
+  final String? exam;
 
   int _done(Iterable<SyllabusItem> items) => items
       .where((item) => (stages[item.id] ?? 0) >= syllabusStageCount)
@@ -606,8 +614,10 @@ class _SyllabusHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final total = seed.items.length;
-    final completed = _done(seed.items);
+    final filter = exam;
+    final scoped = filter == null ? seed.items : seed.itemsForExam(filter);
+    final total = scoped.length;
+    final completed = _done(scoped);
     final fraction = total == 0 ? 0.0 : completed / total;
 
     return Padding(
@@ -669,9 +679,15 @@ class _SyllabusHeader extends StatelessWidget {
                             backgroundColor: _ringTrackColor(theme),
                           ),
                         ),
-                        Text(
-                          '${(animated * 100).round()}%',
-                          style: theme.textTheme.labelLarge,
+                        // Scale down, never clip: the ring's hole is fixed
+                        // and a 2x text scale used to be cut by the Stack
+                        // (r104 panel).
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '${(animated * 100).round()}%',
+                            style: theme.textTheme.labelLarge,
+                          ),
                         ),
                       ],
                     ),

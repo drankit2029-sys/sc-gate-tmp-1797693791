@@ -39,14 +39,14 @@ class ProgressRepository {
         '${offsetSeconds < 0 ? '-' : '+'}${offsetSeconds.abs()} seconds';
     final query = _db.customSelect(
       '''
-SELECT day, SUM(n) AS n FROM (
-  SELECT date(reviewed_at, 'unixepoch', ?) AS day, COUNT(*) AS n
+SELECT day, SUM(n) AS n, SUM(q) AS q FROM (
+  SELECT date(reviewed_at, 'unixepoch', ?) AS day, COUNT(*) AS n, COUNT(*) AS q
     FROM reviews WHERE reviewed_at >= ? GROUP BY day
   UNION ALL
-  SELECT date(created_at, 'unixepoch', ?) AS day, COUNT(*) AS n
+  SELECT date(created_at, 'unixepoch', ?) AS day, COUNT(*) AS n, COUNT(*) AS q
     FROM question_attempts WHERE created_at >= ? GROUP BY day
   UNION ALL
-  SELECT date(finished_at, 'unixepoch', ?) AS day, COUNT(*) AS n
+  SELECT date(finished_at, 'unixepoch', ?) AS day, COUNT(*) AS n, 0 AS q
     FROM attempts WHERE finished_at IS NOT NULL AND finished_at >= ?
     GROUP BY day
 ) GROUP BY day ORDER BY day
@@ -66,6 +66,7 @@ SELECT day, SUM(n) AS n FROM (
           (row) => (
             day: DateTime.parse(row.read<String>('day')),
             count: row.read<int>('n'),
+            questionCount: row.read<int>('q'),
           ),
         )
         .watch()

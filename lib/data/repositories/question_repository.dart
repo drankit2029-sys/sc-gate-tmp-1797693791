@@ -129,13 +129,20 @@ class QuestionRepository {
       if (removed.isNotEmpty) {
         // An id another pack still lists is not gone: only true orphans are
         // deleted. The ledger was already replaced above, so this read sees
-        // the current state.
-        final stillReferenced = {
+        // the current state. Chunked: a pack near SQLite's variable limit
+        // (generated_v2 is already at 31,601 ids) would otherwise fail the
+        // whole reconcile (r104 panel).
+        final stillReferenced = <String>{};
+        for (var start = 0; start < removed.length; start += chunk) {
+          final end = start + chunk > removed.length
+              ? removed.length
+              : start + chunk;
           for (final row in await (_db.select(
             _db.packQuestions,
-          )..where((t) => t.questionId.isIn(removed))).get())
-            row.questionId,
-        };
+          )..where((t) => t.questionId.isIn(removed.sublist(start, end)))).get()) {
+            stillReferenced.add(row.questionId);
+          }
+        }
         final orphans = [
           for (final id in removed)
             if (!stillReferenced.contains(id)) id,

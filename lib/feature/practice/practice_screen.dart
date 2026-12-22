@@ -264,6 +264,9 @@ class _PracticeScreenState extends State<PracticeScreen>
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (context) => QuickTestSetupScreen(
+          // The quick test files its mistakes into the same Vault queue as
+          // practice itself (r104 panel).
+          onAddMistake: widget.onAddToVault,
           questions: widget.questions,
           loader: widget.loader,
           settings: widget.settings,

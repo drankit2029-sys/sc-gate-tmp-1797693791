@@ -166,7 +166,7 @@ class BlockerPlugin(
             )
             return false
         }
-        val protected = protectedPackages()
+        val protected = ProtectedPackages.of(context)
         val selected = packages
             .map { it.trim() }
             .filter {
@@ -264,40 +264,6 @@ class BlockerPlugin(
     }
 
     /**
-     * Packages a focus block must never cover: the dialer (emergency calls),
-     * Settings (the way out of any permission mess), the home launcher and
-     * the emergency app. Applied both to the picker and to the start call,
-     * so a selection stored by an older build cannot block them either.
-     */
-    private fun protectedPackages(): Set<String> {
-        val packageManager = context.packageManager
-        val protected = mutableSetOf(
-            // Belt and braces for a resolver that returns nothing (some
-            // OEM launchers are odd); these are the AOSP names.
-            "com.android.settings",
-            "com.android.dialer",
-            "com.google.android.dialer",
-            "com.android.emergency",
-        )
-        fun resolve(intent: Intent) {
-            val info =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    packageManager.resolveActivity(
-                        intent,
-                        PackageManager.ResolveInfoFlags.of(0L),
-                    )
-                } else {
-                    packageManager.resolveActivity(intent, 0)
-                }
-            info?.activityInfo?.packageName?.let(protected::add)
-        }
-        resolve(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
-        resolve(Intent(Intent.ACTION_DIAL))
-        resolve(Intent(Settings.ACTION_SETTINGS))
-        return protected
-    }
-
-    /**
      * Launcher-visible apps the student can pick to block.
      *
      * `queryIntentActivities` returns only apps this app may see. The manifest
@@ -320,7 +286,7 @@ class BlockerPlugin(
             } else {
                 packageManager.queryIntentActivities(launcherIntent, 0)
             }
-        val protected = protectedPackages()
+        val protected = ProtectedPackages.of(context)
         return activities
             .mapNotNull { info ->
                 val packageName = info.activityInfo?.packageName ?: return@mapNotNull null

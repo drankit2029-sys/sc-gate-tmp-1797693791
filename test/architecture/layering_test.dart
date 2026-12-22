@@ -56,6 +56,36 @@ const Map<String, Set<String>> _corePackageExceptions = {
   'permission_handler': {'lib/core/permissions/permission_service.dart'},
 };
 
+/// Feature-to-feature edges that exist today (navigation into another
+/// feature's screen, or a shared piece that lives in a feature).
+///
+/// `common` is the sanctioned shared layer and is not listed. The map makes
+/// every other edge a deliberate decision: a new one fails the test below,
+/// forcing either an entry with a reason or a move of the shared piece to
+/// common/core/data (r104 panel).
+const Set<String> _allowedFeatureEdges = {
+  'dashboard->blocker', // Focus action opens FocusScreen.
+  'dashboard->coach', // The exam profile model.
+  'dashboard->omr', // OMR practice entry.
+  'dashboard->practice', // Practice entry.
+  'dashboard->report', // Progress report entry.
+  'dashboard->syllabus', // Syllabus entry.
+  'dashboard->vault', // Vault entry.
+  'omr->practice', // Practice from the OMR import surface.
+  'omr->syllabus', // Chapter titles on the attempt history.
+  'omr->vault', // Bulk "add wrong answers" files Vault cards.
+  'practice->syllabus', // Chapter picker and titles.
+  'report->syllabus', // Chapter titles in the report.
+  'review->revision', // The revision planner is opened from Review.
+  'review->syllabus', // Planner chapter titles.
+  'settings->monetization', // Ad consent lives in Settings.
+  'settings->privacy', // Privacy screen entry.
+  'settings->reminders', // Reminder settings section.
+  'settings->revision', // Planner preferences.
+  'vault->privacy', // Privacy notice from the Vault.
+  'vault->syllabus', // Chapter picker in the card editor.
+};
+
 void main() {
   test('core stays pure Dart except for the pinned exceptions', () {
     final packageImport = RegExp(
@@ -107,4 +137,30 @@ void main() {
     }
     expect(offenders, isEmpty, reason: offenders.join('\n'));
   });
+  test('feature-to-feature imports are explicit', () {
+    final offenders = <String>[];
+    final importPattern = RegExp(
+      r'''^\s*(?:import|export)\s+(?:'|")([^'"]+)(?:'|")''',
+      multiLine: true,
+    );
+    for (final entity in Directory('lib/feature').listSync(recursive: true)) {
+      if (entity is! File || !entity.path.endsWith('.dart')) continue;
+      final path = entity.path.replaceAll('\\', '/');
+      final source = path.split('/')[2];
+      for (final match in importPattern.allMatches(
+        entity.readAsStringSync(),
+      )) {
+        final target = _resolve(match.group(1)!, path);
+        if (target == null || !target.startsWith('lib/feature/')) continue;
+        final destination = target.split('/')[2];
+        if (destination == source || destination == 'common') continue;
+        final edge = '$source->$destination';
+        if (!_allowedFeatureEdges.contains(edge)) {
+          offenders.add('$path -> ${match.group(1)}');
+        }
+      }
+    }
+    expect(offenders, isEmpty, reason: offenders.join('\n'));
+  });
+
 }

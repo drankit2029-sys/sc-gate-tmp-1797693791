@@ -57,7 +57,15 @@ enum MasteryBand {
   Color color(ColorScheme scheme) => _readable(
     switch (this) {
       starting => scheme.error,
-      shaky => scheme.errorContainer,
+      // Mixed toward the card first: the dark scheme's errorContainer is
+      // the SAME #FFB4AB as its error, so a plain role switch made two
+      // bands (and two legend swatches) indistinguishable (r104 panel).
+      // _readable below lifts the softened tone back to 3:1.
+      shaky => Color.lerp(
+        scheme.errorContainer,
+        scheme.surfaceContainerLow,
+        0.45,
+      )!,
       developing => scheme.tertiaryContainer,
       solid => scheme.secondaryContainer,
       strong => scheme.primary,

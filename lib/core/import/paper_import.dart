@@ -185,6 +185,26 @@ class PaperQuestion {
   ///
   /// The editor still edits one key: the other keys are kept (minus a
   /// duplicate of the new one) until the multi-key editor lands.
+  /// This question with an explicit marking scheme (the Advanced shape
+  /// defaults applied at import).
+  PaperQuestion withMarks(Marks marks) => PaperQuestion(
+    correctKey: correctKey,
+    correctKeyIsSet: correctKeyIsSet,
+    correctKeyText: correctKeyText,
+    marks: marks,
+    extraCorrectKeys: extraCorrectKeys,
+    syllabusItemId: syllabusItemId,
+    stemText: stemText,
+    options: options,
+    droppedOrMultiCorrect: droppedOrMultiCorrect,
+    fractionalKeyDropped: fractionalKeyDropped,
+    explanation: explanation,
+    solutionSteps: solutionSteps,
+    imageAsset: imageAsset,
+    imageCaption: imageCaption,
+    imageAlt: imageAlt,
+  );
+
   PaperQuestion withCorrectKey(int key) => PaperQuestion(
     correctKey: key,
     correctKeyIsSet: true,
@@ -330,6 +350,41 @@ class PaperImport {
     },
     'questions': [for (final question in questions) question.toJson()],
   };
+
+  /// This paper with the JEE Advanced shape defaults when it carries only
+  /// the standard paper scheme and no per-question one.
+  ///
+  /// An Advanced paper imported from JSON must declare a paper scheme (the
+  /// validator requires one) so it used to be graded Main-style: a wrong
+  /// numerical cost -1 and a single MCQ paid +4. The official pattern marks
+  /// by shape - single MCQ +3/-1, multi-correct +4 with the subset table,
+  /// numerical +4/0 - so those are filled per question. A deliberately
+  /// non-standard scheme (+4/-2) or a paper with its own per-question
+  /// schemes (bank mocks) is left untouched (r104 panel).
+  PaperImport withAdvancedShapeMarks() {
+    if (examConfig != ExamConfigs.jeeAdvanced) return this;
+    if (marks != Marks.standard) return this;
+    if (questions.any((question) => question.marks != null)) return this;
+    return PaperImport(
+      paperId: paperId,
+      sourceLabel: sourceLabel,
+      examConfig: examConfig,
+      sittingLabel: sittingLabel,
+      durationMin: durationMin,
+      windowMin: windowMin,
+      questions: List<PaperQuestion>.unmodifiable([
+        for (final question in questions)
+          question.withMarks(
+            question.type == PaperQuestionType.numeric
+                ? const Marks(correct: 4, wrong: 0, unattempted: 0)
+                : question.answerKeys.length > 1
+                ? const Marks(correct: 4, wrong: -1, unattempted: 0)
+                : const Marks(correct: 3, wrong: -1, unattempted: 0),
+          ),
+      ]),
+      marks: marks,
+    );
+  }
 
   /// This paper with a corrected question list (manual key entry).
   PaperImport withQuestions(List<PaperQuestion> questions) => PaperImport(
@@ -711,6 +766,8 @@ abstract final class PaperImportParser {
       );
     }
 
+    // Advanced shape defaults where the paper carries only the standard
+    // scheme (see [PaperImport.withAdvancedShapeMarks]).
     final paper = PaperImport(
       paperId: asString(decoded['paper_id']),
       sourceLabel: asString(decoded['source_label']),
@@ -720,7 +777,7 @@ abstract final class PaperImportParser {
       windowMin: _asNullableInt(decoded['window_min']),
       questions: List<PaperQuestion>.unmodifiable(questions),
       marks: marks,
-    );
+    ).withAdvancedShapeMarks();
 
     return PaperImportParseResult(
       paper: paper,

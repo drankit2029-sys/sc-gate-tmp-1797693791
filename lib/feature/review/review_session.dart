@@ -74,6 +74,11 @@ class ReviewSession {
   /// the grade was persisted (r95 panel).
   final Map<int, DateTime?> _gradedDueAt = <int, DateTime?>{};
 
+  /// The due date each graded card had AFTER the grade, when the caller knew
+  /// it. Equality with this value identifies the database's fresh emission
+  /// even when "Again" moved it EARLIER than the pre-grade due (r104 panel).
+  final Map<int, DateTime> _gradedDueAfter = <int, DateTime>{};
+
   /// Cards graded at least once in this sitting and not undone. Never pruned
   /// by [sync] (cleared only on a genuine restart) so a plan-pinned card that
   /// fell out of the due snapshot cannot be re-forced back into the sitting.
@@ -137,11 +142,20 @@ class ReviewSession {
   /// queue sync delivered meanwhile can move the cursor, and advancing
   /// whatever is current then would mark a card graded that has no review
   /// row while the graded one stays queued (round 35 panel).
-  ({ReviewItem item, Rating rating})? grade(Rating rating, {ReviewItem? item}) {
+  ({ReviewItem item, Rating rating})? grade(
+    Rating rating, {
+    ReviewItem? item,
+    DateTime? dueAfter,
+  }) {
     final graded = item ?? current;
     if (graded == null) return null;
     _gradedCardIds.add(graded.cardId);
+    // The FRESH scheduling when the caller has it: "Again" moves a card's
+    // due date EARLIER for a plan-pinned card served before its due date,
+    // and the old forward-only rule then suppressed it for the whole
+    // sitting (r104 panel).
     _gradedDueAt[graded.cardId] = graded.dueAt;
+    if (dueAfter != null) _gradedDueAfter[graded.cardId] = dueAfter;
     _gradedEverIds.add(graded.cardId);
     _gradedCount++;
     if (current?.cardId == graded.cardId) _index++;
@@ -171,13 +185,16 @@ class ReviewSession {
     // null due date, and `gradedDue != null` then said "not rescheduled"
     // forever, so its fresh emission was suppressed (r99 panel).
     if (!_gradedDueAt.containsKey(item.cardId)) return false;
-    // A genuine reschedule always moves the due date FORWARD. Inequality
-    // alone re-admitted an OLDER emission after a second grading
-    // overwrote the stored due (r102 panel).
-    final gradedDue = _gradedDueAt[item.cardId];
+    // The database's fresh scheduling is the stored post-grade due: equal to
+    // it, and the grade actually MOVED the date. A forward-only rule missed a
+    // plan-pinned "Again" that moves it earlier (r104 panel); pure equality
+    // would re-admit a stale snapshot whose due never changed (r95 panel).
     final due = item.dueAt;
-    if (gradedDue == null) return due != null;
-    return due != null && gradedDue.isBefore(due);
+    if (due == null) return false;
+    final before = _gradedDueAt[item.cardId];
+    final after = _gradedDueAfter[item.cardId];
+    if (after == null) return before == null || before.isBefore(due);
+    return due == after && after != before;
   }
 
   /// Rolls a [grade] back after an Undo: the card is unmarked, the completed
@@ -186,6 +203,7 @@ class ReviewSession {
   void unmark(ReviewItem item) {
     final wasSuppressed = _gradedCardIds.remove(item.cardId);
     _gradedDueAt.remove(item.cardId);
+    _gradedDueAfter.remove(item.cardId);
     final wasEver = _gradedEverIds.remove(item.cardId);
     if (!wasSuppressed && !wasEver) return;
     if (_gradedCount > 0) _gradedCount--;

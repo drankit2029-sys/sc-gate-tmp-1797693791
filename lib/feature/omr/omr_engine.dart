@@ -420,6 +420,7 @@ OmrResult grade(
   var unattemptedCount = 0;
   var droppedAwarded = 0;
 
+
   for (var index = 0; index < paper.questions.length; index++) {
     final question = paper.questions[index];
     final answer = sheet.answers[index];

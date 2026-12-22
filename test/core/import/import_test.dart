@@ -575,6 +575,43 @@ void main() {
     });
   });
 
+  group('JEE Advanced shape defaults', () {
+    test('an imported Advanced paper marks by shape', () {
+      final result = parsePaper(
+        paperJson(
+          examConfig: ExamConfigs.jeeAdvanced,
+          questions: <Map<String, dynamic>>[mcqJson(), numericJson()],
+        ),
+      );
+      expect(result.validation.errors, isEmpty);
+      final paper = result.paper!;
+      // Official 2026 Advanced: single MCQ +3/-1, numerical +4/0.
+      expect(
+        paper.questions[0].marks,
+        const Marks(correct: 3, wrong: -1, unattempted: 0),
+      );
+      expect(
+        paper.questions[1].marks,
+        const Marks(correct: 4, wrong: 0, unattempted: 0),
+      );
+      // The paper's own scheme is unchanged.
+      expect(paper.marks, Marks.standard);
+    });
+
+    test('a deliberately non-standard Advanced scheme is kept', () {
+      final result = parsePaper(
+        paperJson(
+          examConfig: ExamConfigs.jeeAdvanced,
+          marks: <String, int>{'correct': 4, 'wrong': -2, 'unattempted': 0},
+        ),
+      );
+      expect(
+        result.paper!.questions.every((question) => question.marks == null),
+        isTrue,
+      );
+    });
+  });
+
   group('paper import errors', () {
     test('unknown exam config', () {
       final result = parsePaper(paperJson(examConfig: 'neet-2025/27'));

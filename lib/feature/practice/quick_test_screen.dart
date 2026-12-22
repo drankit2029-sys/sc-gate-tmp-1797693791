@@ -106,10 +106,16 @@ class QuickTestScreen extends StatefulWidget {
     this.examFilter,
     this.difficulties,
     this.chapterIds,
+    this.onAddMistake,
   });
 
   final QuestionRepository questions;
   final QuestionPackLoader? loader;
+
+  /// Files one wrong result as a Vault card; null hides the action (tests).
+  /// A timed test used to be the one surface whose mistakes never entered
+  /// the FSRS queue (r104 panel).
+  final Future<void> Function(Question question)? onAddMistake;
 
   /// Optional stamp store so an unchanged pack is not re-upserted on every
   /// mount; null loads every time (tests).
@@ -361,6 +367,30 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
     _text.text = _textAnswers[_index] ?? '';
   }
 
+  /// Files every wrong, answered result as a Vault card (the repository
+  /// de-dupes by front, so a repeat sitting adds nothing twice).
+  Future<void> _addMistakes(List<QuickTestResult> results) async {
+    final add = widget.onAddMistake;
+    if (add == null) return;
+    var filed = 0;
+    for (final result in results) {
+      if (!result.answered || result.grade.correct) continue;
+      await add(result.question);
+      filed++;
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          filed == 0
+              ? 'No wrong answers to add.'
+              : '$filed wrong answer${filed == 1 ? '' : 's'} added to the '
+                    'Vault.',
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -449,7 +479,14 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
       );
     }
     final results = _results;
-    if (results != null) return _Results(results: results);
+    if (results != null) {
+      return _Results(
+        results: results,
+        onAddMistakes: widget.onAddMistake == null
+            ? null
+            : () => _addMistakes(results),
+      );
+    }
     return _questionView();
   }
 }

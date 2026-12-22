@@ -22,7 +22,7 @@ Future<Map<String, String>> migrateLegacyCaptures() async =>
     const <String, String>{};
 
 /// Web has no legacy captures folder to clean up.
-Future<void> cleanupLegacyCaptures() async {}
+Future<void> cleanupLegacyCaptures({Set<String>? referenced}) async {}
 
 /// Web has no captures folder: nothing to rebase.
 Future<Map<String, String>> rebaseCapturePaths(Iterable<String> stored) async =>

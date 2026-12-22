@@ -437,7 +437,11 @@ class _ReviewScreenState extends State<ReviewScreen>
       );
       if (!mounted) return;
       setState(() {
-        _session.grade(rating, item: item);
+        _session.grade(
+          rating,
+          item: item,
+          dueAfter: recorded.after.due,
+        );
         _reviewedThisSitting++;
         _answerCardId = null;
         _intervalLabels = const {};

@@ -376,16 +376,20 @@ void main() {
             .data,
         '5%',
       );
-      expect(find.text('1 / 20 reviews'), findsOneWidget);
+      expect(find.text('1 / 20 questions'), findsOneWidget);
+      // Scoped to the student's exam track (the default is NEET): a NEET
+      // student's completion is measured over the items NEET studies, not
+      // all 119 (r104 panel).
+      final neetTotal = (await _realSeed()).itemsForExam('NEET').length;
       expect(
         tester
             .widget<Text>(
               find.byKey(const ValueKey('dashboard-syllabus-percent')),
             )
             .data,
-        '1%',
+        '${(100 / neetTotal).round()}%',
       );
-      expect(find.textContaining('1/119'), findsOneWidget);
+      expect(find.textContaining('1/$neetTotal'), findsOneWidget);
 
       // Quick actions share the page grid: full width inside the 16px margin.
       final listWidth = tester.getSize(find.byType(ListView)).width;

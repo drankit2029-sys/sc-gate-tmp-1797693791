@@ -27,6 +27,13 @@ Future<Directory> _capturesDirectory() async {
   return captures;
 }
 
+/// Names this app itself creates (see [persistCapturedImage]): the strict
+/// shape, not just a prefix, so a user file that merely starts with
+/// `mistake-` is never copied, rewritten or deleted (r104 panel).
+final RegExp _ownCaptureName = RegExp(
+  r'^mistake-\d+\.(jpg|jpeg|png|webp)$',
+);
+
 /// Copies legacy desktop captures from `<Documents>/captures` into the
 /// app-private support folder (never used on mobile, where Documents is
 /// already the app sandbox) and returns the old->new path of every file.
@@ -54,8 +61,9 @@ Future<Map<String, String>> migrateLegacyCaptures() async {
     final name = entity.path.split(Platform.pathSeparator).last;
     // Only files this app created (see [persistCapturedImage]): the
     // Documents folder is shared with the user, and a same-name collision
-    // silently discarded their version (r94 panel).
-    if (!name.startsWith('mistake-')) continue;
+    // silently discarded their version (r94 panel). The full name shape,
+    // not a prefix: `mistake-notes.jpg` is the user's.
+    if (!_ownCaptureName.hasMatch(name)) continue;
     final target = File('${captures.path}${Platform.pathSeparator}$name');
     if (await target.exists()) {
       // A previous run copied it but died before the cleanup: report it so
@@ -99,8 +107,10 @@ Future<Map<String, String>> rebaseCapturePaths(Iterable<String> stored) async {
 
 /// Deletes the legacy copies after the database was rewritten to the new
 /// paths. A file whose new copy is missing is kept (never lose the only
-/// copy).
-Future<void> cleanupLegacyCaptures() async {
+/// copy), and when [referenced] is given only files whose new path the
+/// database actually references are deleted: a file nothing points at may
+/// still be the user's.
+Future<void> cleanupLegacyCaptures({Set<String>? referenced}) async {
   if (Platform.isAndroid || Platform.isIOS) return;
   final captures = await _capturesDirectory();
   final legacyBase = await getApplicationDocumentsDirectory();
@@ -112,9 +122,10 @@ Future<void> cleanupLegacyCaptures() async {
     if (entity is! File) continue;
     final name = entity.path.split(Platform.pathSeparator).last;
     // Never delete a user file that merely shares the folder.
-    if (!name.startsWith('mistake-')) continue;
-    final target = File('${captures.path}${Platform.pathSeparator}$name');
-    if (!await target.exists()) continue;
+    if (!_ownCaptureName.hasMatch(name)) continue;
+    final targetPath = '${captures.path}${Platform.pathSeparator}$name';
+    if (referenced != null && !referenced.contains(targetPath)) continue;
+    if (!await File(targetPath).exists()) continue;
     try {
       await entity.delete();
     } catch (_) {}

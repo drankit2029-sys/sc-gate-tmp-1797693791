@@ -283,5 +283,7 @@ Future<void> _rewriteMigratedCapturePaths(AppDatabase db) async {
   await SettingsRepository(db).rewriteDraftPaths(moved);
   // Only after every stored reference points at the new folder may the
   // legacy copies go (r92 panel: a kill in between must not lose a photo).
-  await cleanupLegacyCaptures();
+  // Restricted to the copies just referenced: anything else in the shared
+  // Documents folder is kept.
+  await cleanupLegacyCaptures(referenced: moved.values.toSet());
 }

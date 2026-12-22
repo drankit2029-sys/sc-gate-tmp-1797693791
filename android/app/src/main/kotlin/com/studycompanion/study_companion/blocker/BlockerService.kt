@@ -133,7 +133,7 @@ class BlockerService : Service() {
 
         stopped = false
         startForegroundWithNotification()
-        blockedPackages = BlockerStore.blockedPackages(this)
+        blockedPackages = BlockerStore.blockedPackages(this) - ProtectedPackages.of(this)
         if (blockedPackages.isEmpty()) {
             stopSession()
             return START_NOT_STICKY
@@ -193,7 +193,7 @@ class BlockerService : Service() {
             return
         }
 
-        blockedPackages = BlockerStore.blockedPackages(this)
+        blockedPackages = BlockerStore.blockedPackages(this) - ProtectedPackages.of(this)
         if (blockedPackages.isEmpty()) {
             stopSession()
             return
@@ -244,7 +244,13 @@ class BlockerService : Service() {
             return
         }
 
-        if (current != null && current in blockedPackages && current != packageName) {
+        // The protected set is re-checked here too: a block started by an
+        // older build (or edited prefs) must never cover the phone.
+        if (current != null &&
+            current in blockedPackages &&
+            current != packageName &&
+            current !in ProtectedPackages.of(this)
+        ) {
             showOverlay(current)
         } else {
             removeOverlay()

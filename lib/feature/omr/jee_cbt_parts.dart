@@ -108,7 +108,7 @@ extension _JeeCbtParts on _JeeCbtScreenState {
 
   Widget _numericPanel(BuildContext context, int index) {
     final theme = Theme.of(context);
-    final entry = _numeric[index] ?? _emptyEntryFor(index);
+    final entry = _numeric.entryFor(index);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -144,115 +144,16 @@ extension _JeeCbtParts on _JeeCbtScreenState {
           ),
         ),
         const SizedBox(height: FeatureMetrics.omrSectionGap),
-        _keypad(),
-      ],
-    );
-  }
-
-  Widget _keypad() {
-    const rows = <List<int>>[
-      <int>[1, 2, 3],
-      <int>[4, 5, 6],
-      <int>[7, 8, 9],
-    ];
-    return Column(
-      children: [
-        for (final row in rows)
-          Row(
-            children: [
-              for (final digit in row)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: _keypadButton(
-                      key: ValueKey('jee-key-$digit'),
-                      label: '$digit',
-                      onTap: () => _enterDigit(digit),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        Row(
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: _keypadButton(
-                  key: const ValueKey('jee-key-0'),
-                  label: '0',
-                  onTap: () => _enterDigit(0),
-                ),
-              ),
-            ),
-            if (_entry.allowsDecimal)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.all(4),
-                  child: _keypadButton(
-                    key: const ValueKey('jee-key-dot'),
-                    label: '.',
-                    semanticsLabel: 'Decimal point',
-                    onTap: _enterDot,
-                  ),
-                ),
-              ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: _keypadButton(
-                  key: const ValueKey('jee-key-sign'),
-                  label: '±',
-                  semanticsLabel: 'Toggle sign',
-                  onTap: _toggleSign,
-                ),
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: _keypadButton(
-                  key: const ValueKey('jee-key-backspace'),
-                  label: '⌫',
-                  semanticsLabel: 'Backspace',
-                  onTap: _backspace,
-                ),
-              ),
-            ),
-          ],
-        ),
-        Row(
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: _keypadButton(
-                  key: const ValueKey('jee-key-clear'),
-                  label: 'Clear',
-                  onTap: _clearNumeric,
-                ),
-              ),
-            ),
-          ],
+        NumericKeypad(
+          decimal: _entry.allowsDecimal,
+          onDigit: (digit) =>
+              _numericAction(() => _numeric.enterDigit(digit)),
+          onDot: () => _numericAction(_numeric.enterDot),
+          onSign: () => _numericAction(_numeric.toggleSign),
+          onBackspace: () => _numericAction(_numeric.backspace),
+          onClear: () => _numericAction(_numeric.clearEntry),
         ),
       ],
-    );
-  }
-
-  Widget _keypadButton({
-    required Key key,
-    required String label,
-    String? semanticsLabel,
-    required VoidCallback onTap,
-  }) {
-    return OutlinedButton(
-      key: key,
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(FeatureMetrics.controlHeight),
-      ),
-      // A screen reader would otherwise read the glyph itself ("±", "⌫").
-      child: Text(label, semanticsLabel: semanticsLabel),
     );
   }
 

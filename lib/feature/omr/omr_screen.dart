@@ -275,11 +275,33 @@ class _OmrScreenState extends State<OmrScreen> {
       // resumed attempt applies it.
       final keysKey = paperKeysSetting(paper.paperId);
       if (await widget.settings.getJson(keysKey) == null) {
-        await widget.settings.setJson(keysKey, encodePaperKeys(paper));
+        await widget.settings.setJson(
+          keysKey,
+          encodePaperKeys(paper, identity: _storedIdentity(paper)),
+        );
       }
     } catch (_) {
       // The attempt still starts; only resuming is lost.
     }
+  }
+
+  /// The content identity a stored paper body re-parses to.
+  ///
+  /// Key edits are stored against this, never against the edited paper: a
+  /// resume re-parses the stored raw body and then applies the edits, so an
+  /// edited fingerprint would reject them - and the attempt draft with them
+  /// (r96/r104 panels).
+  String _storedIdentity(PaperImport paper) {
+    final raw = _paperRaw;
+    if (raw == null) return paperContentFingerprint(paper);
+    final reparsed = PaperImportParser.parse(
+      raw,
+      knownSyllabusIds: const <String>{},
+    );
+    final base = reparsed.paper;
+    return base == null
+        ? paperContentFingerprint(paper)
+        : paperContentFingerprint(base);
   }
 
   /// Clears the stored paper once no unfinished draft references it.
@@ -801,20 +823,10 @@ class _OmrScreenState extends State<OmrScreen> {
     // resume re-parses the raw body and then applies these keys, so the
     // edited fingerprint would never match and the edits - and with them the
     // attempt draft - were silently dropped (r96 panel).
-    var identity = paperContentFingerprint(paper);
-    final raw = _paperRaw;
-    if (raw != null) {
-      final reparsed = PaperImportParser.parse(
-        raw,
-        knownSyllabusIds: const <String>{},
-      );
-      final base = reparsed.paper;
-      if (base != null) identity = paperContentFingerprint(base);
-    }
     try {
       await widget.settings.setJson(
         paperKeysSetting(paper.paperId),
-        encodePaperKeys(_paper!, identity: identity),
+        encodePaperKeys(_paper!, identity: _storedIdentity(paper)),
       );
     } catch (_) {
       // The attempt still uses the edited paper in memory.

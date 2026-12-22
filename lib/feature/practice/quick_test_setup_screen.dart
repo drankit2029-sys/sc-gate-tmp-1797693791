@@ -7,6 +7,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/question/question.dart';
 import '../../core/syllabus/syllabus_seed.dart';
 import '../../data/repositories/question_repository.dart';
 import '../../data/repositories/study_repository.dart';
@@ -48,6 +49,7 @@ class QuickTestSetupScreen extends StatefulWidget {
     this.examFilter,
     this.seedLoader,
     this.now,
+    this.onAddMistake,
   });
 
   final QuestionRepository questions;
@@ -62,6 +64,9 @@ class QuickTestSetupScreen extends StatefulWidget {
 
   /// Clock for the session seed; tests pin it.
   final DateTime Function()? now;
+
+  /// Files a wrong quick-test answer as a Vault card; null hides it.
+  final Future<void> Function(Question)? onAddMistake;
 
   @override
   State<QuickTestSetupScreen> createState() => _QuickTestSetupScreenState();
@@ -108,6 +113,7 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
               ? null
               : quickTestDifficultyBands[_difficulty!],
           chapterIds: _chapters.isEmpty ? null : Set<String>.of(_chapters),
+          onAddMistake: widget.onAddMistake,
           sessionSeed: now.millisecondsSinceEpoch & 0x7fffffff,
         ),
       ),

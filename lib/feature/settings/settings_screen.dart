@@ -207,7 +207,37 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _backupBusy = true;
       _backupBusyLabel = busyLabel;
     });
+    // A modal barrier over the whole shell, not just this screen: every tab
+    // stays mounted during an import, and a grade tapped on a stale card
+    // would be written into the replaced profile (r104 panel). The dialog
+    // closes when the action does.
+    final rootNavigator = Navigator.of(context, rootNavigator: true);
+    var barrierShown = false;
     try {
+      unawaited(
+        showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          useRootNavigator: true,
+          builder: (context) => PopScope(
+            canPop: false,
+            child: AlertDialog(
+              content: Row(
+                children: [
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(child: Text(busyLabel)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      barrierShown = true;
       final message = await action();
       if (!mounted) return false;
       if (message != null) {
@@ -224,6 +254,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _showMessage('$failurePrefix: $error');
       return false;
     } finally {
+      if (barrierShown && rootNavigator.mounted) rootNavigator.pop();
       if (mounted) setState(() => _backupBusy = false);
     }
   }

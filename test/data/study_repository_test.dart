@@ -443,6 +443,9 @@ void main() {
     final local = now.toLocal();
     expect(dates.single.day, DateTime(local.year, local.month, local.day));
     expect(dates.single.count, 3);
+    // The mock counts once as activity but contributes no question rows
+    // here, so the goal-facing sum is the two question-level rows.
+    expect(dates.single.questionCount, 2);
   });
 
   test(

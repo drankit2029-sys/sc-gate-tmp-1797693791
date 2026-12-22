@@ -484,6 +484,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               active: tabVisible,
               progress: widget.progress,
               seedFuture: _seedFuture,
+              track: _examProfile?.track,
             ),
           ),
           const SizedBox(height: FeatureMetrics.sectionGap),
@@ -1333,9 +1334,12 @@ class _TodayGoalCardState extends State<_TodayGoalCard> {
         final todayStart = DateTime(now.year, now.month, now.day);
         // The day rows carry their own counts: today's completed work is
         // the sum of the counts on days from today on.
+        // Questions, not raw activity: a finished mock adds one activity
+        // row but its questions are already counted one by one, and the
+        // goal is set in questions a day (r104 panel).
         final completed = (datesSnapshot.data ?? const <ActivityDay>[])
             .where((entry) => !entry.day.isBefore(todayStart))
-            .fold<int>(0, (sum, entry) => sum + entry.count);
+            .fold<int>(0, (sum, entry) => sum + entry.questionCount);
         final today = TodaySnapshot(goalTotal: _goal, completed: completed);
         return Card(
           key: const ValueKey('dashboard-today'),
@@ -1356,10 +1360,15 @@ class _TodayGoalCardState extends State<_TodayGoalCard> {
                         value: today.goalFraction,
                         semanticsLabel: 'Today goal',
                       ),
-                      Text(
-                        '${(today.goalFraction * 100).round()}%',
-                        key: const ValueKey('dashboard-today-percent'),
-                        style: theme.textTheme.labelSmall,
+                      // Scale down, never clip (r104 panel): at 2x the
+                      // label wrapped and the Stack cut it.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '${(today.goalFraction * 100).round()}%',
+                          key: const ValueKey('dashboard-today-percent'),
+                          style: theme.textTheme.labelSmall,
+                        ),
                       ),
                     ],
                   ),
@@ -1373,7 +1382,7 @@ class _TodayGoalCardState extends State<_TodayGoalCard> {
                       const SizedBox(height: 4),
                       Text(today.headline),
                       Text(
-                        '${today.progressLabel} reviews',
+                        '${today.progressLabel} questions',
                         key: const ValueKey('dashboard-today-counts'),
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: scheme.onSurfaceVariant,
@@ -1670,10 +1679,15 @@ class _SyllabusCompletionCard extends StatefulWidget {
     required this.progress,
     required this.seedFuture,
     required this.active,
+    this.track,
   });
 
   final ProgressRepository progress;
   final Future<SyllabusSeed> seedFuture;
+
+  /// The student's exam target: completion counts only what it studies, so
+  /// a NEET student can reach 100% (r104 panel). Null counts everything.
+  final ExamTrack? track;
 
   /// See [_DueTodayCard.active].
   final bool active;
@@ -1727,8 +1741,12 @@ class _SyllabusCompletionCardState extends State<_SyllabusCompletionCard> {
                 value: '…',
               );
             }
-            final total = seed.items.length;
-            final done = seed.items
+            final trackTag = widget.track?.syllabusExam;
+            final scoped = trackTag == null
+                ? seed.items
+                : seed.itemsForExam(trackTag);
+            final total = scoped.length;
+            final done = scoped
                 .where((item) => (stages[item.id] ?? 0) >= syllabusStageCount)
                 .length;
             final percent = total == 0 ? 0 : (done / total * 100).round();

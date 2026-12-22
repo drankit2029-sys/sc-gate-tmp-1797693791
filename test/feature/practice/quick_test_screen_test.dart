@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:study_companion/core/theme/app_theme.dart';
 import 'package:study_companion/data/db/app_database.dart';
+import 'package:study_companion/core/question/question.dart';
 import 'package:study_companion/data/repositories/question_repository.dart';
 import 'package:study_companion/data/repositories/study_repository.dart';
 import 'package:study_companion/feature/practice/question_pack_loader.dart';
@@ -420,6 +421,49 @@ void main() {
     expect(find.textContaining('1 correct'), findsOneWidget);
     final attempts = await db.select(db.questionAttempts).get();
     expect(attempts.single.correct, isTrue);
+
+    await _unmount(tester);
+    await db.close();
+  });
+
+  testWidgets('wrong answers can be filed into the Vault from the results', (
+    tester,
+  ) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repo = QuestionRepository(db);
+    final filed = <Question>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appLightTheme(),
+        home: QuickTestScreen(
+          questions: repo,
+          questionCount: 1,
+          duration: const Duration(minutes: 15),
+          onAddMistake: (question) async => filed.add(question),
+          loader: QuestionPackLoader(
+            repository: repo,
+            bundle: FakePackBundle(content: _twoQuestionPack),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // A wrong option, then submit: the results offer the Vault action.
+    await tester.tap(find.byKey(const ValueKey('quick-test-option-B')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('quick-test-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('quick-test-confirm')));
+    await tester.pumpAndSettle();
+
+    final action = find.byKey(const ValueKey('quick-test-add-mistakes'));
+    expect(action, findsOneWidget);
+    await tester.ensureVisible(action);
+    await tester.tap(action);
+    await tester.pumpAndSettle();
+
+    expect(filed, hasLength(1));
 
     await _unmount(tester);
     await db.close();
