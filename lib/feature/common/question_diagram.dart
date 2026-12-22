@@ -57,7 +57,9 @@ class QuestionDiagram extends StatelessWidget {
                 asset,
                 key: imageKey,
                 fit: BoxFit.contain,
-                semanticLabel: alt,
+                // The Semantics wrapper above already speaks the label;
+                // the image's own label announced it twice (r105 panel).
+                excludeFromSemantics: true,
                 errorBuilder: (context, error, stack) => Padding(
                   padding: const EdgeInsets.all(12),
                   child: Row(

@@ -114,17 +114,23 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                       header: true,
                       child: SelectableText(text, style: textTheme.titleSmall),
                     ),
-                    PolicyBullet(:final text) => Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('•  ', style: textTheme.bodyMedium),
-                        Expanded(
-                          child: SelectableText(
-                            text,
-                            style: textTheme.bodyMedium,
+                    // One node: the glyph alone was its own focus stop
+                    // before every paragraph (r105 panel).
+                    PolicyBullet(:final text) => MergeSemantics(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          ExcludeSemantics(
+                            child: Text('•  ', style: textTheme.bodyMedium),
                           ),
-                        ),
-                      ],
+                          Expanded(
+                            child: SelectableText(
+                              text,
+                              style: textTheme.bodyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     PolicyParagraph(:final text) => SelectableText(
                       text,

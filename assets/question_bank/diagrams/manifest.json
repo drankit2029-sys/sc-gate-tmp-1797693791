@@ -742,5 +742,305 @@
     "family": "dicot-root-bundle",
     "caption": "Master Summary Matrix: Dicot Root Bundle",
     "omitted": []
+  },
+  "phy115_smdd_density_cross_section.png": {
+    "family": "mi-same-mass-different-density",
+    "caption": "Moving mass radially outward increases moment of inertia I = beta M R^2 even when M and R stay constant.",
+    "omitted": []
+  },
+  "phy115_smdd_beta_bars.png": {
+    "family": "mi-same-mass-different-density",
+    "caption": "Higher mass concentration near the outer boundary increases both beta and K/R.",
+    "omitted": []
+  },
+  "phy115_smdd_power_law_curve.png": {
+    "family": "mi-same-mass-different-density",
+    "caption": "Increasing exponent n shifts mass outward, driving beta asymptotically toward the hollow shell/ring limit.",
+    "omitted": []
+  },
+  "phy115_smdd_I_lookup_grid.png": {
+    "family": "mi-same-mass-different-density",
+    "caption": "Direct numeric read-off of moment of inertia I from MR^2 and density distribution coefficient beta.",
+    "omitted": []
+  },
+  "phy115_smdd_density_traps.png": {
+    "family": "mi-same-mass-different-density",
+    "caption": "Avoid assuming equal (M, R) means equal I, or confusing disc and sphere density exponents.",
+    "omitted": []
+  },
+  "phy115_smdd_incline_audit.png": {
+    "family": "mi-same-mass-different-density",
+    "caption": "Energy conservation gives smaller acceleration for bodies whose mass lies farther from the axis.",
+    "omitted": []
+  },
+  "phy115_smdd_composite_disc_measure.png": {
+    "family": "mi-same-mass-different-density",
+    "caption": "Placing denser iron at the outer rim increases I strictly above both the uniform disc and the iron-core disc.",
+    "omitted": []
+  },
+  "phy115_smdd_matrix_panel.png": {
+    "family": "mi-same-mass-different-density",
+    "caption": "Canonical equal-mass, equal-radius bodies arranged in increasing order of moment of inertia.",
+    "omitted": []
+  },
+  "phy115_sqla_axes_panel.png": {
+    "family": "mi-square-lamina-axes",
+    "caption": "Complete set of standard in-plane and perpendicular axes for a uniform square lamina.",
+    "omitted": []
+  },
+  "phy115_sqla_coeff_bars.png": {
+    "family": "mi-square-lamina-axes",
+    "caption": "Parallel axis displacement adds (d/a)^2 to the baseline CM coefficient.",
+    "omitted": []
+  },
+  "phy115_sqla_theorem_slope.png": {
+    "family": "mi-square-lamina-axes",
+    "caption": "Both parallel-axis linearity (slope 1) and rotational invariance about the center of a square lamina.",
+    "omitted": []
+  },
+  "phy115_sqla_I_lookup_grid.png": {
+    "family": "mi-square-lamina-axes",
+    "caption": "Direct numeric read-off for standard square lamina axes at multiples of Ma^2 = 12.",
+    "omitted": []
+  },
+  "phy115_sqla_theorem_traps.png": {
+    "family": "mi-square-lamina-axes",
+    "caption": "Verify CM reference and exact perpendicular distance d before applying the parallel axis theorem.",
+    "omitted": []
+  },
+  "phy115_sqla_theorem_audit.png": {
+    "family": "mi-square-lamina-axes",
+    "caption": "Direct parallel axis theorem requires one axis to pass through the center of mass.",
+    "omitted": []
+  },
+  "phy115_sqla_distance_measure.png": {
+    "family": "mi-square-lamina-axes",
+    "caption": "Exact lever-arm distances d from the center of mass determine every parallel-axis shift Md^2.",
+    "omitted": []
+  },
+  "phy115_sqla_matrix_panel.png": {
+    "family": "mi-square-lamina-axes",
+    "caption": "Four canonical square lamina axes for matching formulas and ratios.",
+    "omitted": []
+  },
+  "chem115_hl_01_diagram_based.png": {
+    "family": "hess-law",
+    "caption": "NCERT Hess's law of constant heat summation concept hub.",
+    "omitted": []
+  },
+  "chem115_hl_02_graph_interpretation.png": {
+    "family": "hess-law",
+    "caption": "Enthalpy level diagram and algebraic scaling effects in Hess's law.",
+    "omitted": []
+  },
+  "chem115_hl_03_experimental_design.png": {
+    "family": "hess-law",
+    "caption": "Hess's law indirect calorimetry 4-step workflow.",
+    "omitted": []
+  },
+  "chem115_hl_04_matrix_with_diagram.png": {
+    "family": "hess-law",
+    "caption": "Thermochemical operations and ΔH rules matrix visual.",
+    "omitted": []
+  },
+  "chem115_hl_05_num_graph_read.png": {
+    "family": "hess-law",
+    "caption": "Step and overall enthalpy bar chart for Hess's law numerical readout.",
+    "omitted": []
+  },
+  "chem115_hl_06_num_diagram_measure.png": {
+    "family": "hess-law",
+    "caption": "Labeled Hess's law triangular cycle diagram.",
+    "omitted": []
+  },
+  "chem115_hl_07_dual_diagram_compare.png": {
+    "family": "hess-law",
+    "caption": "Direct vs two-step pathway comparison for Hess's law.",
+    "omitted": []
+  },
+  "chem115_hl_08_abx_label.png": {
+    "family": "hess-law",
+    "caption": "Hess's law A + B = X labeling diagram.",
+    "omitted": []
+  },
+  "chem115_hf_01_diagram_based.png": {
+    "family": "hess-law-enthalpy-of-formation",
+    "caption": "NCERT enthalpy of formation via Hess's law concept hub.",
+    "omitted": []
+  },
+  "chem115_hf_02_graph_interpretation.png": {
+    "family": "hess-law-enthalpy-of-formation",
+    "caption": "Formation enthalpy Hess cycle and standard Δ_f H° bar chart.",
+    "omitted": []
+  },
+  "chem115_hf_03_experimental_design.png": {
+    "family": "hess-law-enthalpy-of-formation",
+    "caption": "Determining Δ_f H° from combustion enthalpies workflow.",
+    "omitted": []
+  },
+  "chem115_hf_04_matrix_with_diagram.png": {
+    "family": "hess-law-enthalpy-of-formation",
+    "caption": "Standard reference state vs non-zero allotrope Δ_f H° matrix visual.",
+    "omitted": []
+  },
+  "chem115_hf_05_num_graph_read.png": {
+    "family": "hess-law-enthalpy-of-formation",
+    "caption": "NCERT Δ_f H° bar chart for numerical readout.",
+    "omitted": []
+  },
+  "chem115_hf_06_num_diagram_measure.png": {
+    "family": "hess-law-enthalpy-of-formation",
+    "caption": "Methane combustion enthalpy cycle using Δ_f H° values.",
+    "omitted": []
+  },
+  "chem115_hf_07_dual_diagram_compare.png": {
+    "family": "hess-law-enthalpy-of-formation",
+    "caption": "Δ_f H° vs Δ_c H° Hess's law formula comparison.",
+    "omitted": []
+  },
+  "chem115_hf_08_abx_label.png": {
+    "family": "hess-law-enthalpy-of-formation",
+    "caption": "Δ_r H° = A − B = X labeling diagram.",
+    "omitted": []
+  },
+  "bio115-hs-overview-01.png": {
+    "family": "heartwood-sapwood",
+    "caption": "Heartwood & Sapwood T.S. Overview",
+    "omitted": []
+  },
+  "bio115-hs-props-chart-01.png": {
+    "family": "heartwood-sapwood",
+    "caption": "Heartwood vs Sapwood Properties Bar Chart",
+    "omitted": []
+  },
+  "bio115-hs-diagnostic-key-01.png": {
+    "family": "heartwood-sapwood",
+    "caption": "Heartwood vs Sapwood Diagnostic Key",
+    "omitted": []
+  },
+  "bio115-hs-deposition-mech-01.png": {
+    "family": "heartwood-sapwood",
+    "caption": "Heartwood Formation Mechanism",
+    "omitted": []
+  },
+  "bio115-hs-dual-compare-01.png": {
+    "family": "heartwood-sapwood",
+    "caption": "Young vs Old Dicot Stem Wood Comparison",
+    "omitted": []
+  },
+  "bio115-hs-abx-label-01.png": {
+    "family": "heartwood-sapwood",
+    "caption": "A/B/X Labeled Woody Stem T.S.",
+    "omitted": []
+  },
+  "bio115-hs-omission-schematic-01.png": {
+    "family": "heartwood-sapwood",
+    "caption": "Heartwood Omission Schematic",
+    "omitted": []
+  },
+  "bio115-hs-audit-view-01.png": {
+    "family": "heartwood-sapwood",
+    "caption": "Heartwood/Sapwood Wrong Label Audit",
+    "omitted": []
+  },
+  "bio115-hs-4panel-sequence-01.png": {
+    "family": "heartwood-sapwood",
+    "caption": "4-Panel Wood Zonation Sequence",
+    "omitted": []
+  },
+  "bio115-hs-function-map-01.png": {
+    "family": "heartwood-sapwood",
+    "caption": "Heartwood & Sapwood Function Map",
+    "omitted": []
+  },
+  "bio115-hs-pathway-missing-step-01.png": {
+    "family": "heartwood-sapwood",
+    "caption": "Heartwood Pathway Missing Step",
+    "omitted": []
+  },
+  "bio115-hs-direction-trap-01.png": {
+    "family": "heartwood-sapwood",
+    "caption": "Heartwood vs Sapwood Spatial Polarity Trap",
+    "omitted": []
+  },
+  "bio115-hs-traits-table-01.png": {
+    "family": "heartwood-sapwood",
+    "caption": "Heartwood vs Sapwood Comparison Table",
+    "omitted": []
+  },
+  "bio115-hs-master-matrix-01.png": {
+    "family": "heartwood-sapwood",
+    "caption": "Master Summary Matrix: Heartwood & Sapwood",
+    "omitted": []
+  },
+  "bio115-mt-overview-01.png": {
+    "family": "meristematic-tissues",
+    "caption": "Meristematic Tissues Overview",
+    "omitted": []
+  },
+  "bio115-mt-comparison-chart-01.png": {
+    "family": "meristematic-tissues",
+    "caption": "Meristem Types Comparison Chart",
+    "omitted": []
+  },
+  "bio115-mt-diagnostic-key-01.png": {
+    "family": "meristematic-tissues",
+    "caption": "Meristem Classification Key",
+    "omitted": []
+  },
+  "bio115-mt-regeneration-mech-01.png": {
+    "family": "meristematic-tissues",
+    "caption": "Intercalary Meristem Regeneration Mechanism",
+    "omitted": []
+  },
+  "bio115-mt-dual-compare-01.png": {
+    "family": "meristematic-tissues",
+    "caption": "Primary vs Secondary Growth Meristem Comparison",
+    "omitted": []
+  },
+  "bio115-mt-abx-label-01.png": {
+    "family": "meristematic-tissues",
+    "caption": "A/B/X Labeled Meristem Schematic",
+    "omitted": []
+  },
+  "bio115-mt-omission-schematic-01.png": {
+    "family": "meristematic-tissues",
+    "caption": "Intercalary Meristem Omission Schematic",
+    "omitted": []
+  },
+  "bio115-mt-audit-view-01.png": {
+    "family": "meristematic-tissues",
+    "caption": "Meristem Wrong Label Audit",
+    "omitted": []
+  },
+  "bio115-mt-4panel-sequence-01.png": {
+    "family": "meristematic-tissues",
+    "caption": "4-Panel Meristem Progression Sequence",
+    "omitted": []
+  },
+  "bio115-mt-function-map-01.png": {
+    "family": "meristematic-tissues",
+    "caption": "Meristem Structure-to-Function Map",
+    "omitted": []
+  },
+  "bio115-mt-pathway-missing-step-01.png": {
+    "family": "meristematic-tissues",
+    "caption": "Axillary Bud Pathway Missing Step",
+    "omitted": []
+  },
+  "bio115-mt-direction-trap-01.png": {
+    "family": "meristematic-tissues",
+    "caption": "Primary vs Secondary Meristem Trap",
+    "omitted": []
+  },
+  "bio115-mt-traits-table-01.png": {
+    "family": "meristematic-tissues",
+    "caption": "Three Meristem Types Comparison Table",
+    "omitted": []
+  },
+  "bio115-mt-master-matrix-01.png": {
+    "family": "meristematic-tissues",
+    "caption": "Master Summary Matrix: Meristematic Tissues",
+    "omitted": []
   }
 }

@@ -88,6 +88,7 @@ const List<String> kQuestionPackAssets = <String>[
   // chapters' questions without repeating ids or stems.
   'assets/question_bank/generated_wave111.json',
   'assets/question_bank/generated_wave114.json',
+  'assets/question_bank/generated_wave115.json',
   'assets/question_bank/authored_v1.json',
 ];
 

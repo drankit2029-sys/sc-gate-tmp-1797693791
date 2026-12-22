@@ -33,6 +33,7 @@ import '../../core/question/question.dart';
 import '../../data/repositories/question_repository.dart';
 import '../../data/repositories/study_repository.dart';
 import '../common/attempt_nav_bar.dart';
+import '../common/semantics_text.dart';
 import '../common/matrix_input.dart';
 import '../common/attempt_option_tile.dart';
 import '../common/attempt_question_card.dart';
@@ -967,7 +968,9 @@ class _OmrScreenState extends State<OmrScreen> {
         ),
         if (_error != null) ...[
           const SizedBox(height: FeatureMetrics.controlGap),
-          Text(
+          // A live region: an import error that only paints appears
+          // silently to a screen reader (r105 panel, WCAG 4.1.3).
+          LiveStatus(
             _error!,
             key: const ValueKey('omr-import-error'),
             style: TextStyle(color: errorTextOn(theme)),

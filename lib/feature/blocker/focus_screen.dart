@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../common/feature_metrics.dart';
+import '../common/semantics_text.dart';
 import '../common/page_width.dart';
 import '../common/motion.dart';
 import '../common/omr_timer.dart';
@@ -42,6 +43,10 @@ class FocusScreen extends StatefulWidget {
 
   /// Earned focus time granted by the "finished reviews" button.
   final Duration unlockMinutes;
+
+  /// Spoken form of an elapsed duration ('12 minutes 5 seconds').
+  String _spokenElapsed(Duration elapsed) =>
+      '${elapsed.inMinutes} minutes ${elapsed.inSeconds % 60} seconds';
 
   /// Refresh interval for the running elapsed timer and the unlock countdown.
   /// Tests pass [Duration.zero] so no periodic timer outlives `pumpAndSettle`.
@@ -687,11 +692,23 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
                                       padding: const EdgeInsets.only(
                                         top: FeatureMetrics.controlGap,
                                       ),
-                                      child: Text(
-                                        'Focused for '
-                                        '${_clock(DateTime.now().difference(_startedAt!))}',
-                                        key: const ValueKey('focus-elapsed'),
-                                        style: helperStyle,
+                                      child: Semantics(
+                                        label: 'Focused for',
+                                        value: _spokenElapsed(
+                                          DateTime.now().difference(
+                                            _startedAt!,
+                                          ),
+                                        ),
+                                        child: ExcludeSemantics(
+                                          child: Text(
+                                            'Focused for '
+                                            '${_clock(DateTime.now().difference(_startedAt!))}',
+                                            key: const ValueKey(
+                                              'focus-elapsed',
+                                            ),
+                                            style: helperStyle,
+                                          ),
+                                        ),
                                       ),
                                     ),
                             ),
@@ -891,7 +908,7 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
                     color: theme.colorScheme.errorContainer,
                     child: Padding(
                       padding: const EdgeInsets.all(FeatureMetrics.cardPadding),
-                      child: Text(
+                      child: LiveStatus(
                         _error!,
                         style: TextStyle(
                           color: theme.colorScheme.onErrorContainer,
@@ -1072,13 +1089,23 @@ class _FocusTimerCardState extends State<_FocusTimerCard>
           ),
         ),
         const SizedBox(height: FeatureMetrics.controlGap),
-        Text(
-          formatMmSs(_remaining),
-          key: const ValueKey('focus-timer-clock'),
-          textAlign: TextAlign.center,
-          style: theme.textTheme.displayMedium?.copyWith(
-            fontFeatures: const [FontFeature.tabularFigures()],
-            color: scheme.onSurface,
+        // The raw clock is punctuation to a screen reader: name it and
+        // give the value in words, like the quick-test timer (r105 panel).
+        Semantics(
+          label: 'Time remaining',
+          value:
+              '${_remaining.inMinutes} minutes '
+              '${_remaining.inSeconds % 60} seconds',
+          child: ExcludeSemantics(
+            child: Text(
+              formatMmSs(_remaining),
+              key: const ValueKey('focus-timer-clock'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.displayMedium?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+                color: scheme.onSurface,
+              ),
+            ),
           ),
         ),
         const SizedBox(height: FeatureMetrics.controlGap),

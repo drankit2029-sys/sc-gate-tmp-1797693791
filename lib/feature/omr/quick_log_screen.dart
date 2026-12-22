@@ -671,7 +671,6 @@ class _CountField extends StatelessWidget {
             IconButton(
               key: ValueKey('$keyPrefix-minus'),
               tooltip: 'Decrease $label',
-              visualDensity: VisualDensity.compact,
               onPressed: value > 0 ? () => onChanged(value - 1) : null,
               icon: const Icon(Icons.remove_circle_outline),
             ),
@@ -679,7 +678,6 @@ class _CountField extends StatelessWidget {
             IconButton(
               key: ValueKey('$keyPrefix-plus'),
               tooltip: 'Increase $label',
-              visualDensity: VisualDensity.compact,
               onPressed: () => onChanged(value + 1),
               icon: const Icon(Icons.add_circle_outline),
             ),
