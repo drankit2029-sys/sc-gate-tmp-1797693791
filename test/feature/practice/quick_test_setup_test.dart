@@ -82,6 +82,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('quick-setup-difficulty-Hard')));
     await tester.pump();
 
+    // The form is taller than the viewport: the lazy list has not built
+    // the Start button yet, so scroll to it (ensureVisible needs an element).
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('quick-setup-start')),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.byKey(const ValueKey('quick-setup-start')));
     // Two pumps: the push, then the route transition. pumpAndSettle would
     // chase the countdown ticker.
@@ -99,11 +106,51 @@ void main() {
     await _disposeStartedTest(tester);
   });
 
+  testWidgets('a subject chip starts a section test over its chapters', (
+    tester,
+  ) async {
+    await pumpSetup(tester);
+    final seed = await _realSeed();
+    final physics = {
+      for (final item in seed.items)
+        if (item.subject == 'Physics') item.id,
+    };
+    expect(physics, isNotEmpty);
+
+    final chip = find.byKey(const ValueKey('quick-setup-subject-Physics'));
+    await tester.ensureVisible(chip);
+    await tester.tap(chip);
+    await tester.pump();
+    // The form is taller than the viewport: the lazy list has not built
+    // the Start button yet, so scroll to it (ensureVisible needs an element).
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('quick-setup-start')),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.byKey(const ValueKey('quick-setup-start')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final screen = tester.widget<QuickTestScreen>(find.byType(QuickTestScreen));
+    // A section test: exactly the subject's chapters, nothing else.
+    expect(screen.chapterIds, physics);
+
+    await _disposeStartedTest(tester);
+  });
+
   testWidgets('untimed starts a sitting with no time limit', (tester) async {
     await pumpSetup(tester);
 
     await tester.tap(find.byKey(const ValueKey('quick-setup-untimed')));
     await tester.pump();
+    // The form is taller than the viewport: the lazy list has not built
+    // the Start button yet, so scroll to it (ensureVisible needs an element).
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('quick-setup-start')),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.byKey(const ValueKey('quick-setup-start')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -123,6 +170,15 @@ void main() {
   testWidgets('the chapter picker narrows the test', (tester) async {
     await pumpSetup(tester);
 
+    // scrollUntilVisible stops as soon as the widget exists (it may still
+    // be off-screen in the cache area), so drag the form up first and only
+    // then ensure the button is really visible before tapping.
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('quick-setup-chapters')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('quick-setup-chapters')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -137,6 +193,13 @@ void main() {
 
     expect(find.text('1 chapter selected'), findsOneWidget);
 
+    // The form is taller than the viewport: the lazy list has not built
+    // the Start button yet, so scroll to it (ensureVisible needs an element).
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('quick-setup-start')),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.byKey(const ValueKey('quick-setup-start')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

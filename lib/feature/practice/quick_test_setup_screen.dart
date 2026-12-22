@@ -5,6 +5,8 @@
 /// only option (r92 panel: no sectional or custom tests).
 library;
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/question/question.dart';
@@ -82,12 +84,36 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
   late final Future<SyllabusSeed> _seed =
       (widget.seedLoader ?? loadSyllabusSeed)();
 
+  /// One subject makes a quick test a section test (JEE/NEET papers are
+  /// sat section by section); null draws from every subject.
+  String? _subject;
+  List<String> _subjects = const <String>[];
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadSubjects());
+  }
+
+  Future<void> _loadSubjects() async {
+    try {
+      final seed = await _seed;
+      final subjects = <String>{
+        for (final item in seed.items) item.subject,
+      }.toList()..sort();
+      if (mounted) setState(() => _subjects = subjects);
+    } catch (_) {
+      // An unreadable seed only hides the chips; the test still starts.
+    }
+  }
+
   Future<void> _pickChapters() async {
     final seed = await _seed;
     if (!mounted) return;
     final picked = await Navigator.of(context).push<Set<String>>(
       MaterialPageRoute<Set<String>>(
-        builder: (context) => _ChapterPicker(seed: seed, initial: _chapters),
+        builder: (context) =>
+            _ChapterPicker(seed: seed, initial: _chapters, subject: _subject),
       ),
     );
     if (picked == null || !mounted) return;
@@ -98,8 +124,18 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
     });
   }
 
-  void _start() {
+  Future<void> _start() async {
     final now = (widget.now ?? DateTime.now)();
+    var chapterIds = _chapters.isEmpty ? null : Set<String>.of(_chapters);
+    if (chapterIds == null && _subject != null) {
+      // A section test over every chapter of the subject.
+      final seed = await _seed;
+      chapterIds = <String>{
+        for (final item in seed.items)
+          if (item.subject == _subject) item.id,
+      };
+    }
+    if (!mounted) return;
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (context) => QuickTestScreen(
@@ -112,7 +148,7 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
           difficulties: _difficulty == null
               ? null
               : quickTestDifficultyBands[_difficulty!],
-          chapterIds: _chapters.isEmpty ? null : Set<String>.of(_chapters),
+          chapterIds: chapterIds,
           onAddMistake: widget.onAddMistake,
           sessionSeed: now.millisecondsSinceEpoch & 0x7fffffff,
         ),
@@ -176,6 +212,30 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
                 ),
             ],
           ),
+          if (_subjects.isNotEmpty) ...[
+            const SizedBox(height: FeatureMetrics.pageGap),
+            Heading('Subject', style: theme.textTheme.titleSmall),
+            const SizedBox(height: FeatureMetrics.controlGap),
+            Wrap(
+              spacing: FeatureMetrics.controlGap,
+              runSpacing: FeatureMetrics.controlGap,
+              children: [
+                ChoiceChip(
+                  key: const ValueKey('quick-setup-subject-any'),
+                  label: const Text('Any'),
+                  selected: _subject == null,
+                  onSelected: (_) => setState(() => _subject = null),
+                ),
+                for (final subject in _subjects)
+                  ChoiceChip(
+                    key: ValueKey('quick-setup-subject-$subject'),
+                    label: Text(subject),
+                    selected: _subject == subject,
+                    onSelected: (_) => setState(() => _subject = subject),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: FeatureMetrics.pageGap),
           Heading('Questions', style: theme.textTheme.titleSmall),
           const SizedBox(height: FeatureMetrics.controlGap),
@@ -250,10 +310,17 @@ class _QuickTestSetupScreenState extends State<QuickTestSetupScreen> {
 
 /// Full-screen multi-select of syllabus chapters, grouped by subject.
 class _ChapterPicker extends StatefulWidget {
-  const _ChapterPicker({required this.seed, required this.initial});
+  const _ChapterPicker({
+    required this.seed,
+    required this.initial,
+    this.subject,
+  });
 
   final SyllabusSeed seed;
   final Set<String> initial;
+
+  /// Narrows the list to one subject's chapters (the section chips).
+  final String? subject;
 
   @override
   State<_ChapterPicker> createState() => _ChapterPickerState();
@@ -275,9 +342,10 @@ class _ChapterPickerState extends State<_ChapterPicker> {
     final query = _search.text.trim().toLowerCase();
     final items = [
       for (final item in widget.seed.items)
-        if (query.isEmpty ||
-            item.title.toLowerCase().contains(query) ||
-            item.subject.toLowerCase().contains(query))
+        if ((widget.subject == null || item.subject == widget.subject) &&
+            (query.isEmpty ||
+                item.title.toLowerCase().contains(query) ||
+                item.subject.toLowerCase().contains(query)))
           item,
     ];
     return Scaffold(
