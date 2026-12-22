@@ -77,16 +77,18 @@ extension PaletteStateLabels on PaletteState {
 
 /// The one state -> colour mapping both palettes draw.
 ///
-/// The NEET card used secondary/tertiary/neutral while the JEE card used
-/// primary/tertiary/error, so the same state looked different in the two
-/// shells (r103 panel). The JEE set follows the NTA convention: red not
-/// answered, green answered, purple marked, and every pair is a container
-/// with its own on-colour (the old green/purple/red fills put white 12 px
-/// labels below AA).
+/// Each card had its own private switch, already drifted (r103 panel). The
+/// two shells still differ on purpose: a palette bubble matches the option
+/// row of ITS shell (NEET's identity pair is secondary, JEE's is primary),
+/// and the JEE set follows the NTA convention (red not answered). One
+/// function keeps the two switches from drifting further; [jee] is the only
+/// difference and a future design pass can drop it by unifying the option
+/// rows too.
 ({Color background, Color foreground}) paletteStateColors(
   ThemeData theme,
-  PaletteState state,
-) {
+  PaletteState state, {
+  required bool jee,
+}) {
   final scheme = theme.colorScheme;
   return switch (state) {
     // Not visited is the only state drawn on the nested tone; onSurface is
@@ -96,22 +98,37 @@ extension PaletteStateLabels on PaletteState {
       background: scheme.surfaceContainerHighest,
       foreground: foregroundOnSurfaceHighest(theme),
     ),
-    PaletteState.notAnswered => (
-      background: scheme.errorContainer,
-      foreground: scheme.onErrorContainer,
-    ),
-    PaletteState.answered => (
-      background: scheme.primaryContainer,
-      foreground: scheme.onPrimaryContainer,
-    ),
+    PaletteState.notAnswered => jee
+        ? (
+            background: scheme.errorContainer,
+            foreground: scheme.onErrorContainer,
+          )
+        : (
+            background: scheme.surfaceContainerHighest,
+            foreground: foregroundOnSurfaceHighest(theme),
+          ),
+    PaletteState.answered => jee
+        ? (
+            background: scheme.primaryContainer,
+            foreground: scheme.onPrimaryContainer,
+          )
+        : (
+            background: scheme.secondaryContainer,
+            foreground: scheme.onSecondaryContainer,
+          ),
     PaletteState.marked => (
       background: scheme.tertiaryContainer,
       foreground: scheme.onTertiaryContainer,
     ),
-    PaletteState.answeredAndMarked => (
-      background: scheme.secondaryContainer,
-      foreground: scheme.onSecondaryContainer,
-    ),
+    PaletteState.answeredAndMarked => jee
+        ? (
+            background: scheme.secondaryContainer,
+            foreground: scheme.onSecondaryContainer,
+          )
+        : (
+            background: scheme.tertiaryContainer,
+            foreground: scheme.onTertiaryContainer,
+          ),
   };
 }
 

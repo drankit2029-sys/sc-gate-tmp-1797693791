@@ -58,7 +58,7 @@ class AttemptPaletteCard extends StatelessWidget {
                   paletteLegend(
                     theme,
                     state,
-                    paletteStateColors(theme, state).background,
+                    paletteStateColors(theme, state, jee: false).background,
                   ),
               ],
             ),
@@ -185,7 +185,7 @@ class AttemptPaletteCard extends StatelessWidget {
       visited: visited.contains(index),
       current: current,
     );
-    final colors = paletteStateColors(theme, state);
+    final colors = paletteStateColors(theme, state, jee: false);
     final background = colors.background;
     final foreground = colors.foreground;
     return PaletteBubble(

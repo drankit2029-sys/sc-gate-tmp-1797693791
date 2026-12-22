@@ -141,7 +141,7 @@ class JeePaletteCard extends StatelessWidget {
 
   (Color, Color) _paletteColors(ThemeData theme, PaletteState state) {
     // One mapping for both shells (r103 panel).
-    final colors = paletteStateColors(theme, state);
+    final colors = paletteStateColors(theme, state, jee: true);
     return (colors.background, colors.foreground);
   }
 
