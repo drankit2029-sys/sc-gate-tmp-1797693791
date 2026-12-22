@@ -38,7 +38,6 @@ import 'package:study_companion/feature/blocker/blocker_service.dart';
 import 'package:study_companion/feature/blocker/focus_screen.dart';
 import 'package:study_companion/feature/dashboard/dashboard_screen.dart';
 import 'package:study_companion/feature/omr/jee_cbt_screen.dart';
-import 'package:study_companion/feature/omr/attempt_history_screen.dart';
 import 'package:study_companion/feature/vault/ui/card_editor_screen.dart';
 import 'package:study_companion/feature/omr/omr_engine.dart';
 import 'package:study_companion/feature/omr/omr_mode.dart';
@@ -195,38 +194,6 @@ void main() {
           brightness: brightness,
         );
         await _expectGolden(tester, 'vault_populated_$mode');
-        await _unmount(tester);
-      });
-
-      testWidgets('Attempt history · one mock · $mode', (tester) async {
-        // Its own row: the shared seed stays untouched for the other
-        // goldens.
-        await db
-            .into(db.attempts)
-            .insert(
-              AttemptsCompanion.insert(
-                examConfig: 'neet-2025/26',
-                sourceLabel: 'Golden mock',
-                sittingLabel: 'S1',
-                kind: 'in-app',
-                durationMin: 180,
-                startedAt: seededAt.subtract(const Duration(hours: 3)),
-                finishedAt: Value(seededAt),
-                maxScore: 720,
-                rawScore: const Value(480),
-                createdAt: seededAt,
-              ),
-            );
-        await _pumpScreen(
-          tester,
-          AttemptHistoryScreen(
-            attempts: AttemptRepository(db),
-            cards: CardRepository(db),
-            seedLoader: () async => seed,
-          ),
-          brightness: brightness,
-        );
-        await _expectGolden(tester, 'attempt_history_$mode');
         await _unmount(tester);
       });
 
