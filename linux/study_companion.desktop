@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Study Companion
+Comment=NEET/JEE study companion
+Exec=study_companion
+Icon=study_companion
+Terminal=false
+Type=Application
+Categories=Education;Languages=en;

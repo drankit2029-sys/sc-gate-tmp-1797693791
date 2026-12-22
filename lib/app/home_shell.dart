@@ -509,7 +509,6 @@ class _StorageWarningBanner extends StatelessWidget {
                           ),
                           child: const Text('Storage settings'),
                         ),
-
                       ],
                     ),
                   ],

@@ -191,10 +191,11 @@ class _CaptureScreenState extends State<CaptureScreen>
     try {
       outcome = await widget.permissionService.check(PermissionKind.camera);
     } catch (_) {
-      // No permission plugin on this platform (desktop/web): still explain
-      // in-app before the browser's own prompt instead of cold-starting it,
-      // but never offer Open settings - the deep link returns false there
-      // (round 34 panel).
+      // The permission plugin cannot answer for the camera on this
+      // platform (desktop, or web without camera permission support):
+      // still explain in-app before the browser's own prompt instead of
+      // cold-starting it, but never offer Open settings - the deep link
+      // returns false there (round 34 panel).
       final choice = await _showPermissionDialog(
         decidePermissionAction(
           kind: PermissionKind.camera,

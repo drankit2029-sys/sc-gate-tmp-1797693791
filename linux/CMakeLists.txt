@@ -126,3 +126,11 @@ if(NOT CMAKE_BUILD_TYPE MATCHES "Debug")
   install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
     COMPONENT Runtime)
 endif()
+
+# Desktop integration inside the bundle: a launcher entry and the app icon,
+# so a Linux install is not just a bare binary (r103 panel).
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/study_companion.desktop"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/share/applications")
+install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/study_companion.png"
+  DESTINATION "${CMAKE_INSTALL_PREFIX}/share/icons/hicolor/256x256/apps"
+  RENAME study_companion.png)

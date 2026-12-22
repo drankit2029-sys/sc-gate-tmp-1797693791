@@ -6,8 +6,8 @@ import 'capture_services.dart';
 /// Creates a [CaptureCamera] backed by the first back-facing device camera.
 ///
 /// Throws [CaptureCameraUnavailable] when the plugin has no implementation
-/// (desktop/web) or the device has no camera; the flow catches it and shows
-/// the gallery fallback.
+/// (desktop - web has the endorsed camera_web implementation) or the device
+/// has no camera; the flow catches it and shows the gallery fallback.
 Future<CaptureCamera> createDeviceCamera() async {
   final cameras = await availableCameras();
   if (cameras.isEmpty) {
