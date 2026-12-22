@@ -697,8 +697,6 @@ class AppDatabase extends _$AppDatabase {
       ' ORDER BY r.reviewed_at DESC, r.id DESC LIMIT 1) AS last_reviewed_at, '
       '(SELECT r.state_after FROM reviews r WHERE r.card_id = c.id '
       ' ORDER BY r.reviewed_at DESC, r.id DESC LIMIT 1) AS state_after, '
-      '(SELECT r.scheduled_days_before FROM reviews r WHERE r.card_id = c.id '
-      ' ORDER BY r.reviewed_at DESC, r.id DESC LIMIT 1) AS scheduled_before, '
       'c.due_at AS due_at, '
       '(SELECT COUNT(*) FROM reviews r WHERE r.card_id = c.id) '
       ' AS review_count, '

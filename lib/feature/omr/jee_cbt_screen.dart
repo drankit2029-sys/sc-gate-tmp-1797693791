@@ -38,7 +38,6 @@ import '../syllabus/chapter_titles.dart';
 import '../syllabus/syllabus_seed_loader.dart';
 import 'attempt_draft.dart';
 import 'attempt_draft_autosave.dart';
-import 'attempt_history_screen.dart';
 import 'attempt_lifecycle.dart';
 import 'attempt_submit.dart';
 import 'attempt_timer_header.dart';
@@ -47,7 +46,7 @@ import 'leave_guard.dart';
 import 'numeric_entry.dart';
 import 'omr_engine.dart';
 import 'omr_mode.dart';
-import 'omr_result_view.dart';
+import 'omr_result_wiring.dart';
 
 part 'jee_cbt_parts.dart';
 
@@ -494,26 +493,17 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
                 )
               : KeyedSubtree(
                   key: const ValueKey('jee-result'),
-                  child: OmrResultView(
+                  child: omrResultView(
+                    context,
                     result: result,
                     paper: widget.paper,
                     mode: OmrMode.full,
+                    timer: _timer,
+                    run: _run,
                     chapterTitles: _chapterTitles,
-                    showPerQuestionReview: true,
-                    timeSpent: _timer.snapshotTimeSpent(),
-                    saveError: _run.saveError,
-                    draftSaved: _run.draftSaved,
                     onReattempt: _reattempt,
-                    onDone: () => Navigator.of(context).maybePop(),
-                    onAddWrongAnswersToVault:
-                        _run.savedAttemptId == null || widget.cards == null
-                        ? null
-                        : (wrong) => addWrongAnswersToVault(
-                            context,
-                            widget.cards!,
-                            _run.savedAttemptId!,
-                            wrong,
-                          ),
+                    cards: widget.cards,
+                    showPerQuestionReview: true,
                   ),
                 ),
         ),

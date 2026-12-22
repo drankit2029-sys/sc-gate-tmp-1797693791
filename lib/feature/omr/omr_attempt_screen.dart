@@ -481,25 +481,16 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
                 )
               : KeyedSubtree(
                   key: const ValueKey('omr-result'),
-                  child: OmrResultView(
+                  child: omrResultView(
+                    context,
                     result: result,
                     paper: _paper,
                     mode: widget.mode,
-                    timeSpent: _timer.snapshotTimeSpent(),
-                    saveError: _run.saveError,
-                    draftSaved: _run.draftSaved,
+                    timer: _timer,
+                    run: _run,
                     chapterTitles: _chapterTitles,
                     onReattempt: _reattempt,
-                    onDone: () => Navigator.of(context).maybePop(),
-                    onAddWrongAnswersToVault:
-                        _run.savedAttemptId == null || widget.cards == null
-                        ? null
-                        : (wrong) => addWrongAnswersToVault(
-                            context,
-                            widget.cards!,
-                            _run.savedAttemptId!,
-                            wrong,
-                          ),
+                    cards: widget.cards,
                   ),
                 ),
         ),
