@@ -131,7 +131,12 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       tickInterval: widget.tickInterval,
       canExpire: () => mounted && _run.result == null && !resumePromptOpen,
       onExpired: () => unawaited(_finishAttempt()),
-    )..start(hasQuestions: _questions.isNotEmpty);
+    );
+    _controller.onMutated = () {
+      _noteInteraction();
+      scheduleDraftSave();
+    };
+    _controller.start(hasQuestions: _questions.isNotEmpty);
     _startTimers();
     _settings = widget.settings;
     final seedLoader = widget.seedLoader;
@@ -314,29 +319,21 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   }
 
   void _selectOption(int option) {
-    AttemptMutations.selectOption(
-      _run.answers,
-      _run.index,
-      option,
-      multi: _questions[_run.index].isMultiKey,
+    setState(
+      () => _controller.selectOption(
+        option,
+        multi: _questions[_run.index].isMultiKey,
+      ),
     );
-    _noteInteraction();
-    scheduleDraftSave();
-    setState(() {});
   }
 
   void _clearAnswer() {
-    if (_run.answers[_run.index] == null) return;
-    AttemptMutations.clearAnswer(_run.answers, _run.index);
-    _noteInteraction();
-    scheduleDraftSave();
+    if (!_controller.clearAnswer()) return;
     setState(() {});
   }
 
   void _toggleMark() {
-    AttemptMutations.toggleMark(_run.answers, _run.index);
-    _noteInteraction();
-    scheduleDraftSave();
+    _controller.toggleMark();
     setState(() {});
   }
 

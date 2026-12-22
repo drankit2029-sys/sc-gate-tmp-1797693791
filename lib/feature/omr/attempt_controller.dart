@@ -53,6 +53,31 @@ class AttemptController {
   /// Whether an attempt is on screen (the clock exists only then).
   bool running = false;
 
+  /// Shell hook after every answer mutation: note the interaction, schedule
+  /// the draft save and rebuild. Set once by each shell.
+  VoidCallback? onMutated;
+
+  /// Selects [option] for the current question (a multi-correct question
+  /// toggles it, a single-choice one replaces the answer).
+  void selectOption(int option, {required bool multi}) {
+    AttemptMutations.selectOption(run.answers, run.index, option, multi: multi);
+    onMutated?.call();
+  }
+
+  /// Clears the current answer; returns whether there was one to clear.
+  bool clearAnswer() {
+    if (run.answers[run.index] == null) return false;
+    AttemptMutations.clearAnswer(run.answers, run.index);
+    onMutated?.call();
+    return true;
+  }
+
+  /// Flips the marked-for-review flag of the current question.
+  void toggleMark() {
+    AttemptMutations.toggleMark(run.answers, run.index);
+    onMutated?.call();
+  }
+
   /// Starts the sitting: stamps the start, opens the exam window and the
   /// answering clock, marks the first question, and marks the attempt
   /// running.

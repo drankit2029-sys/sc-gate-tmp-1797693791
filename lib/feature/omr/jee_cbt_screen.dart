@@ -123,7 +123,9 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       tickInterval: widget.tickInterval,
       canExpire: () => mounted && _run.result == null && !resumePromptOpen,
       onExpired: () => unawaited(_finishAttempt()),
-    )..start(hasQuestions: _questions.isNotEmpty);
+    );
+    _controller.onMutated = scheduleDraftSave;
+    _controller.start(hasQuestions: _questions.isNotEmpty);
     _startTicker();
     _settings = widget.settings;
     final seedLoader = widget.seedLoader;
@@ -282,14 +284,12 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   }
 
   void _selectOption(int option) {
-    AttemptMutations.selectOption(
-      _run.answers,
-      _run.index,
-      option,
-      multi: _questions[_run.index].isMultiKey,
+    setState(
+      () => _controller.selectOption(
+        option,
+        multi: _questions[_run.index].isMultiKey,
+      ),
     );
-    scheduleDraftSave();
-    setState(() {});
   }
 
   /// JEE Advanced numericals accept up to two decimals (official 2026
@@ -387,14 +387,13 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       // after Clear (r97 panel).
       _numeric[_run.index] = _emptyEntryFor(_run.index);
     }
-    AttemptMutations.clearAnswer(_run.answers, _run.index);
-    scheduleDraftSave();
+    _controller.clearAnswer();
     setState(() {});
   }
 
   void _toggleMark() {
     final unmarking = _run.answers[_run.index]?.isMarkedForReview ?? false;
-    AttemptMutations.toggleMark(_run.answers, _run.index);
+    _controller.toggleMark();
     final option = _run.answers[_run.index]?.option;
     final text = _run.answers[_run.index]?.numericText;
     // Unmarking a numeric answer must restore its numeric type, which the
@@ -404,7 +403,6 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     } else if (unmarking && option != null && _isNumeric(_run.index)) {
       _run.answers[_run.index] = Answer.numeric(option);
     }
-    scheduleDraftSave();
     setState(() {});
   }
 

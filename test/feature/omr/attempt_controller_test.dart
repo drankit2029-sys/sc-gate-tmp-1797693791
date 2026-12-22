@@ -50,6 +50,30 @@ void main() {
     expect(controller.run.visited, containsAll(<int>[0, 3]));
   });
 
+  test('the mutation trio goes through the run and fires the hook once', () {
+    final controller = build();
+    addTearDown(controller.dispose);
+    controller.start(hasQuestions: true);
+    var mutated = 0;
+    controller.onMutated = () => mutated++;
+
+    controller.selectOption(2, multi: false);
+    expect(controller.run.answers[0]?.option, 2);
+    expect(mutated, 1);
+
+    controller.toggleMark();
+    expect(controller.run.answers[0]?.isMarkedForReview, isTrue);
+    expect(mutated, 2);
+
+    expect(controller.clearAnswer(), isTrue);
+    expect(controller.run.answers[0], isNull);
+    expect(mutated, 3);
+
+    // Clearing an empty answer is a no-op, not a mutation.
+    expect(controller.clearAnswer(), isFalse);
+    expect(mutated, 3);
+  });
+
   test('stop ends the sitting and reattempt clears the run', () {
     final controller = build();
     addTearDown(controller.dispose);

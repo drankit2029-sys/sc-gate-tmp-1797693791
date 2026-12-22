@@ -357,6 +357,12 @@ void main() {
       expect(after.attemptsCount, 2);
       expect(after.streakWrong, 1);
       expect(after.streakCorrect, 0);
+
+      // The stored rows carry the graded score, not the column default:
+      // an omitted score used to store 1 for the wrong answer (r103).
+      final rows = await db.select(db.questionAttempts).get();
+      expect(rows.where((row) => row.correct).single.score, 1);
+      expect(rows.where((row) => !row.correct).single.score, 0);
     },
   );
 

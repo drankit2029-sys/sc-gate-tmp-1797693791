@@ -755,9 +755,15 @@ class QuestionRepository {
     required bool? correct,
     required DateTime now,
   }) async {
+    // The row and the mastery fold must agree: an omitted score took the
+    // column default (1), storing full credit for a wrong answer (r103
+    // panel). The graded score is authoritative, so it fills the gap.
+    final row = attempt.score.present
+        ? attempt
+        : attempt.copyWith(score: Value(score));
     late MasteryState next;
     await _db.transaction(() async {
-      await _db.into(_db.questionAttempts).insert(attempt);
+      await _db.into(_db.questionAttempts).insert(row);
       next = await _upsertMastery(
         topicKey: topicKey,
         score: score,
