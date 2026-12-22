@@ -71,6 +71,10 @@ void main() {
     PaperImport paper, {
     OmrMode mode = OmrMode.full,
     ThemeData? theme,
+    DateTime Function()? clock,
+    Duration tickInterval = Duration.zero,
+    Duration stallCheckInterval = const Duration(seconds: 30),
+    Duration stallThreshold = BurstDrill.stallThreshold,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -80,7 +84,10 @@ void main() {
           attempts: AttemptRepository(db),
           settings: SettingsRepository(db),
           mode: mode,
-          tickInterval: Duration.zero,
+          clock: clock,
+          tickInterval: tickInterval,
+          stallCheckInterval: stallCheckInterval,
+          stallThreshold: stallThreshold,
           seedLoader: () async => SyllabusSeed.parse(
             File('assets/syllabus_seed.json').readAsStringSync(),
           ),
@@ -780,6 +787,36 @@ void main() {
 
     expect(find.text('4 / 40'), findsOneWidget);
     expect(find.byKey(const ValueKey('omr-burst-review')), findsOneWidget);
+  });
+
+  testWidgets('a burst-drill stall opens the still-there prompt', (
+    tester,
+  ) async {
+    var now = DateTime(2026, 1, 2, 10);
+    await pumpAttempt(
+      tester,
+      loadFixture(),
+      mode: OmrMode.burstDrill,
+      clock: () => now,
+      tickInterval: const Duration(seconds: 1),
+      stallCheckInterval: const Duration(seconds: 1),
+      stallThreshold: const Duration(seconds: 3),
+    );
+
+    // No answer change for longer than the threshold: the prompt opens.
+    now = now.add(const Duration(seconds: 4));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text('Still there?'), findsOneWidget);
+
+    // "End set" closes the drill through the normal submit path.
+    await tester.tap(find.byKey(const ValueKey('omr-stall-end')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Still there?'), findsNothing);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
   });
 
   testWidgets('nested-tone text stays AA in dark mode', (tester) async {

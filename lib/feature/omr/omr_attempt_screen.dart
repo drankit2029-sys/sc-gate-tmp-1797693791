@@ -24,6 +24,8 @@ class OmrAttemptView extends StatefulWidget {
     this.clock,
     this.questions,
     this.burstOffset = 0,
+    this.stallCheckInterval = const Duration(seconds: 30),
+    this.stallThreshold = BurstDrill.stallThreshold,
     this.seedLoader,
     this.onAttemptSubmitted,
     this.resumeConfirmed = false,
@@ -54,6 +56,12 @@ class OmrAttemptView extends StatefulWidget {
   /// Where the burst drill starts in the paper (rotated across repeats).
   final int burstOffset;
 
+  /// How often the burst drill checks for a stall, and how long an idle
+  /// stretch counts as one. Injectable so a widget test can prove the
+  /// prompt without waiting minutes (r103 panel).
+  final Duration stallCheckInterval;
+  final Duration stallThreshold;
+
   /// Called once per successful submit (R2-12): the burst offset advances
   /// on submit, not on drill start, so an abandoned drill repeats its slice.
   final void Function()? onAttemptSubmitted;
@@ -80,7 +88,10 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   AttemptRun get _run => _controller.run;
   OmrTimer get _timer => _controller.timer;
   bool _stallPromptOpen = false;
-  DateTime _lastInteractionAt = DateTime.now();
+
+  /// The shell's wall clock: injected in tests, real otherwise.
+  DateTime get _now => widget.clock?.call() ?? DateTime.now();
+  late DateTime _lastInteractionAt;
 
   Timer? _stallTimer;
 
@@ -111,6 +122,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _lastInteractionAt = _now;
     final source = widget.paper;
     if (widget.mode == OmrMode.burstDrill) {
       _paper = PaperImport(
@@ -206,10 +218,9 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     if (widget.tickInterval <= Duration.zero) return;
 
     if (widget.mode == OmrMode.burstDrill) {
-      _stallTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      _stallTimer = Timer.periodic(widget.stallCheckInterval, (_) {
         if (!mounted || _run.result != null || _stallPromptOpen) return;
-        if (DateTime.now().difference(_lastInteractionAt) <
-            BurstDrill.stallThreshold) {
+        if (_now.difference(_lastInteractionAt) < widget.stallThreshold) {
           return;
         }
         _stallPromptOpen = true;
@@ -219,7 +230,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   }
 
   void _noteInteraction() {
-    _lastInteractionAt = DateTime.now();
+    _lastInteractionAt = _now;
   }
 
   @override
