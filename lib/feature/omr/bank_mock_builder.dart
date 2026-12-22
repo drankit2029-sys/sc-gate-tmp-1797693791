@@ -46,6 +46,11 @@ Future<BankMockBuild> buildBankMockPaper({
     // The shortfall message stays honest if the load fails.
   }
   final examTag = mockExamTag(pattern);
+  // One seed for the whole paper: the bank window and the section sampling
+  // must both use it, or "Paper variant #seed" selected a different window
+  // on every build and Shuffle was meaningless (r105 panel).
+  final effectiveSeed =
+      seed ?? (DateTime.now().millisecondsSinceEpoch & 0x7fffffff);
   // Every type some section can take, so a section is not starved by the
   // small SQL window (a section with no type restriction accepts all).
   final patternTypes = <String>{
@@ -60,6 +65,7 @@ Future<BankMockBuild> buildBankMockPaper({
       // subject dominated by another exam could otherwise starve this one.
       final rows = await questions.sampleQuestionsSpread(
         limit: samplePerSubject,
+        seed: effectiveSeed,
         subject: subject,
         exams: <String>{examTag},
         types: patternTypes.isEmpty ? null : patternTypes,
@@ -72,10 +78,18 @@ Future<BankMockBuild> buildBankMockPaper({
   final paper = buildMockPaper(
     bank: bank,
     pattern: pattern,
-    seed: seed ?? (DateTime.now().millisecondsSinceEpoch & 0x7fffffff),
+    seed: effectiveSeed,
     weights: weights,
-    accepts: (question) =>
-        isMockGradeable(question) && question.exam == examTag,
+    accepts: (question) {
+      if (!isMockGradeable(question) || question.exam != examTag) return false;
+      // JEE Main's Section B keypad is digits-only: a negative key would be
+      // unanswerable there (Advanced keeps them).
+      final answer = question.answer;
+      if (examTag == 'JEE_MAIN' && answer is NumericAnswer) {
+        return answer.value >= 0;
+      }
+      return true;
+    },
   );
   if (paper.questionCount == 0) {
     return const BankMockBuild(

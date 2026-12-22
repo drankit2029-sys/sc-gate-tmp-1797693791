@@ -550,17 +550,20 @@ Question parseQuestion(Map<String, Object?> json) {
   final type = QuestionType.fromCode(typeCode);
   if (type == null) throw QuestionParseException('unknown type "$typeCode"');
 
-  // Optional, but a typo is an error: falling back silently would present the
-  // question as a different format than the author meant (r100 panel).
+  // The format is a presentation label; the stored type is what grades.
+  // A code this build does not name yet (the bank adds formats faster than
+  // the app names them) is kept as the label and graded by the type's own
+  // mechanism, so nothing can be mis-graded. A KNOWN code that disagrees
+  // with the type is still an error: there the renderer and the answer
+  // model would disagree (r105 panel, keeping r100's rule).
   final rawFormat = json['formatCode'];
-  final format = rawFormat == null
-      ? null
-      : QuestionFormat.fromCode(rawFormat is String ? rawFormat : null);
-  if (rawFormat != null && format == null) {
-    throw QuestionParseException('unknown formatCode "$rawFormat"');
+  if (rawFormat != null && rawFormat is! String) {
+    throw const QuestionParseException('formatCode must be a string');
   }
-  // The mechanism the format grades with must be the one the stored type
-  // implies, or the renderer and the answer model disagree.
+  final formatCode = (rawFormat as String?)?.trim();
+  final format = formatCode == null || formatCode.isEmpty
+      ? null
+      : QuestionFormat.fromCode(formatCode);
   if (format != null &&
       format.mechanism != QuestionFormat.defaultForType(type).mechanism) {
     throw QuestionParseException(
@@ -770,7 +773,7 @@ Question parseQuestion(Map<String, Object?> json) {
     topicId: json['topicId'] is String ? json['topicId'] as String : null,
     conceptId: json['conceptId'] is String ? json['conceptId'] as String : null,
     type: type,
-    formatCode: format?.code,
+    formatCode: formatCode == null || formatCode.isEmpty ? null : formatCode,
     difficulty: rawDifficulty,
     stem: stem,
     imageAsset: imageAsset,

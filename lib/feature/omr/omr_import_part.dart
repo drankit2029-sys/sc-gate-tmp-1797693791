@@ -208,8 +208,12 @@ extension _OmrImportBody on _OmrScreenState {
                             ),
                           ),
                           icon: const Icon(Icons.workspaces_outlined),
-                          label: const Text(
-                            'JEE Advanced practice · 57 Q · 180 min',
+                          // Derived, never hand-written: the label said
+                          // 57 while the pattern sums to 69 (r105 panel).
+                          label: Text(
+                            'JEE Advanced practice · '
+                            '${jeeAdvancedPattern.sections.fold(0, (sum, spec) => sum + spec.count)} Q · '
+                            '${jeeAdvancedPattern.duration.inMinutes} min',
                           ),
                         ),
                       ],

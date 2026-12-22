@@ -79,16 +79,16 @@ class AttemptQuestionCard extends StatelessWidget {
                 if (marked)
                   Flexible(
                     child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: FeatureMetrics.controlGap,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.tertiaryContainer,
-                      borderRadius: BorderRadius.circular(
-                        FeatureMetrics.omrRadius,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: FeatureMetrics.controlGap,
+                        vertical: 4,
                       ),
-                    ),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.tertiaryContainer,
+                        borderRadius: BorderRadius.circular(
+                          FeatureMetrics.omrRadius,
+                        ),
+                      ),
                       child: Text(
                         'Marked for review',
                         style: theme.textTheme.labelSmall?.copyWith(

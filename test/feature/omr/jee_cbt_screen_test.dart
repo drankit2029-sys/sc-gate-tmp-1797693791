@@ -45,10 +45,13 @@ void main() {
   }
 
   /// One multi-key MCQ (A and C) and one Section-B integer.
-  PaperImport multiJeePaper() => PaperImport(
-    paperId: 'jee-multi',
+  PaperImport multiJeePaper({
+    String examConfig = ExamConfigs.jeeMain,
+    String paperId = 'jee-multi',
+  }) => PaperImport(
+    paperId: paperId,
     sourceLabel: 'JEE Multi',
-    examConfig: ExamConfigs.jeeMain,
+    examConfig: examConfig,
     sittingLabel: 'Session 1',
     durationMin: 60,
     marks: Marks.standard,
@@ -629,7 +632,8 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final paper = multiJeePaper();
+    // Advanced: only it has a sign key (Main's Section B is digits-only).
+    final paper = multiJeePaper(examConfig: ExamConfigs.jeeAdvanced);
     Future<void> open() async {
       await tester.pumpWidget(
         MaterialApp(
@@ -873,6 +877,39 @@ void main() {
     expect(chip('jee-matrix-B-D').selected, isTrue);
 
     await leave();
+  });
+
+  testWidgets('the sign key is Advanced-only', (tester) async {
+    // JEE Main Section B is NTA's digits-only integer keypad; only Advanced
+    // numericals can be negative (r105 panel).
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    Future<void> open(String exam, String paperId) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: JeeCbtScreen(
+            paper: multiJeePaper(examConfig: exam, paperId: paperId),
+            attempts: AttemptRepository(db),
+            settings: SettingsRepository(db),
+            tickInterval: Duration.zero,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tapKey(tester, const ValueKey('jee-palette-1'));
+    }
+
+    await open(ExamConfigs.jeeMain, 'jee-sign-main');
+    expect(find.byKey(const ValueKey('jee-key-sign')), findsNothing);
+
+    await open(ExamConfigs.jeeAdvanced, 'jee-sign-adv');
+    expect(find.byKey(const ValueKey('jee-key-sign')), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
   });
 
   testWidgets('current-question ring is separated from the bubble fill', (

@@ -83,9 +83,9 @@ String paperContentFingerprint(PaperImport paper) {
         ..write('\u0002')
         ..write(question.matrixColumns?.join(',') ?? '')
         ..write('\u0002')
-        ..write([
-          for (final row in rows) '$row:${mapping[row]!.join('+')}',
-        ].join(','));
+        ..write(
+          [for (final row in rows) '$row:${mapping[row]!.join('+')}'].join(','),
+        );
     }
   }
   return stableHash(buffer.toString()).toRadixString(16);

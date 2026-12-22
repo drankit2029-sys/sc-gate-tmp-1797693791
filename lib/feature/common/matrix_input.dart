@@ -114,8 +114,7 @@ class MatrixMatchGrid extends StatelessWidget {
                         // sound identical (r105 panel, like StatementGrid).
                         label: Text(
                           labelOf(col),
-                          semanticsLabel:
-                              '${labelOf(row)}: ${labelOf(col)}',
+                          semanticsLabel: '${labelOf(row)}: ${labelOf(col)}',
                         ),
                         selected: selected[row]?.contains(col) ?? false,
                         onSelected: onToggle == null

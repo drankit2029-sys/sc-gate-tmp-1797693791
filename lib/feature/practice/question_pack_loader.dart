@@ -84,6 +84,9 @@ const List<String> kQuestionPackAssets = <String>[
   'assets/question_bank/seed_questions.json',
   'assets/question_bank/generated_v1.json',
   'assets/question_bank/generated_v2.json',
+  // The owner's wave pipeline (Drive): each validated wave pack adds its
+  // chapters' questions without repeating ids or stems.
+  'assets/question_bank/generated_wave111.json',
   'assets/question_bank/authored_v1.json',
 ];
 

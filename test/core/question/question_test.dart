@@ -88,10 +88,11 @@ void main() {
       expect(named.format, QuestionFormat.assertionReason);
       // Absent: nothing stored, the type's default applies at read time.
       expect(parseQuestion(mcqJson()).formatCode, isNull);
-      expect(
-        () => parseQuestion(mcqJson()..['formatCode'] = 'NOPE'),
-        throwsA(isA<QuestionParseException>()),
-      );
+      // An unknown label is kept for display and graded by the type's own
+      // mechanism: the bank names formats this build does not know yet.
+      final unknown = parseQuestion(mcqJson()..['formatCode'] = 'NOPE');
+      expect(unknown.formatCode, 'NOPE');
+      expect(unknown.format, QuestionFormat.defaultForType(unknown.type));
       // An option-mechanism format cannot be stored under a numeric type.
       expect(
         () => parseQuestion(

@@ -1,146 +1,446 @@
 {
-  "right_triangle.png": {
-    "family": "geometry",
-    "caption": "Right triangle with the opposite side 3 and the adjacent side 4.",
-    "omitted": []
-  },
-  "punnett_aa.png": {
-    "family": "genetics",
-    "caption": "Punnett square for the cross Aa x Aa.",
-    "omitted": []
-  },
-  "series_circuit.png": {
-    "family": "circuit",
-    "caption": "Series circuit: a 20 V battery with R1 = 4 ohm and R2 = 6 ohm.",
-    "omitted": []
-  },
-  "circuit_series_full.png": {
-    "family": "circuit",
-    "caption": "Series circuit: battery V, resistors R1 and R2, switch.",
-    "omitted": []
-  },
-  "circuit_series_omit.png": {
-    "family": "circuit",
-    "caption": "The same series circuit with the R2 label and the switch left out - name what is missing.",
-    "omitted": [
-      "R2 label",
-      "switch"
-    ]
-  },
-  "circuit_parallel_new.png": {
-    "family": "circuit",
-    "caption": "New setup: R1 and R2 in parallel across the battery.",
-    "omitted": []
-  },
-  "ray_convex_full.png": {
-    "family": "ray-optics",
-    "caption": "Convex lens with object O, focal points F and three rays.",
-    "omitted": []
-  },
-  "ray_convex_omit.png": {
-    "family": "ray-optics",
-    "caption": "Convex lens with the focal points left out - locate F from the ray paths.",
-    "omitted": [
-      "focal points"
-    ]
-  },
-  "ray_concave_new.png": {
-    "family": "ray-optics",
-    "caption": "New setup: concave lens, rays diverging after refraction.",
-    "omitted": []
-  },
-  "freebody_incline_full.png": {
-    "family": "free-body",
-    "caption": "Block on a rough incline with weight, normal and friction drawn.",
-    "omitted": []
-  },
-  "freebody_incline_omit.png": {
-    "family": "free-body",
-    "caption": "The same block with every force label left out - name each force.",
-    "omitted": [
-      "force labels"
-    ]
-  },
-  "freebody_force_angle_new.png": {
-    "family": "free-body",
-    "caption": "New setup: a block on flat ground with a pulling force at angle theta.",
-    "omitted": []
-  },
-  "wave_snapshot_full.png": {
-    "family": "waves",
-    "caption": "A wave snapshot with amplitude A and wavelength lambda marked.",
-    "omitted": []
-  },
-  "wave_snapshot_omit.png": {
-    "family": "waves",
-    "caption": "The same wave with the A and lambda marks left out.",
-    "omitted": [
-      "amplitude mark",
-      "wavelength mark"
-    ]
-  },
-  "wave_beats_new.png": {
-    "family": "waves",
-    "caption": "New setup: two close frequencies produce a beats envelope.",
-    "omitted": []
-  },
-  "graph_vi.png": {
-    "family": "graph",
-    "caption": "V-I characteristic: a straight line through the origin, slope R.",
-    "omitted": []
-  },
-  "graph_pv_cycle.png": {
-    "family": "graph",
-    "caption": "A rectangular p-V cycle 1 -> 2 -> 1.",
-    "omitted": []
-  },
-  "energy_levels_full.png": {
-    "family": "energy-levels",
-    "caption": "Three energy levels with a photon emitted in a downward transition.",
-    "omitted": []
-  },
-  "energy_levels_omit.png": {
-    "family": "energy-levels",
-    "caption": "The same levels with the photon label left out - what is the arrow?",
-    "omitted": [
-      "photon label"
-    ]
-  },
-  "magnetic_wire_full.png": {
-    "family": "magnetism",
-    "caption": "A straight wire carrying current out of the page, with concentric field lines and the radius r marked.",
-    "omitted": []
-  },
-  "magnetic_wire_omit.png": {
-    "family": "magnetism",
-    "caption": "The same field lines with the labels left out - which way do they point?",
-    "omitted": [
-      "current and radius labels"
-    ]
-  },
-  "magnetic_loop_new.png": {
-    "family": "magnetism",
-    "caption": "New setup: the field of a current loop.",
-    "omitted": []
-  },
-  "motion_vt.png": {
-    "family": "graph",
-    "caption": "A v-t graph: the shaded area under the line is the distance.",
-    "omitted": []
-  },
-  "motion_xt_new.png": {
-    "family": "graph",
-    "caption": "New setup: an x-t graph for uniformly accelerated motion (a parabola).",
-    "omitted": []
-  },
-  "titration_strong.png": {
-    "family": "titration",
-    "caption": "pH against volume added for a strong acid-base titration; the equivalence point is marked.",
-    "omitted": []
-  },
-  "titration_weak_new.png": {
-    "family": "titration",
-    "caption": "New setup: the same titration with a weak acid - a lower starting pH and a shorter jump.",
-    "omitted": []
-  }
+ "right_triangle.png": {
+  "family": "geometry",
+  "caption": "Right triangle with the opposite side 3 and the adjacent side 4.",
+  "omitted": []
+ },
+ "punnett_aa.png": {
+  "family": "genetics",
+  "caption": "Punnett square for the cross Aa x Aa.",
+  "omitted": []
+ },
+ "series_circuit.png": {
+  "family": "circuit",
+  "caption": "Series circuit: a 20 V battery with R1 = 4 ohm and R2 = 6 ohm.",
+  "omitted": []
+ },
+ "circuit_series_full.png": {
+  "family": "circuit",
+  "caption": "Series circuit: battery V, resistors R1 and R2, switch.",
+  "omitted": []
+ },
+ "circuit_series_omit.png": {
+  "family": "circuit",
+  "caption": "The same series circuit with the R2 label and the switch left out - name what is missing.",
+  "omitted": [
+   "R2 label",
+   "switch"
+  ]
+ },
+ "circuit_parallel_new.png": {
+  "family": "circuit",
+  "caption": "New setup: R1 and R2 in parallel across the battery.",
+  "omitted": []
+ },
+ "ray_convex_full.png": {
+  "family": "ray-optics",
+  "caption": "Convex lens with object O, focal points F and three rays.",
+  "omitted": []
+ },
+ "ray_convex_omit.png": {
+  "family": "ray-optics",
+  "caption": "Convex lens with the focal points left out - locate F from the ray paths.",
+  "omitted": [
+   "focal points"
+  ]
+ },
+ "ray_concave_new.png": {
+  "family": "ray-optics",
+  "caption": "New setup: concave lens, rays diverging after refraction.",
+  "omitted": []
+ },
+ "freebody_incline_full.png": {
+  "family": "free-body",
+  "caption": "Block on a rough incline with weight, normal and friction drawn.",
+  "omitted": []
+ },
+ "freebody_incline_omit.png": {
+  "family": "free-body",
+  "caption": "The same block with every force label left out - name each force.",
+  "omitted": [
+   "force labels"
+  ]
+ },
+ "freebody_force_angle_new.png": {
+  "family": "free-body",
+  "caption": "New setup: a block on flat ground with a pulling force at angle theta.",
+  "omitted": []
+ },
+ "wave_snapshot_full.png": {
+  "family": "waves",
+  "caption": "A wave snapshot with amplitude A and wavelength lambda marked.",
+  "omitted": []
+ },
+ "wave_snapshot_omit.png": {
+  "family": "waves",
+  "caption": "The same wave with the A and lambda marks left out.",
+  "omitted": [
+   "amplitude mark",
+   "wavelength mark"
+  ]
+ },
+ "wave_beats_new.png": {
+  "family": "waves",
+  "caption": "New setup: two close frequencies produce a beats envelope.",
+  "omitted": []
+ },
+ "graph_vi.png": {
+  "family": "graph",
+  "caption": "V-I characteristic: a straight line through the origin, slope R.",
+  "omitted": []
+ },
+ "graph_pv_cycle.png": {
+  "family": "graph",
+  "caption": "A rectangular p-V cycle 1 -> 2 -> 1.",
+  "omitted": []
+ },
+ "energy_levels_full.png": {
+  "family": "energy-levels",
+  "caption": "Three energy levels with a photon emitted in a downward transition.",
+  "omitted": []
+ },
+ "energy_levels_omit.png": {
+  "family": "energy-levels",
+  "caption": "The same levels with the photon label left out - what is the arrow?",
+  "omitted": [
+   "photon label"
+  ]
+ },
+ "magnetic_wire_full.png": {
+  "family": "magnetism",
+  "caption": "A straight wire carrying current out of the page, with concentric field lines and the radius r marked.",
+  "omitted": []
+ },
+ "magnetic_wire_omit.png": {
+  "family": "magnetism",
+  "caption": "The same field lines with the labels left out - which way do they point?",
+  "omitted": [
+   "current and radius labels"
+  ]
+ },
+ "magnetic_loop_new.png": {
+  "family": "magnetism",
+  "caption": "New setup: the field of a current loop.",
+  "omitted": []
+ },
+ "motion_vt.png": {
+  "family": "graph",
+  "caption": "A v-t graph: the shaded area under the line is the distance.",
+  "omitted": []
+ },
+ "motion_xt_new.png": {
+  "family": "graph",
+  "caption": "New setup: an x-t graph for uniformly accelerated motion (a parabola).",
+  "omitted": []
+ },
+ "titration_strong.png": {
+  "family": "titration",
+  "caption": "pH against volume added for a strong acid-base titration; the equivalence point is marked.",
+  "omitted": []
+ },
+ "titration_weak_new.png": {
+  "family": "titration",
+  "caption": "New setup: the same titration with a weak acid - a lower starting pH and a shorter jump.",
+  "omitted": []
+ },
+ "phy111_rm_velocity_panel.png": {
+  "family": "rolling-motion",
+  "caption": "Instantaneous velocity distribution in pure rolling and free-body dynamics on an incline.",
+  "omitted": []
+ },
+ "phy111_rm_incline_profile.png": {
+  "family": "rolling-motion",
+  "caption": "Smaller inertia factor beta gives greater acceleration down an incline, independent of mass M and radius R.",
+  "omitted": []
+ },
+ "phy111_rm_speed_slope.png": {
+  "family": "rolling-motion",
+  "caption": "Linear slopes of v_cm^2 vs h and K vs v_cm^2 directly reveal the inertia factor beta.",
+  "omitted": []
+ },
+ "phy111_rm_ke_lookup.png": {
+  "family": "rolling-motion",
+  "caption": "Direct lookup curves for total rolling kinetic energy of three symmetric rigid bodies.",
+  "omitted": []
+ },
+ "phy111_rm_friction_traps.png": {
+  "family": "rolling-motion",
+  "caption": "Static friction does zero work in pure rolling and points up the incline both going up and going down.",
+  "omitted": []
+ },
+ "phy111_rm_ke_split_audit.png": {
+  "family": "rolling-motion",
+  "caption": "Energy split between translational and rotational KE depends solely on the inertia factor beta.",
+  "omitted": []
+ },
+ "phy111_rm_incline_measure.png": {
+  "family": "rolling-motion",
+  "caption": "Measure point speeds in pure rolling and read minimum no-slip friction coefficients from Panel B.",
+  "omitted": []
+ },
+ "phy111_rm_selector_matrix.png": {
+  "family": "rolling-motion",
+  "caption": "Match each rolling body panel (A-D) to its exact acceleration and rotational KE fraction.",
+  "omitted": []
+ },
+ "phy111_ad_geometry_panel.png": {
+  "family": "angular-displacement",
+  "caption": "Geometric definition theta = s/R in radians and right-hand rule direction for infinitesimal d theta.",
+  "omitted": []
+ },
+ "phy111_ad_theta_time.png": {
+  "family": "angular-displacement",
+  "caption": "Slope of the theta vs t graph equals the instantaneous angular velocity omega = d theta / dt.",
+  "omitted": []
+ },
+ "phy111_ad_omega_area.png": {
+  "family": "angular-displacement",
+  "caption": "Area under omega-t yields angular displacement delta theta; slope of theta vs t^2 equals alpha/2.",
+  "omitted": []
+ },
+ "phy111_ad_arc_lookup.png": {
+  "family": "angular-displacement",
+  "caption": "Direct lookup curves relating arc length s, radius R, and angular displacement theta in radians.",
+  "omitted": []
+ },
+ "phy111_ad_vector_traps.png": {
+  "family": "angular-displacement",
+  "caption": "Only infinitesimal angular displacement obeys vector addition; always use radians in kinematic formulas.",
+  "omitted": []
+ },
+ "phy111_ad_unit_audit.png": {
+  "family": "angular-displacement",
+  "caption": "Exact equivalence between fractional revolutions, radians, and degrees.",
+  "omitted": []
+ },
+ "phy111_ad_kinematics_measure.png": {
+  "family": "angular-displacement",
+  "caption": "Read angular displacement directly from Panel B or compute using constant-alpha formulas in Panel A.",
+  "omitted": []
+ },
+ "phy111_ad_selector_matrix.png": {
+  "family": "angular-displacement",
+  "caption": "Match each angular displacement panel (A-D) to its exact governing relation.",
+  "omitted": []
+ },
+ "chem111_eov_01_diagram_based.png": {
+  "family": "entropy-of-vaporization",
+  "caption": "Six-pillar concept hub for entropy of vaporisation.",
+  "omitted": []
+ },
+ "chem111_eov_02_graph_interpretation.png": {
+  "family": "entropy-of-vaporization",
+  "caption": "Trouton correlation plot and ΔS_total vs T vaporisation curves.",
+  "omitted": []
+ },
+ "chem111_eov_03_experimental_design.png": {
+  "family": "entropy-of-vaporization",
+  "caption": "Four-step workflow for calculating Δ_vap S and testing Trouton's rule.",
+  "omitted": []
+ },
+ "chem111_eov_04_matrix_with_diagram.png": {
+  "family": "entropy-of-vaporization",
+  "caption": "Reference matrix of Δ_vap S and Trouton status for 10 liquids.",
+  "omitted": []
+ },
+ "chem111_eov_05_num_graph_read.png": {
+  "family": "entropy-of-vaporization",
+  "caption": "Labeled bar chart of Δ_vap S with Trouton band highlighted.",
+  "omitted": []
+ },
+ "chem111_eov_06_num_diagram_measure.png": {
+  "family": "entropy-of-vaporization",
+  "caption": "Worked Δ_vap S calculations for water and benzene.",
+  "omitted": []
+ },
+ "chem111_eov_07_dual_diagram_compare.png": {
+  "family": "entropy-of-vaporization",
+  "caption": "H-bonded liquid vs vapour-dimerised acetic acid Trouton deviations.",
+  "omitted": []
+ },
+ "chem111_eov_08_abx_label.png": {
+  "family": "entropy-of-vaporization",
+  "caption": "Water vaporisation entropy equation diagram with markers A, B, and X.",
+  "omitted": []
+ },
+ "chem111_eip_01_diagram_based.png": {
+  "family": "extensive-intensive-properties",
+  "caption": "Six-pillar concept hub for extensive vs intensive properties.",
+  "omitted": []
+ },
+ "chem111_eip_02_graph_interpretation.png": {
+  "family": "extensive-intensive-properties",
+  "caption": "Linear scaling of extensive properties vs constant intensive properties.",
+  "omitted": []
+ },
+ "chem111_eip_03_experimental_design.png": {
+  "family": "extensive-intensive-properties",
+  "caption": "Four-step NCERT partition test for extensive vs intensive properties.",
+  "omitted": []
+ },
+ "chem111_eip_04_matrix_with_diagram.png": {
+  "family": "extensive-intensive-properties",
+  "caption": "Reference matrix of 10 extensive and intensive properties.",
+  "omitted": []
+ },
+ "chem111_eip_05_num_graph_read.png": {
+  "family": "extensive-intensive-properties",
+  "caption": "Scaling factor bar chart when system size is doubled.",
+  "omitted": []
+ },
+ "chem111_eip_06_num_diagram_measure.png": {
+  "family": "extensive-intensive-properties",
+  "caption": "Worked partition scaling comparison for 100 g vs 50 g water.",
+  "omitted": []
+ },
+ "chem111_eip_07_dual_diagram_compare.png": {
+  "family": "extensive-intensive-properties",
+  "caption": "Total heat capacity C (extensive) vs specific heat capacity c (intensive).",
+  "omitted": []
+ },
+ "chem111_eip_08_abx_label.png": {
+  "family": "extensive-intensive-properties",
+  "caption": "Extensive ÷ Extensive = Intensive ratio diagram with markers A, B, and X.",
+  "omitted": []
+ },
+ "bio111-ast-overview-01.png": {
+  "family": "compositae-asteraceae-family",
+  "caption": "Asteraceae Capitulum & Disc Floret Overview",
+  "omitted": []
+ },
+ "bio111-ast-floret-chart-01.png": {
+  "family": "compositae-asteraceae-family",
+  "caption": "Asteraceae Ray vs Disc Floret Bar Chart",
+  "omitted": []
+ },
+ "bio111-ast-diagnostic-key-01.png": {
+  "family": "compositae-asteraceae-family",
+  "caption": "Asteraceae Field Diagnostic Key",
+  "omitted": []
+ },
+ "bio111-ast-syngenesious-01.png": {
+  "family": "compositae-asteraceae-family",
+  "caption": "Asteraceae Syngenesious Stamens & Inferior Ovary",
+  "omitted": []
+ },
+ "bio111-ast-dual-compare-01.png": {
+  "family": "compositae-asteraceae-family",
+  "caption": "Dual Compare: Asteraceae vs Poaceae",
+  "omitted": []
+ },
+ "bio111-ast-abx-label-01.png": {
+  "family": "compositae-asteraceae-family",
+  "caption": "Asteraceae A/B/X Labeled Diagram",
+  "omitted": []
+ },
+ "bio111-ast-omission-schematic-01.png": {
+  "family": "compositae-asteraceae-family",
+  "caption": "Asteraceae Omission Schematic",
+  "omitted": []
+ },
+ "bio111-ast-audit-view-01.png": {
+  "family": "compositae-asteraceae-family",
+  "caption": "Asteraceae Wrong-Label Audit View",
+  "omitted": []
+ },
+ "bio111-ast-4panel-sequence-01.png": {
+  "family": "compositae-asteraceae-family",
+  "caption": "Asteraceae 4-Panel Dissection Sequence",
+  "omitted": []
+ },
+ "bio111-ast-trait-map-01.png": {
+  "family": "compositae-asteraceae-family",
+  "caption": "Asteraceae Structure-to-Function Map",
+  "omitted": []
+ },
+ "bio111-ast-pathway-missing-step-01.png": {
+  "family": "compositae-asteraceae-family",
+  "caption": "Asteraceae Cypsela Formation Missing Step",
+  "omitted": []
+ },
+ "bio111-ast-direction-trap-01.png": {
+  "family": "compositae-asteraceae-family",
+  "caption": "Asteraceae Centripetal Direction Trap",
+  "omitted": []
+ },
+ "bio111-ast-traits-table-01.png": {
+  "family": "compositae-asteraceae-family",
+  "caption": "Asteraceae Summary Table",
+  "omitted": []
+ },
+ "bio111-ast-master-matrix-01.png": {
+  "family": "compositae-asteraceae-family",
+  "caption": "Master Summary Matrix: Asteraceae",
+  "omitted": []
+ },
+ "bio111-poa-overview-01.png": {
+  "family": "gramineae-poaceae-family",
+  "caption": "Poaceae Spikelet & Grass Floret Overview",
+  "omitted": []
+ },
+ "bio111-poa-spikelet-chart-01.png": {
+  "family": "gramineae-poaceae-family",
+  "caption": "Poaceae vs Asteraceae Whorl Count Chart",
+  "omitted": []
+ },
+ "bio111-poa-diagnostic-key-01.png": {
+  "family": "gramineae-poaceae-family",
+  "caption": "Poaceae Field Diagnostic Key",
+  "omitted": []
+ },
+ "bio111-poa-versatile-feathery-01.png": {
+  "family": "gramineae-poaceae-family",
+  "caption": "Poaceae Wind Pollination & Caryopsis View",
+  "omitted": []
+ },
+ "bio111-poa-dual-compare-01.png": {
+  "family": "gramineae-poaceae-family",
+  "caption": "Dual Compare: Poaceae Spikelet vs Asteraceae Head",
+  "omitted": []
+ },
+ "bio111-poa-abx-label-01.png": {
+  "family": "gramineae-poaceae-family",
+  "caption": "Poaceae A/B/X Labeled Diagram",
+  "omitted": []
+ },
+ "bio111-poa-omission-schematic-01.png": {
+  "family": "gramineae-poaceae-family",
+  "caption": "Poaceae Omission Schematic",
+  "omitted": []
+ },
+ "bio111-poa-audit-view-01.png": {
+  "family": "gramineae-poaceae-family",
+  "caption": "Poaceae Wrong-Label Audit View",
+  "omitted": []
+ },
+ "bio111-poa-4panel-sequence-01.png": {
+  "family": "gramineae-poaceae-family",
+  "caption": "Poaceae 4-Panel Dissection Sequence",
+  "omitted": []
+ },
+ "bio111-poa-economic-map-01.png": {
+  "family": "gramineae-poaceae-family",
+  "caption": "Poaceae Economic & Functional Map",
+  "omitted": []
+ },
+ "bio111-poa-pathway-missing-step-01.png": {
+  "family": "gramineae-poaceae-family",
+  "caption": "Poaceae Anthesis & Caryopsis Missing Step",
+  "omitted": []
+ },
+ "bio111-poa-direction-trap-01.png": {
+  "family": "gramineae-poaceae-family",
+  "caption": "Poaceae Caryopsis vs Cypsela Trap",
+  "omitted": []
+ },
+ "bio111-poa-traits-table-01.png": {
+  "family": "gramineae-poaceae-family",
+  "caption": "Poaceae Summary Table",
+  "omitted": []
+ },
+ "bio111-poa-master-matrix-01.png": {
+  "family": "gramineae-poaceae-family",
+  "caption": "Master Summary Matrix: Poaceae",
+  "omitted": []
+ }
 }

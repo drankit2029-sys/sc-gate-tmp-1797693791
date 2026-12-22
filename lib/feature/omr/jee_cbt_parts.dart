@@ -187,7 +187,9 @@ extension _JeeCbtParts on _JeeCbtScreenState {
           decimal: _entry.allowsDecimal,
           onDigit: (digit) => _numericAction(() => _numeric.enterDigit(digit)),
           onDot: () => _numericAction(_numeric.enterDot),
-          onSign: () => _numericAction(_numeric.toggleSign),
+          // JEE Main Section B is a digits-only integer keypad (NTA);
+          // Advanced numericals can be negative.
+          onSign: _advanced ? () => _numericAction(_numeric.toggleSign) : null,
           onBackspace: () => _numericAction(_numeric.backspace),
           onClear: () => _numericAction(_numeric.clearEntry),
         ),

@@ -15,7 +15,7 @@ class NumericKeypad extends StatelessWidget {
     required this.decimal,
     required this.onDigit,
     required this.onDot,
-    required this.onSign,
+    this.onSign,
     required this.onBackspace,
     required this.onClear,
     this.keyPrefix = 'jee',
@@ -26,7 +26,10 @@ class NumericKeypad extends StatelessWidget {
   final bool decimal;
   final void Function(int digit) onDigit;
   final VoidCallback onDot;
-  final VoidCallback onSign;
+
+  /// Null hides the sign key: a digits-only entry (JEE Main Section B) has
+  /// no use for it, and a disabled key would still invite taps (r105 panel).
+  final VoidCallback? onSign;
   final VoidCallback onBackspace;
   final VoidCallback onClear;
 
@@ -79,16 +82,17 @@ class NumericKeypad extends StatelessWidget {
                   ),
                 ),
               ),
-            Expanded(
-              child: _slot(
-                _button(
-                  key: ValueKey('$keyPrefix-key-sign'),
-                  label: '±',
-                  semanticsLabel: 'Toggle sign',
-                  onTap: onSign,
+            if (onSign case final sign?)
+              Expanded(
+                child: _slot(
+                  _button(
+                    key: ValueKey('$keyPrefix-key-sign'),
+                    label: '±',
+                    semanticsLabel: 'Toggle sign',
+                    onTap: sign,
+                  ),
                 ),
               ),
-            ),
             Expanded(
               child: _slot(
                 _button(
