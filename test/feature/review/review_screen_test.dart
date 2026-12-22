@@ -239,6 +239,35 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('the app bar also undoes a grade', (tester) async {
+    await insertReviewCard(
+      db,
+      front: 'Late undo',
+      back: 'Answer',
+      createdAt: DateTime.now().subtract(const Duration(minutes: 5)),
+    );
+    await pumpReview(tester, db);
+
+    await tester.tap(find.byKey(const ValueKey('review-show-answer')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-grade-good')));
+    await tester.pumpAndSettle();
+    expect(await db.select(db.reviews).get(), hasLength(1));
+
+    // The snackbar's own window is short: the app-bar action must recover
+    // the grade regardless of it.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('review-undo')));
+    await tester.pumpAndSettle();
+
+    expect(await db.select(db.reviews).get(), isEmpty);
+    expect(find.text('Late undo'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
   testWidgets('the plan order is served first, the rest keep queue order', (
     tester,
   ) async {

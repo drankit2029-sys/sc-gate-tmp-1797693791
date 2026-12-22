@@ -515,7 +515,10 @@ class BlockerService : Service() {
         // block screen still appears within two seconds (round 34 panel).
         private const val POLL_INTERVAL_MS = 2_000L
         private const val SCREEN_OFF_POLL_MS = 5_000L
-        private const val UNLOCK_MAX_SLEEP_MS = 60_000L
+        // Short on purpose: an unlock pauses the block, and "Re-lock" can
+        // only take effect at the next poll. A minute of stale "paused"
+        // after tapping Re-lock looked broken (r105 panel).
+        private const val UNLOCK_MAX_SLEEP_MS = 5_000L
         private const val INITIAL_LOOKBACK_MS = 5 * 60_000L
         private const val QUERY_OVERLAP_MS = 1_000L
         const val ACTION_STOP =

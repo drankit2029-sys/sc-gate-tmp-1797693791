@@ -372,6 +372,12 @@ class _ReviewScreenState extends State<ReviewScreen>
   /// Reviews graded on this screen. ReviewSession resets its counter when a
   /// finished sitting restarts on the next queue emission, so the done
   /// state's summary reads this tally instead (r103 panel).
+  /// Recent grades, newest last, so a mis-tap stays recoverable after the
+  /// 4-second snackbar is gone (the repository only undoes the latest).
+  final List<RecordedReview> _undoStack = <RecordedReview>[];
+
+  static const int _undoDepth = 20;
+
   /// Grades per card this sitting. The summary counts CARDS, not grades: a
   /// card graded Again and later Good is one card, and an undo of the later
   /// grade must not erase the earlier one (r105 panel).
@@ -464,6 +470,8 @@ class _ReviewScreenState extends State<ReviewScreen>
       setState(() {
         _session.grade(rating, item: item, dueAfter: recorded.after.due);
         _gradedCounts.update(item.cardId, (n) => n + 1, ifAbsent: () => 1);
+        _undoStack.add(recorded);
+        if (_undoStack.length > _undoDepth) _undoStack.removeAt(0);
         _answerCardId = null;
         _intervalLabels = const {};
         _revealValidity?.cancel();
@@ -477,7 +485,10 @@ class _ReviewScreenState extends State<ReviewScreen>
             content: Text('Graded ${rating.name}.'),
             action: SnackBarAction(
               label: 'Undo',
-              onPressed: () => unawaited(_undoGrade(recorded)),
+              // The stack's tail, not the captured review: a later grade
+              // makes the captured one un-undoable, so the action must
+              // follow the latest.
+              onPressed: () => unawaited(_undoLatest()),
             ),
           ),
         );
@@ -489,6 +500,12 @@ class _ReviewScreenState extends State<ReviewScreen>
     } finally {
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  /// Undoes the most recent grade, if any.
+  Future<void> _undoLatest() async {
+    if (_undoStack.isEmpty) return;
+    await _undoGrade(_undoStack.last);
   }
 
   /// Puts the card and its review history back after an Undo tap.
@@ -504,6 +521,7 @@ class _ReviewScreenState extends State<ReviewScreen>
         // The session must roll back too, or the header keeps counting the
         // undone review and the card stays suppressed for the whole sitting.
         _session.unmark(restored);
+        _undoStack.remove(recorded);
         final grades = _gradedCounts[restored.cardId] ?? 0;
         if (grades <= 1) {
           _gradedCounts.remove(restored.cardId);
@@ -544,6 +562,14 @@ class _ReviewScreenState extends State<ReviewScreen>
       appBar: AppBar(
         title: const Text('Review'),
         actions: [
+          IconButton(
+            key: const ValueKey('review-undo'),
+            tooltip: 'Undo last grade',
+            onPressed: _undoStack.isEmpty || _saving
+                ? null
+                : () => unawaited(_undoLatest()),
+            icon: const Icon(Icons.undo),
+          ),
           IconButton(
             key: const ValueKey('review-open-planner'),
             tooltip: 'Revision plan',

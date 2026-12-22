@@ -185,6 +185,10 @@ class BlockerPlugin(
         }
 
         BlockerStore.setBlockedPackages(context, selected)
+        // A fresh session starts its clock now. The anchor survived a
+        // force-stop or reboot (onDestroy never ran), so the Focus screen
+        // showed the dead session's time (r105 panel).
+        BlockerStore.setSessionStartedAt(context, System.currentTimeMillis())
         BlockerStore.setUnlockUntil(
             context,
             System.currentTimeMillis() + (unlockMinutes * 60_000.0).toLong().coerceAtLeast(0L),

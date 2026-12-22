@@ -149,19 +149,12 @@ extension _PracticeQuestionView on _PracticeScreenState {
                   style: theme.textTheme.labelLarge,
                 ),
               ),
-              // Flexible: at 2x text the tally plus the counter overflow the row
-              // once something is answered (r105 panel).
-              Flexible(
-                child: Text(
-                  _tally.attempted == 0
-                      ? 'No answers yet'
-                      : '${_tally.correct} correct so far',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+              Text(
+                _tally.attempted == 0
+                    ? 'No answers yet'
+                    : '${_tally.correct} correct so far',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
