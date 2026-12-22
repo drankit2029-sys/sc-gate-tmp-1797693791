@@ -12,11 +12,13 @@ import 'package:study_companion/feature/omr/omr_engine.dart';
 PaperQuestion _mcq({
   required int key,
   String chapter = 'phy-chapter-1',
+  String? subject,
   bool dropped = false,
 }) {
   return PaperQuestion(
     correctKey: key,
     syllabusItemId: chapter,
+    subject: subject,
     options: const <String>['A', 'B', 'C', 'D'],
     droppedOrMultiCorrect: dropped,
   );
@@ -511,6 +513,41 @@ void main() {
     expect(chapterA.wrong, 1);
     expect(result.chapterBreakdown['c']!.dropped, 1);
     expect(result.chapterBreakdown['c']!.marks, 4);
+  });
+
+  test('subject breakdown groups the same counts per subject', () {
+    final paper = _paper([
+      _mcq(key: 0, chapter: 'a', subject: 'PHYSICS'),
+      _mcq(key: 1, chapter: 'a', subject: 'PHYSICS'),
+      _mcq(key: 2, chapter: 'b', subject: 'CHEMISTRY'),
+      // No subject: counted in the chapters only, never under an empty key.
+      _mcq(key: 3, chapter: 'c'),
+    ]);
+
+    final result = grade(paper, _sheet(<int, int>{0: 0, 1: 3, 2: 2}));
+
+    expect(
+      result.subjectBreakdown.keys,
+      unorderedEquals(<String>['PHYSICS', 'CHEMISTRY']),
+    );
+    final physics = result.subjectBreakdown['PHYSICS']!;
+    expect(physics.questions, 2);
+    expect(physics.correct, 1);
+    expect(physics.wrong, 1);
+    // +4 for the right one, -1 for the wrong one.
+    expect(physics.marks, 3);
+    expect(result.subjectBreakdown['CHEMISTRY']!.correct, 1);
+    // Per-question rows carry their subject for the review list.
+    expect(result.perQuestion.first.subject, 'PHYSICS');
+    expect(result.perQuestion.last.subject, '');
+
+    final restored = OmrResult.fromJson(
+      Map<String, Object?>.from(
+        jsonDecode(jsonEncode(result.toJson())) as Map<String, dynamic>,
+      ),
+    );
+    expect(restored.subjectBreakdown['PHYSICS']!.marks, 3);
+    expect(restored.perQuestion.first.subject, 'PHYSICS');
   });
 
   test('OmrResult JSON round-trips through the Attempts resultsJson shape', () {

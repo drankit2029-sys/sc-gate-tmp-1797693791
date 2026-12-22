@@ -76,6 +76,8 @@ class OmrResultView extends StatelessWidget {
     final review = showPerQuestionReview ?? true;
     final chapters = result.chapterBreakdown.values.toList()
       ..sort((a, b) => b.marks.compareTo(a.marks));
+    final subjects = result.subjectBreakdown.values.toList()
+      ..sort((a, b) => b.marks.compareTo(a.marks));
 
     return ScrollEndHint(
       child: ListView(
@@ -198,6 +200,28 @@ class OmrResultView extends StatelessWidget {
             ),
             const SizedBox(height: 20),
           ],
+          // Only a multi-subject paper needs it: one subject is already
+          // the chapter lines below.
+          if (subjects.length > 1) ...[
+            Heading('Subject breakdown', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Card(
+              key: const ValueKey('omr-subject-breakdown'),
+              child: Column(
+                children: [
+                  for (var i = 0; i < subjects.length; i++) ...[
+                    if (i > 0) const Divider(height: 1),
+                    _breakdownTile(
+                      theme,
+                      subjects[i],
+                      subjects[i].syllabusItemId,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+          ],
           Heading('Chapter breakdown', style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
           Card(
@@ -208,31 +232,11 @@ class OmrResultView extends StatelessWidget {
                   const ListTile(title: Text('No questions in this paper')),
                 for (var i = 0; i < chapters.length; i++) ...[
                   if (i > 0) const Divider(height: 1),
-                  ListTile(
-                    dense: true,
-                    title: Text(
-                      chapterTitles[chapters[i].syllabusItemId] ??
-                          chapters[i].syllabusItemId,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                    subtitle: Text(
-                      '${chapters[i].correct} correct · '
-                      '${chapters[i].wrong} wrong · '
-                      '${chapters[i].unattempted} unattempted'
-                      '${chapters[i].partial > 0 ? ' · ${chapters[i].partial} partial' : ''}'
-                      '${chapters[i].dropped > 0 ? ' · ${chapters[i].dropped} dropped' : ''}',
-                    ),
-                    trailing: Text(
-                      '${chapters[i].marks}',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: chapters[i].marks > 0
-                            ? theme.colorScheme.primary
-                            : chapters[i].marks < 0
-                            ? theme.colorScheme.error
-                            : theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
+                  _breakdownTile(
+                    theme,
+                    chapters[i],
+                    chapterTitles[chapters[i].syllabusItemId] ??
+                        chapters[i].syllabusItemId,
                   ),
                 ],
               ],
@@ -300,6 +304,33 @@ class OmrResultView extends StatelessWidget {
               style: theme.textTheme.bodySmall,
             ),
         ],
+      ),
+    );
+  }
+
+  /// One row of a breakdown card (chapter or subject): same counts and the
+  /// same signed-marks colour in both.
+  Widget _breakdownTile(ThemeData theme, ChapterBreakdown entry, String title) {
+    return ListTile(
+      dense: true,
+      title: Text(title, style: theme.textTheme.bodySmall),
+      subtitle: Text(
+        '${entry.correct} correct · '
+        '${entry.wrong} wrong · '
+        '${entry.unattempted} unattempted'
+        '${entry.partial > 0 ? ' · ${entry.partial} partial' : ''}'
+        '${entry.dropped > 0 ? ' · ${entry.dropped} dropped' : ''}',
+      ),
+      trailing: Text(
+        '${entry.marks}',
+        style: theme.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: entry.marks > 0
+              ? theme.colorScheme.primary
+              : entry.marks < 0
+              ? theme.colorScheme.error
+              : theme.colorScheme.onSurfaceVariant,
+        ),
       ),
     );
   }

@@ -70,15 +70,6 @@ class ReviewRepository {
             ..orderBy([(t) => OrderingTerm.desc(t.reviewedAt)]))
           .get();
 
-  /// How many reviews were completed at or after [since] (today's ring).
-  Future<int> reviewCountSince(DateTime since) async {
-    final count = _db.reviews.id.count();
-    final query = _db.selectOnly(_db.reviews)
-      ..addColumns([count])
-      ..where(_db.reviews.reviewedAt.isBiggerOrEqualValue(since));
-    return (await query.getSingle()).read(count) ?? 0;
-  }
-
   /// Grades card [cardId] with [rating] at [now] using the pure-Dart
   /// [Scheduler], then persists the new FSRS state on the card and inserts the
   /// matching [Reviews] row atomically.

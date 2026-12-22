@@ -637,6 +637,33 @@ void main() {
       expect(again.paper!.toJson(), first.paper!.toJson());
     });
 
+    test('a question subject survives toJson and the parser', () {
+      final result = parsePaper(
+        paperJson(
+          questions: <Map<String, dynamic>>[
+            <String, dynamic>{...mcqJson(correctKey: 0), 'subject': 'PHYSICS'},
+          ],
+        ),
+      );
+      expect(result.paper!.questions.single.subject, 'PHYSICS');
+
+      final again = PaperImportParser.parse(
+        jsonEncode(result.paper!.toJson()),
+        knownSyllabusIds: knownIds,
+      );
+      expect(again.paper!.questions.single.subject, 'PHYSICS');
+
+      // Absent stays absent: a pre-subject body round-trips byte-identical.
+      final none = parsePaper(
+        paperJson(questions: <Map<String, dynamic>>[mcqJson()]),
+      );
+      expect(none.paper!.questions.single.subject, isNull);
+      expect(
+        none.paper!.questions.single.toJson().containsKey('subject'),
+        isFalse,
+      );
+    });
+
     test('a hostile explanation is capped like a stem', () {
       final result = parsePaper(
         paperJson(

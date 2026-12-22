@@ -404,10 +404,11 @@ class VaultListScreenState extends State<VaultListScreen>
                   8,
                   FeatureMetrics.pageHorizontal,
                   // One [controlGap] above the chip row. With no chip row
-                  // (empty vault) there is no second element to rhythm with,
-                  // and the empty card's half-pixel side census is held, so
-                  // that state keeps its 4 px composition.
-                  showFilters ? FeatureMetrics.controlGap : 4,
+                  // (empty vault, or the memory view where causes do not
+                  // apply) there is no second element to rhythm with, and the
+                  // empty card's half-pixel side census is held, so that
+                  // state keeps its 4 px composition.
+                  showFilters && !_memoryOnly ? FeatureMetrics.controlGap : 4,
                 ),
                 child: TextField(
                   key: const ValueKey('vault-search'),
@@ -520,7 +521,7 @@ class VaultListScreenState extends State<VaultListScreen>
               // TextField's own outline sits 4px above it and the two rules
               // read as a double border (vault_empty golden: the field's
               // #5A5A65 side, then the page's #676474 rule).
-              if (showFilters)
+              if (showFilters && !_memoryOnly)
                 const Divider(
                   height: 1,
                   indent: FeatureMetrics.pageHorizontal,

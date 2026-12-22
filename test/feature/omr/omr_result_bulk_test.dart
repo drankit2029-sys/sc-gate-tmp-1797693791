@@ -33,6 +33,88 @@ const PaperImport _paper = PaperImport(
 );
 
 void main() {
+  testWidgets('a multi-subject result shows the subject breakdown', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const paper = PaperImport(
+      paperId: 'subjects',
+      sourceLabel: 'Sample',
+      examConfig: 'neet-2025/26',
+      sittingLabel: 'Sitting',
+      durationMin: 10,
+      marks: Marks.standard,
+      questions: [
+        PaperQuestion(
+          stemText: 'one',
+          options: ['a', 'b', 'c', 'd'],
+          correctKey: 0,
+          syllabusItemId: 'phy-04-laws-of-motion',
+          subject: 'PHYSICS',
+        ),
+        PaperQuestion(
+          stemText: 'two',
+          options: ['a', 'b', 'c', 'd'],
+          correctKey: 1,
+          syllabusItemId: 'chem-06-equilibrium',
+          subject: 'CHEMISTRY',
+        ),
+      ],
+    );
+    final result = grade(
+      paper,
+      AnswerSheet(const {0: Answer.mcq(0), 1: Answer.mcq(1)}),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: OmrResultView(
+            result: result,
+            paper: paper,
+            mode: OmrMode.full,
+            onReattempt: () {},
+            onDone: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('omr-subject-breakdown')),
+      200,
+    );
+    expect(find.text('Subject breakdown'), findsOneWidget);
+    expect(find.text('PHYSICS'), findsOneWidget);
+    expect(find.text('CHEMISTRY'), findsOneWidget);
+
+    // A paper with no subjects (an old import) keeps the card hidden.
+    await tester.pumpWidget(const SizedBox.shrink());
+    final plain = grade(
+      _paper,
+      AnswerSheet(const {0: Answer.mcq(0), 1: Answer.mcq(1)}),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: OmrResultView(
+            result: plain,
+            paper: _paper,
+            mode: OmrMode.full,
+            onReattempt: () {},
+            onDone: () {},
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.byKey(const ValueKey('omr-subject-breakdown')), findsNothing);
+  });
+
   testWidgets('the bulk action passes only the wrong questions', (
     tester,
   ) async {

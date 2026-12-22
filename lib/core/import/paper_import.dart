@@ -82,6 +82,7 @@ class PaperQuestion {
     this.marks,
     this.extraCorrectKeys = const <int>[],
     required this.syllabusItemId,
+    this.subject,
     this.stemText,
     this.options,
     this.optionKeys,
@@ -169,6 +170,14 @@ class PaperQuestion {
   final List<int> extraCorrectKeys;
 
   final String syllabusItemId;
+
+  /// Subject code ('PHYSICS', 'CHEMISTRY', ...) when the source knew it.
+  ///
+  /// Bank mocks fill it per section; an imported paper may omit it. The
+  /// result screen groups by it, so a mock can show a subject breakdown
+  /// (r105 panel).
+  final String? subject;
+
   final bool droppedOrMultiCorrect;
 
   /// The source key was a fractional number (a JEE Advanced numerical answer
@@ -214,6 +223,7 @@ class PaperQuestion {
     marks: marks,
     extraCorrectKeys: extraCorrectKeys,
     syllabusItemId: syllabusItemId,
+    subject: subject,
     stemText: stemText,
     options: options,
     optionKeys: optionKeys,
@@ -240,6 +250,7 @@ class PaperQuestion {
         if (extra != key) extra,
     ],
     syllabusItemId: syllabusItemId,
+    subject: subject,
     stemText: stemText,
     options: options,
     optionKeys: optionKeys,
@@ -263,6 +274,7 @@ class PaperQuestion {
     correctKeyText: text,
     marks: marks,
     syllabusItemId: syllabusItemId,
+    subject: subject,
     stemText: stemText,
     options: options,
     optionKeys: optionKeys,
@@ -295,6 +307,7 @@ class PaperQuestion {
       marks: sorted.length > 1 ? null : marks,
       extraCorrectKeys: sorted.skip(1).toList(),
       syllabusItemId: syllabusItemId,
+      subject: subject,
       stemText: stemText,
       options: options,
       optionKeys: optionKeys,
@@ -328,6 +341,7 @@ class PaperQuestion {
     else if (correctKeyIsSet)
       'correct_key': extraCorrectKeys.isEmpty ? correctKey : answerKeys,
     'syllabus_item_id': syllabusItemId,
+    if (subject != null) 'subject': subject,
     if (marks case final scheme?)
       'marks': <String, int>{
         'correct': scheme.correct,
@@ -806,6 +820,13 @@ abstract final class PaperImportParser {
           extraCorrectKeys: keys.skip(1).toList(growable: false),
           marks: _parseMarks(entry['marks']),
           syllabusItemId: asString(entry['syllabus_item_id']),
+          // Optional: an old paper body has no subject and the result
+          // screen then shows no subject breakdown.
+          subject:
+              entry['subject'] is String &&
+                  (entry['subject'] as String).trim().isNotEmpty
+              ? (entry['subject'] as String).trim()
+              : null,
           droppedOrMultiCorrect: entry['dropped_or_multi_correct'] == true,
           explanation: _cappedText(entry['explanation']),
           solutionSteps: _cappedSteps(entry['solution_steps']),

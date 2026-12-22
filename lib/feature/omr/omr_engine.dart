@@ -93,6 +93,7 @@ class QuestionResult {
     // constant expression in a default value.
     this.maxMarks = 4,
     this.numeric = false,
+    this.subject = '',
     this.timeSpentMs = 0,
     this.partial = 0,
     this.optionTexts = const <String>[],
@@ -132,6 +133,8 @@ class QuestionResult {
       // Older stored results predate the flag: an MCQ default is safe for
       // them because numeric entry only exists on JEE papers.
       numeric: json['numeric'] == true,
+      // Older stored results predate the subject: empty, not a guess.
+      subject: json['subject'] is String ? json['subject'] as String : '',
       // Older results predate per-question time: zero, not a guess.
       timeSpentMs: asInt(json['time_spent_ms']),
       // Older results predate partial credit: zero.
@@ -199,6 +202,9 @@ class QuestionResult {
   /// not 0-based option indexes.
   final bool numeric;
 
+  /// Subject code of the question ('' when the source did not carry one).
+  final String subject;
+
   /// Time spent on this question, in milliseconds (0 when the attempt was
   /// graded without timer data, or for results stored by older builds).
   final int timeSpentMs;
@@ -234,6 +240,8 @@ class QuestionResult {
     // written once the partial scheme exists.
     if (partial != 0) 'partial': partial,
     'syllabus_item_id': syllabusItemId,
+    // Empty keeps a pre-subject payload byte-identical.
+    if (subject.isNotEmpty) 'subject': subject,
     'numeric': numeric,
     'time_spent_ms': timeSpentMs,
     if (optionTexts.isNotEmpty) 'option_texts': optionTexts,
@@ -302,6 +310,7 @@ class OmrResult {
     required this.droppedAwarded,
     required this.perQuestion,
     required this.chapterBreakdown,
+    this.subjectBreakdown = const <String, ChapterBreakdown>{},
     this.partial = 0,
   });
 
@@ -315,6 +324,21 @@ class OmrResult {
         if (item is Map) {
           questions.add(
             QuestionResult.fromJson(Map<String, Object?>.from(item)),
+          );
+        }
+      }
+    }
+
+    final subjects = <String, ChapterBreakdown>{};
+    final rawSubjects = json['subject_breakdown'];
+    if (rawSubjects is Map) {
+      for (final entry in rawSubjects.entries) {
+        final key = entry.key;
+        final value = entry.value;
+        if (key is String && value is Map) {
+          subjects[key] = ChapterBreakdown.fromJson(
+            key,
+            Map<String, Object?>.from(value),
           );
         }
       }
@@ -344,6 +368,7 @@ class OmrResult {
       partial: asInt(json['partial']),
       perQuestion: List<QuestionResult>.unmodifiable(questions),
       chapterBreakdown: Map<String, ChapterBreakdown>.unmodifiable(chapters),
+      subjectBreakdown: Map<String, ChapterBreakdown>.unmodifiable(subjects),
     );
   }
 
@@ -374,6 +399,10 @@ class OmrResult {
   /// Keyed by the paper's `syllabus_item_id`, insertion order (paper order).
   final Map<String, ChapterBreakdown> chapterBreakdown;
 
+  /// Keyed by subject code, same rollup as [chapterBreakdown]: empty for a
+  /// paper whose source carried no subjects (an old import or stored result).
+  final Map<String, ChapterBreakdown> subjectBreakdown;
+
   int get totalQuestions => perQuestion.length;
 
   String get scoreLabel => '$rawScore / $maxScore';
@@ -396,6 +425,11 @@ class OmrResult {
       for (final entry in chapterBreakdown.entries)
         entry.key: entry.value.toJson(),
     },
+    if (subjectBreakdown.isNotEmpty)
+      'subject_breakdown': <String, Map<String, Object?>>{
+        for (final entry in subjectBreakdown.entries)
+          entry.key: entry.value.toJson(),
+      },
   };
 }
 
@@ -413,6 +447,7 @@ OmrResult grade(
 }) {
   final perQuestion = <QuestionResult>[];
   final chapters = <String, _ChapterAccumulator>{};
+  final subjects = <String, _ChapterAccumulator>{};
   var rawScore = 0;
   var correctCount = 0;
   var partialCount = 0;
@@ -576,6 +611,7 @@ OmrResult grade(
         marks: marks,
         partial: partial,
         syllabusItemId: question.syllabusItemId,
+        subject: question.subject ?? '',
         maxMarks: scheme.correct,
         numeric: question.type == PaperQuestionType.numeric,
         timeSpentMs: timeSpentMs[index] ?? 0,
@@ -583,32 +619,41 @@ OmrResult grade(
       ),
     );
 
-    final chapter = chapters.putIfAbsent(
-      question.syllabusItemId,
-      _ChapterAccumulator.new,
+    void bucket(_ChapterAccumulator into) {
+      into.questions++;
+      into.marks += marks;
+      if (dropped) {
+        into.dropped++;
+        into.correct++;
+        // A decimal numeric answer carries no selected options: bucket on
+        // whether an answer exists at all, or every JEE Advanced decimal -
+        // right or wrong - counted as unattempted in the chapter lines while
+        // the totals counted it (r97 panel).
+      } else if (selected.isEmpty &&
+          givenText == null &&
+          (answer?.matrixRows?.isEmpty ?? true)) {
+        // A matrix answer carries no selected options and no numeric text -
+        // its label is only written into QuestionResult.givenText later - so
+        // a wrong matrix used to bucket as unattempted here (r105 panel).
+        into.unattempted++;
+      } else if (correct == true) {
+        into.correct++;
+      } else if (partial > 0) {
+        into.partial++;
+      } else {
+        into.wrong++;
+      }
+    }
+
+    bucket(
+      chapters.putIfAbsent(question.syllabusItemId, _ChapterAccumulator.new),
     );
-    chapter.questions++;
-    chapter.marks += marks;
-    if (dropped) {
-      chapter.dropped++;
-      chapter.correct++;
-      // A decimal numeric answer carries no selected options: bucket on
-      // whether an answer exists at all, or every JEE Advanced decimal -
-      // right or wrong - counted as unattempted in the chapter lines while
-      // the totals counted it (r97 panel).
-    } else if (selected.isEmpty &&
-        givenText == null &&
-        (answer?.matrixRows?.isEmpty ?? true)) {
-      // A matrix answer carries no selected options and no numeric text -
-      // its label is only written into QuestionResult.givenText later - so
-      // a wrong matrix used to bucket as unattempted here (r105 panel).
-      chapter.unattempted++;
-    } else if (correct == true) {
-      chapter.correct++;
-    } else if (partial > 0) {
-      chapter.partial++;
-    } else {
-      chapter.wrong++;
+    final subject = question.subject;
+    if (subject != null && subject.isNotEmpty) {
+      // The same counts per subject: after a full mock the first question is
+      // usually "which subject was weakest", and the chapter lines do not
+      // answer it (r105 panel).
+      bucket(subjects.putIfAbsent(subject, _ChapterAccumulator.new));
     }
   }
 
@@ -627,6 +672,12 @@ OmrResult grade(
     chapterBreakdown: Map<String, ChapterBreakdown>.unmodifiable(
       <String, ChapterBreakdown>{
         for (final entry in chapters.entries)
+          entry.key: entry.value.toBreakdown(entry.key),
+      },
+    ),
+    subjectBreakdown: Map<String, ChapterBreakdown>.unmodifiable(
+      <String, ChapterBreakdown>{
+        for (final entry in subjects.entries)
           entry.key: entry.value.toBreakdown(entry.key),
       },
     ),

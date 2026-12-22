@@ -314,11 +314,6 @@ WHERE NOT EXISTS (
   static String _escapeLike(String raw) =>
       raw.replaceAll(r'\', r'\\').replaceAll('%', r'\%').replaceAll('_', r'\_');
 
-  /// One-shot snapshot of every card, for summaries that do not need to
-  /// re-render on change.
-  Future<List<CardRow>> allCards() =>
-      (_db.select(_db.cards)..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
-
   /// The planner's card fields only: enough for the FSRS plan, the cause
   /// tally, the drill and the front lookup, without the back text, tags and
   /// image payload it never shows. The full-row snapshot materialised every
