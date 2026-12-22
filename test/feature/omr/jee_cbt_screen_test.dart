@@ -680,6 +680,7 @@ void main() {
         PaperQuestion(
           stemText: 'Match the columns',
           options: <String>['one', 'two', 'three', 'four'],
+          optionKeys: <String>['A', 'B', 'C', 'D'],
           correctKey: -1,
           correctKeyIsSet: false,
           matrixRows: <String>['A', 'B'],
@@ -722,6 +723,156 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));
+  });
+
+  testWidgets('a resumed matrix keeps its selections when a cell toggles', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final paper = PaperImport(
+      paperId: 'jee-matrix-resume',
+      sourceLabel: 'JEE Matrix',
+      examConfig: ExamConfigs.jeeAdvanced,
+      sittingLabel: 'Session 1',
+      durationMin: 60,
+      marks: Marks.standard,
+      questions: const <PaperQuestion>[
+        PaperQuestion(
+          stemText: 'Match the columns',
+          options: <String>['one', 'two', 'three', 'four'],
+          optionKeys: <String>['A', 'B', 'C', 'D'],
+          correctKey: -1,
+          correctKeyIsSet: false,
+          matrixRows: <String>['A', 'B'],
+          matrixColumns: <String>['A', 'B', 'C', 'D'],
+          matrixMapping: <String, List<String>>{
+            'A': <String>['C'],
+            'B': <String>['D'],
+          },
+          syllabusItemId: 'phy-04-laws-of-motion',
+        ),
+      ],
+    );
+    Future<void> open() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: JeeCbtScreen(
+            paper: paper,
+            attempts: AttemptRepository(db),
+            settings: SettingsRepository(db),
+            tickInterval: Duration.zero,
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    Future<void> leave() async {
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+
+    FilterChip chip(String key) =>
+        tester.widget<FilterChip>(find.byKey(ValueKey(key)));
+
+    await open();
+    await tapKey(tester, const ValueKey('jee-matrix-A-C'));
+    await tapKey(tester, const ValueKey('jee-matrix-B-D'));
+    await leave();
+
+    await open();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('jee-draft-resume')));
+    await tester.pumpAndSettle();
+
+    // The grid is the restored sheet, not an empty side map (r105 panel).
+    expect(chip('jee-matrix-A-C').selected, isTrue);
+    expect(chip('jee-matrix-B-D').selected, isTrue);
+
+    // Toggling one more cell must not discard the restored ones.
+    await tapKey(tester, const ValueKey('jee-matrix-A-B'));
+    expect(chip('jee-matrix-A-C').selected, isTrue);
+    expect(chip('jee-matrix-A-B').selected, isTrue);
+    expect(chip('jee-matrix-B-D').selected, isTrue);
+
+    await leave();
+  });
+
+  testWidgets('a resumed matrix keeps its selections when a cell is toggled', (
+    tester,
+  ) async {
+    final paper = PaperImport(
+      paperId: 'jee-matrix-resume',
+      sourceLabel: 'JEE Matrix',
+      examConfig: ExamConfigs.jeeAdvanced,
+      sittingLabel: 'Session 1',
+      durationMin: 60,
+      marks: Marks.standard,
+      questions: const <PaperQuestion>[
+        PaperQuestion(
+          stemText: 'Match the columns',
+          options: <String>['one', 'two', 'three', 'four'],
+          correctKey: -1,
+          correctKeyIsSet: false,
+          matrixRows: <String>['A', 'B'],
+          matrixColumns: <String>['A', 'B', 'C', 'D'],
+          matrixMapping: <String, List<String>>{
+            'A': <String>['C'],
+            'B': <String>['D'],
+          },
+          syllabusItemId: 'phy-04-laws-of-motion',
+        ),
+      ],
+    );
+    Future<void> open() async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: JeeCbtScreen(
+            paper: paper,
+            attempts: AttemptRepository(db),
+            settings: SettingsRepository(db),
+            tickInterval: Duration.zero,
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    Future<void> leave() async {
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+
+    FilterChip chip(String key) =>
+        tester.widget<FilterChip>(find.byKey(ValueKey(key)));
+
+    await open();
+    await tapKey(tester, const ValueKey('jee-matrix-A-C'));
+    await tapKey(tester, const ValueKey('jee-matrix-B-D'));
+    await leave();
+
+    await open();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('jee-draft-resume')));
+    await tester.pumpAndSettle();
+
+    // The grid is restored from the sheet, not an empty side map.
+    expect(chip('jee-matrix-A-C').selected, isTrue);
+    expect(chip('jee-matrix-B-D').selected, isTrue);
+
+    // Toggling one more cell keeps the restored ones (r105 panel: the next
+    // tap used to overwrite them).
+    await tapKey(tester, const ValueKey('jee-matrix-A-B'));
+    expect(chip('jee-matrix-A-B').selected, isTrue);
+    expect(chip('jee-matrix-A-C').selected, isTrue);
+    expect(chip('jee-matrix-B-D').selected, isTrue);
+
+    await leave();
   });
 
   testWidgets('current-question ring is separated from the bubble fill', (

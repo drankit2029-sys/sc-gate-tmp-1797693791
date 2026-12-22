@@ -82,16 +82,19 @@
   <script>
     // The bootstrap script below is left untouched: inlining its build
     // config here would put the CanvasKit CDN URL in index.html, which the
-    // web-build check forbids outside engine JS. Flutter adds its view to
-    // the body once the engine runs, so watching for it is enough to drop
-    // the placeholder.
-    new MutationObserver(function (_, observer) {
-      if (document.querySelector('flt-glass-pane, flutter-view')) {
+    // web-build check forbids outside engine JS. The engine fires
+    // flutter-first-frame when the first frame is painted; the view element
+    // appears earlier, while main() is still opening the database, so
+    // watching for the view would drop the placeholder during exactly that
+    // wait (r105 panel).
+    window.addEventListener(
+      'flutter-first-frame',
+      function () {
         var loading = document.getElementById('app-loading');
         if (loading) loading.remove();
-        observer.disconnect();
-      }
-    }).observe(document.body, { childList: true, subtree: true });
+      },
+      { once: true },
+    );
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

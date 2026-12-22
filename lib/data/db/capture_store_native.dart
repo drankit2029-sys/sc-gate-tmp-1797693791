@@ -188,7 +188,7 @@ Future<void> clearCapturedImages({bool? cacheIsAppPrivate}) async {
       await for (final entity in legacy.list()) {
         if (entity is! File) continue;
         final name = entity.path.split(Platform.pathSeparator).last;
-        if (!name.startsWith('mistake-')) continue;
+        if (!_ownCaptureName.hasMatch(name)) continue;
         try {
           await entity.delete();
         } catch (_) {

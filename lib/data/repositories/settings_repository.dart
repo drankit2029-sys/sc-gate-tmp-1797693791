@@ -60,12 +60,23 @@ class SettingsRepository {
       (row) => row.key.startsWith(draftSettingPrefix),
     );
     for (final row in drafts) {
-      var updated = row.valueJson;
-      for (final entry in moved.entries) {
-        updated = updated.replaceAll(entry.key, entry.value);
+      // Decode, rewrite only the imagePath value, re-encode: a raw string
+      // replace missed any path JSON escapes (a Windows backslash path), and
+      // the migrated photo was then swept as unreferenced (r105 panel).
+      Object? decoded;
+      try {
+        decoded = jsonDecode(row.valueJson);
+      } on FormatException {
+        // A corrupt draft is handled where it is read.
+        continue;
       }
-      if (updated == row.valueJson) continue;
-      await setJson(row.key, updated);
+      if (decoded is! Map) continue;
+      final imagePath = decoded['imagePath'];
+      final replacement = imagePath is String ? moved[imagePath] : null;
+      if (replacement == null) continue;
+      final updated = Map<String, Object?>.from(decoded)
+        ..['imagePath'] = replacement;
+      await setJson(row.key, jsonEncode(updated));
     }
   }
 

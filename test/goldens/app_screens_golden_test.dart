@@ -38,6 +38,10 @@ import 'package:study_companion/feature/blocker/blocker_service.dart';
 import 'package:study_companion/feature/blocker/focus_screen.dart';
 import 'package:study_companion/feature/dashboard/dashboard_screen.dart';
 import 'package:study_companion/feature/omr/jee_cbt_screen.dart';
+import 'package:study_companion/feature/vault/ui/card_editor_screen.dart';
+import 'package:study_companion/feature/omr/omr_engine.dart';
+import 'package:study_companion/feature/omr/omr_mode.dart';
+import 'package:study_companion/feature/omr/omr_result_view.dart';
 import 'package:study_companion/feature/omr/omr_screen.dart';
 import 'package:study_companion/feature/practice/practice_screen.dart';
 import 'package:study_companion/feature/practice/question_pack_loader.dart';
@@ -132,6 +136,54 @@ void main() {
         await _unmount(tester);
       });
 
+      testWidgets('OMR result · $mode', (tester) async {
+        // The result view is the app's only displaySmall hero and had no
+        // golden at all (r105 panel): a dark-mode or token regression on it
+        // passed CI unchanged.
+        const paper = PaperImport(
+          paperId: 'golden-result',
+          sourceLabel: 'Sample',
+          examConfig: 'neet-2025/26',
+          sittingLabel: 'Sitting',
+          durationMin: 10,
+          marks: Marks.standard,
+          questions: <PaperQuestion>[
+            PaperQuestion(
+              stemText: 'one',
+              options: <String>['a', 'b', 'c', 'd'],
+              correctKey: 0,
+              syllabusItemId: 'phy-04-laws-of-motion',
+            ),
+            PaperQuestion(
+              stemText: 'two',
+              options: <String>['a', 'b', 'c', 'd'],
+              correctKey: 1,
+              syllabusItemId: 'chem-06-equilibrium',
+            ),
+          ],
+        );
+        // Q1 wrong, Q2 right: the golden carries both a wrong and a right row.
+        final result = grade(
+          paper,
+          AnswerSheet(const <int, Answer>{0: Answer.mcq(1), 1: Answer.mcq(1)}),
+        );
+        await _pumpScreen(
+          tester,
+          OmrResultView(
+            result: result,
+            paper: paper,
+            mode: OmrMode.full,
+            timeSpent: const <int, Duration>{},
+            onReattempt: () {},
+            onDone: () {},
+            onAddWrongAnswersToVault: (_) async {},
+          ),
+          brightness: brightness,
+        );
+        await _expectGolden(tester, 'omr_result_$mode');
+        await _unmount(tester);
+      });
+
       testWidgets('Vault · populated · $mode', (tester) async {
         await _pumpScreen(
           tester,
@@ -142,6 +194,20 @@ void main() {
           brightness: brightness,
         );
         await _expectGolden(tester, 'vault_populated_$mode');
+        await _unmount(tester);
+      });
+
+      testWidgets('Card editor · new card · $mode', (tester) async {
+        await _pumpScreen(
+          tester,
+          CardEditorScreen(
+            cards: CardRepository(db),
+            settings: SettingsRepository(db),
+            seedLoader: () async => seed,
+          ),
+          brightness: brightness,
+        );
+        await _expectGolden(tester, 'card_editor_$mode');
         await _unmount(tester);
       });
 
@@ -239,6 +305,13 @@ void main() {
               importBackup: (_) async => '',
             ),
             reminderScheduler: _fakeScheduler(),
+            // Without these two the Appearance (theme selector) and Review
+            // sections never render - the one control a user needs for dark
+            // mode was itself uncaptured (r105 panel).
+            settingsRepository: SettingsRepository(db),
+            themeMode: brightness == Brightness.dark
+                ? ThemeMode.dark
+                : ThemeMode.light,
           ),
           brightness: brightness,
         );

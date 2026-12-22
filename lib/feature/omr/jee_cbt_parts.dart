@@ -100,14 +100,14 @@ extension _JeeCbtParts on _JeeCbtScreenState {
     final question = _questions[index];
     final columns = question.matrixColumns ?? const <String>[];
     final options = question.options ?? const <String>[];
-    // The row and column keys are option keys in authored order, so the
-    // label is the matching option text (never a rotated order: keys name
-    // rows).
+    // The label comes from the paper's own option keys, never from a
+    // letter's alphabet position: a match-list row is 'R1', not 'A'
+    // (r105 panel).
     String labelOf(String key) {
-      final position = key.codeUnitAt(0) - 'A'.codeUnitAt(0);
-      if (key.length != 1 || position < 0 || position >= options.length) {
-        return key;
-      }
+      final keys = question.optionKeys;
+      if (keys == null) return key;
+      final position = keys.indexOf(key);
+      if (position < 0 || position >= options.length) return key;
       return '$key. ${options[position]}';
     }
 
@@ -120,7 +120,13 @@ extension _JeeCbtParts on _JeeCbtScreenState {
           if (column != row) column,
       ],
       labelOf: labelOf,
-      selected: _matrix[index] ?? const <String, Set<String>>{},
+      selected: <String, Set<String>>{
+        for (final entry
+            in (_run.answers[index]?.matrixRows ??
+                    const <String, List<String>>{})
+                .entries)
+          entry.key: entry.value.toSet(),
+      },
       onToggle: (row, col) => _toggleMatrix(index, row, col),
     );
   }

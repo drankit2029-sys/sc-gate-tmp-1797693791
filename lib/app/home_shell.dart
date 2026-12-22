@@ -166,6 +166,11 @@ class _HomeShellState extends State<_HomeShell> with WidgetsBindingObserver {
     final container = widget.container;
     return switch (index) {
       _dashboardIndex => DashboardScreen(
+        // A profile replacement rebuilds the dashboard too: it reads the
+        // exam profile once in initState, and a stale copy would re-save the
+        // old track/date/goal over the imported settings on the next edit
+        // (r105 panel).
+        key: ValueKey('dashboard-profile-$_profileGeneration'),
         cards: container.cards,
         progress: container.progress,
         reviews: container.reviews,
@@ -223,13 +228,10 @@ class _HomeShellState extends State<_HomeShell> with WidgetsBindingObserver {
             // Reminders are optional; a plugin failure must not fail the
             // import, which already succeeded.
           }
-          // A quarantined database copy IS the old data, and the import
-          // dialog promises it is not kept: sweep it with the import.
-          try {
-            await clearQuarantinedDatabases();
-          } catch (_) {
-            // Best effort, like the erase path.
-          }
+          // A quarantined database copy is kept: startup promises the
+          // unopenable database was moved aside, not deleted, and it can
+          // be the only copy of data newer than the backup just imported
+          // (r105 panel). Only the explicit erase-all clears it.
           // The blocker's package list and unlock expiry live outside the
           // database: an import replaces all study data, so a stale block
           // must not survive it - stop it and clear the list, like erase
@@ -297,6 +299,7 @@ class _HomeShellState extends State<_HomeShell> with WidgetsBindingObserver {
       ),
       _ => SyllabusScreen(
         progress: container.progress,
+        settings: container.settings,
         onPracticeChapter: _openChapterPractice,
       ),
     };
@@ -318,6 +321,7 @@ class _HomeShellState extends State<_HomeShell> with WidgetsBindingObserver {
     final animatedContent = _KeepAliveTabs(
       index: _index,
       count: _tabCount,
+      generator: _profileGeneration,
       builder: _screenFor,
     );
 
@@ -534,11 +538,16 @@ class _KeepAliveTabs extends StatefulWidget {
   const _KeepAliveTabs({
     required this.index,
     required this.count,
+    required this.generator,
     required this.builder,
   });
 
   final int index;
   final int count;
+
+  /// Bumped when the student's profile rows are replaced (import/erase):
+  /// cached tab widgets then rebuild so keyed screens pick the new rows up.
+  final int generator;
   final Widget Function(int index) builder;
 
   @override
@@ -554,9 +563,17 @@ class _KeepAliveTabsState extends State<_KeepAliveTabs>
   );
   final Set<int> _built = <int>{};
 
+  /// One built widget per visited tab. IndexedStack keeps every visited tab
+  /// mounted, and rebuilding them all on every shell setState (a tab switch
+  /// or an ad-surface flip) rebuilt and laid out every hidden screen too
+  /// (r105 panel). Element reconciliation still keeps each tab's state:
+  /// clearing the cache only rebuilds widgets, it never resets state.
+  final Map<int, Widget> _cache = <int, Widget>{};
+
   @override
   void didUpdateWidget(_KeepAliveTabs oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.generator != widget.generator) _cache.clear();
     if (oldWidget.index != widget.index) {
       _fade.duration = MotionTokens.durationOf(context, MotionTokens.swapIn);
       _fade.forward(from: 0);
@@ -589,7 +606,7 @@ class _KeepAliveTabsState extends State<_KeepAliveTabs>
                 enabled: i == widget.index,
                 child: TabVisibility(
                   visible: i == widget.index,
-                  child: widget.builder(i),
+                  child: _cache.putIfAbsent(i, () => widget.builder(i)),
                 ),
               ),
         ],

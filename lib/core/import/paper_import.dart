@@ -84,6 +84,7 @@ class PaperQuestion {
     required this.syllabusItemId,
     this.stemText,
     this.options,
+    this.optionKeys,
     this.droppedOrMultiCorrect = false,
     this.fractionalKeyDropped = false,
     this.explanation,
@@ -98,6 +99,11 @@ class PaperQuestion {
 
   final String? stemText;
   final List<String>? options;
+
+  /// Option keys in [options] order ('A', 'B', ... or 'R1', 'C1', ... for a
+  /// match-list). Null when the source had no keys: a matrix grid then
+  /// shows bare keys instead of guessing a label.
+  final List<String>? optionKeys;
 
   /// Bundled diagram of the question, if any (bank mocks used to drop it,
   /// leaving 19 image-dependent questions unanswerable - r89 panel).
@@ -210,6 +216,7 @@ class PaperQuestion {
     syllabusItemId: syllabusItemId,
     stemText: stemText,
     options: options,
+    optionKeys: optionKeys,
     droppedOrMultiCorrect: droppedOrMultiCorrect,
     fractionalKeyDropped: fractionalKeyDropped,
     explanation: explanation,
@@ -235,6 +242,7 @@ class PaperQuestion {
     syllabusItemId: syllabusItemId,
     stemText: stemText,
     options: options,
+    optionKeys: optionKeys,
     droppedOrMultiCorrect: droppedOrMultiCorrect,
     fractionalKeyDropped: fractionalKeyDropped,
     explanation: explanation,
@@ -257,6 +265,7 @@ class PaperQuestion {
     syllabusItemId: syllabusItemId,
     stemText: stemText,
     options: options,
+    optionKeys: optionKeys,
     droppedOrMultiCorrect: droppedOrMultiCorrect,
     explanation: explanation,
     solutionSteps: solutionSteps,
@@ -288,6 +297,7 @@ class PaperQuestion {
       syllabusItemId: syllabusItemId,
       stemText: stemText,
       options: options,
+      optionKeys: optionKeys,
       droppedOrMultiCorrect: droppedOrMultiCorrect,
       fractionalKeyDropped: fractionalKeyDropped,
       explanation: explanation,
@@ -309,6 +319,7 @@ class PaperQuestion {
   Map<String, Object?> toJson() => <String, Object?>{
     if (stemText != null) 'stem_text': stemText,
     'options': options,
+    if (optionKeys != null) 'option_keys': optionKeys,
     // The legacy int for one key; a list only when the question has more.
     // Absent when the source had no key, so a round trip stays keyless
     // instead of turning -1 into a "real" key (r93 panel).
@@ -780,6 +791,12 @@ abstract final class PaperImportParser {
               ? entry['stem_text'] as String
               : null,
           options: options,
+          optionKeys: entry['option_keys'] is List
+              ? <String>[
+                  for (final key in entry['option_keys'] as List)
+                    if (key is String && key.trim().isNotEmpty) key,
+                ]
+              : null,
           correctKey: keys.isEmpty ? -1 : keys.first,
           correctKeyIsSet: keys.isNotEmpty || keyText != null,
           extraCorrectKeys: keys.skip(1).toList(growable: false),

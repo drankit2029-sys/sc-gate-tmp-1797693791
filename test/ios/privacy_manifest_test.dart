@@ -82,6 +82,18 @@ void main() {
     expect(declared, containsAll(verifiedReasons.keys));
   });
 
+  test('the iOS app keeps its vault out of platform backups', () {
+    // The whole vault would otherwise leave the device through iCloud or a
+    // computer backup; Android already opts out in its manifest (r105
+    // panel). The Swift cannot be compiled on this host, so the guard is
+    // static: the attribute must be set for both data directories.
+    final swift = File('ios/Runner/AppDelegate.swift').readAsStringSync();
+    expect(swift, contains('isExcludedFromBackup = true'));
+    expect(swift, contains('libraryDirectory'));
+    expect(swift, contains('documentDirectory'));
+    expect(swift, contains('excludeFromBackup()'));
+  });
+
   test('the Info.plist parses and declares the purpose strings we use', () {
     final info = plistEntries(
       XmlDocument.parse(File('ios/Runner/Info.plist').readAsStringSync()),

@@ -127,8 +127,14 @@ class BlockerPlugin(
             // channel can still be off, hiding the Stop action from the
             // shade (round 35 panel).
             if (!manager.areNotificationsEnabled()) return false
-            val channel = manager.getNotificationChannel(BlockerService.CHANNEL_ID)
-            return channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE
+            // Channels exist only from Android 8: getNotificationChannel on
+            // 7.x (minSdk is 24) throws NoSuchMethodError, which crashed
+            // Focus every time it refreshed (r105 panel).
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = manager.getNotificationChannel(BlockerService.CHANNEL_ID)
+                return channel == null ||
+                    channel.importance != NotificationManager.IMPORTANCE_NONE
+            }
         }
         return true
     }

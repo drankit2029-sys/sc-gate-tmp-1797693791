@@ -46,7 +46,15 @@ SELECT day, SUM(n) AS n, SUM(q) AS q FROM (
   SELECT date(created_at, 'unixepoch', ?) AS day, COUNT(*) AS n, COUNT(*) AS q
     FROM question_attempts WHERE created_at >= ? GROUP BY day
   UNION ALL
-  SELECT date(finished_at, 'unixepoch', ?) AS day, COUNT(*) AS n, 0 AS q
+  SELECT date(finished_at, 'unixepoch', ?) AS day, COUNT(*) AS n,
+    SUM(CASE
+      WHEN results_json IS NOT NULL
+        THEN json_array_length(results_json, '\$.questions')
+      WHEN summary_json IS NOT NULL
+        THEN COALESCE((SELECT SUM(json_extract(value, '\$.attempted'))
+          FROM json_each(summary_json, '\$.rows')), 0)
+      ELSE 0
+    END) AS q
     FROM attempts WHERE finished_at IS NOT NULL AND finished_at >= ?
     GROUP BY day
 ) GROUP BY day ORDER BY day

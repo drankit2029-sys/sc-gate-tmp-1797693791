@@ -144,6 +144,27 @@ void main() {
     await expectLater(clearCapturedImages(), throwsStateError);
   });
 
+  test('clear keeps user files that only share the mistake- prefix', () async {
+    final support = await Directory.systemTemp.createTemp('captures_support_');
+    addTearDown(() async {
+      if (await support.exists()) await support.delete(recursive: true);
+    });
+    PathProviderPlatform.instance = _FakePathProvider(
+      temp.path,
+      support: support.path,
+    );
+    final legacy = Directory('${temp.path}/captures')..createSync();
+    final ours = File('${legacy.path}/mistake-1.jpg')
+      ..writeAsBytesSync(<int>[1]);
+    final user = File('${legacy.path}/mistake-notes.jpg')
+      ..writeAsBytesSync(<int>[2]);
+
+    await clearCapturedImages();
+
+    expect(ours.existsSync(), isFalse);
+    expect(user.existsSync(), isTrue);
+  });
+
   test('clear removes the captures folder and is safe when absent', () async {
     final captures = Directory('${temp.path}/captures')..createSync();
     File('${captures.path}/a.jpg').writeAsBytesSync(<int>[1]);

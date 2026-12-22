@@ -46,6 +46,14 @@ FLOORS = {
 GLOBAL_FLOOR = 75.0
 
 
+def normalize(path):
+    """lib-relative form of an lcov SF path (it may be absolute)."""
+    marker = "/lib/"
+    if marker in path:
+        return "lib/" + path.split(marker, 1)[1]
+    return path
+
+
 def module_of(path):
     """The module a lib path belongs to, or None for excluded files."""
     if not path.startswith("lib/"):
@@ -66,7 +74,7 @@ def parse(path):
         for line in handle:
             line = line.strip()
             if line.startswith("SF:"):
-                current = line[3:]
+                current = normalize(line[3:])
             elif line.startswith("LF:") and current:
                 found[current] = int(line[3:])
             elif line.startswith("LH:") and current:

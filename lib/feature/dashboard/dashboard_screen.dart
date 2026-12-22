@@ -434,6 +434,9 @@ class _DashboardScreenState extends State<DashboardScreen>
             child: _TodayGoalCard(
               activityDates: _activityStream,
               settings: widget.settings,
+              // The dashboard's copy is the single source of truth: the
+              // coach card above edits the same profile (r105 panel).
+              goal: _examProfile?.dailyQuestionGoal,
               onStartReview: widget.onStartReview,
             ),
           ),
@@ -1291,6 +1294,7 @@ class _TodayGoalCard extends StatefulWidget {
   const _TodayGoalCard({
     required this.activityDates,
     required this.settings,
+    this.goal,
     this.onStartReview,
   });
 
@@ -1299,6 +1303,10 @@ class _TodayGoalCard extends StatefulWidget {
 
   /// Where the student's daily goal is stored.
   final SettingsRepository settings;
+
+  /// The dashboard's current profile goal; null falls back to the stored
+  /// one loaded once here.
+  final int? goal;
   final VoidCallback? onStartReview;
 
   @override
@@ -1310,6 +1318,16 @@ class _TodayGoalCardState extends State<_TodayGoalCard> {
   /// the backlog share, so it never measured the goal it claims to (r99
   /// panel). Loaded once; the default covers the first frame.
   int _goal = ExamProfile.defaultDailyQuestionGoal;
+
+  @override
+  void didUpdateWidget(covariant _TodayGoalCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final goal = widget.goal;
+    // A goal edited in the coach card above must move this ring too: the
+    // tabs are keep-alive, so without this the denominator stayed stale
+    // until a restart (r105 panel).
+    if (goal != null) _goal = goal;
+  }
 
   @override
   void initState() {

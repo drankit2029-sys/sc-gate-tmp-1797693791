@@ -68,7 +68,7 @@ void main() {
     }
   });
 
-  test('matrix drops empty rows and needs one selection', () {
+  test('matrix drops empty rows and needs every key row', () {
     final q = _q(
       const MatrixAnswer({
         'A': ['B'],
@@ -97,6 +97,42 @@ void main() {
         _in(
           matrix: {
             'A': {'B'},
+          },
+        ),
+      ),
+      isTrue,
+    );
+
+    // Two key rows: one matched row is a partial answer, not a complete
+    // one (r105 panel).
+    final two = _q(
+      const MatrixAnswer({
+        'A': ['B'],
+        'B': ['A'],
+      }),
+      options: const [
+        QuestionOption(key: 'A', text: 'a'),
+        QuestionOption(key: 'B', text: 'b'),
+      ],
+    );
+    expect(
+      isAnswerComplete(
+        two,
+        _in(
+          matrix: {
+            'A': {'B'},
+          },
+        ),
+      ),
+      isFalse,
+    );
+    expect(
+      isAnswerComplete(
+        two,
+        _in(
+          matrix: {
+            'A': {'B'},
+            'B': {'A'},
           },
         ),
       ),

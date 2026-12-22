@@ -76,7 +76,11 @@ bool isAnswerComplete(Question question, AnswerInputs in_) {
     return in_.selected.length == question.options.length;
   }
   if (answer is MatrixAnswer) {
-    return in_.matrix.values.any((cols) => cols.isNotEmpty);
+    // Every row of the key must be matched: one filled row used to count
+    // as a complete answer (r105 panel).
+    final rows = answer.mapping.keys;
+    return rows.isNotEmpty &&
+        rows.every((row) => in_.matrix[row]?.isNotEmpty ?? false);
   }
   if (answer is StatementGridAnswer) {
     // Every statement needs a mark: a partial grid is not an answer.

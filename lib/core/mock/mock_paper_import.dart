@@ -118,12 +118,17 @@ PaperQuestion _paperQuestion(Question question, {bool advanced = false}) {
     // every row (r104 panel).
     final rows = answer.mapping.keys.toList()..sort();
     final columns = <String>{
-      for (final option in question.options) option.key,
+      // Only real column keys: the row keys are also options, and offering
+      // them as matchable columns let a student match a row to itself
+      // (r105 panel).
+      for (final option in question.options)
+        if (!rows.contains(option.key)) option.key,
       for (final values in answer.mapping.values) ...values,
     }.toList()..sort();
     return PaperQuestion(
       stemText: question.stem,
       options: [for (final option in question.options) option.text],
+      optionKeys: [for (final option in question.options) option.key],
       correctKey: -1,
       correctKeyIsSet: false,
       matrixRows: List<String>.unmodifiable(rows),

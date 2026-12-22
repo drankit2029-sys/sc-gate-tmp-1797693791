@@ -421,6 +421,33 @@ void main() {
       finishedAt: now.add(const Duration(minutes: 2)),
       maxScore: 720,
       rawScore: 500,
+      // The results carry the paper's questions: a 180-question mock must
+      // move the Today goal, not add zero (r105 panel).
+      resultsJson: jsonEncode({
+        'questions': [
+          {'index': 0},
+          {'index': 1},
+        ],
+      }),
+      createdAt: now,
+    );
+    // A quick-log carries its answered counts per row instead.
+    await attempts.insertAttempt(
+      examConfig: 'neet-2025/26',
+      sourceLabel: 'Logged',
+      sittingLabel: 'S3',
+      kind: 'quick-log',
+      durationMin: 0,
+      startedAt: now,
+      finishedAt: now.add(const Duration(minutes: 3)),
+      maxScore: 8,
+      rawScore: 4,
+      summaryJson: jsonEncode({
+        'rows': [
+          {'attempted': 3},
+          {'attempted': 2},
+        ],
+      }),
       createdAt: now,
     );
     // An unfinished mock is not activity.
@@ -442,10 +469,10 @@ void main() {
     expect(dates, hasLength(1));
     final local = now.toLocal();
     expect(dates.single.day, DateTime(local.year, local.month, local.day));
-    expect(dates.single.count, 3);
-    // The mock counts once as activity but contributes no question rows
-    // here, so the goal-facing sum is the two question-level rows.
-    expect(dates.single.questionCount, 2);
+    expect(dates.single.count, 4);
+    // Two question-level rows, plus the mock's 2 paper questions and the
+    // quick-log's 5 attempted rows.
+    expect(dates.single.questionCount, 9);
   });
 
   test(

@@ -114,10 +114,6 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   OmrTimer get _timer => _controller.timer;
   late final NumericAnswers _numeric;
 
-  /// Matrix-match selections by question index (row key -> column keys).
-  final Map<int, Map<String, Set<String>>> _matrix =
-      <int, Map<String, Set<String>>>{};
-
   late final SettingsRepository _settings;
 
   /// Draft key is per paper: a different paper never resumes this one.
@@ -286,11 +282,19 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
 
   /// Toggles one matrix cell and mirrors the whole mapping into the sheet.
   void _toggleMatrix(int index, String row, String col) {
-    final rows = _matrix.putIfAbsent(index, () => <String, Set<String>>{});
+    final answer = _run.answers[index];
+    // The answer sheet is the one owner: a resumed draft restores it, so
+    // the grid derives from it. A side map stayed empty after resume and
+    // the next tap overwrote the student's earlier selections (r105 panel).
+    final rows = <String, Set<String>>{
+      for (final entry
+          in (answer?.matrixRows ?? const <String, List<String>>{}).entries)
+        entry.key: entry.value.toSet(),
+    };
     final columns = rows.putIfAbsent(row, () => <String>{});
     if (!columns.remove(col)) columns.add(col);
     if (columns.isEmpty) rows.remove(row);
-    final marked = _run.answers[index]?.isMarkedForReview ?? false;
+    final marked = answer?.isMarkedForReview ?? false;
     if (rows.isEmpty) {
       if (marked) {
         _run.answers[index] = const Answer.markedForReview();
@@ -344,7 +348,6 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
 
   void _clearAnswer() {
     if (_run.answers[_run.index] == null) return;
-    if (_questions[_run.index].isMatrix) _matrix.remove(_run.index);
     if (_isNumeric(_run.index)) {
       // Keep the paper's numeric mode: an Advanced question accepts two
       // decimals, and an integer-mode entry silently disabled the dot key
@@ -404,7 +407,6 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   void _reattempt() {
     setState(() {
       _numeric.resetAll();
-      _matrix.clear();
       // The controller clears the run, re-stamps the start and rebuilds the
       // clock.
       _controller.reattempt(hasQuestions: _questions.isNotEmpty);

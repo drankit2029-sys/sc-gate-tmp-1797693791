@@ -11,11 +11,14 @@ extension _OmrAttemptParts on _OmrAttemptViewState {
     final question = _questions[_run.index];
     final columns = question.matrixColumns ?? const <String>[];
     final options = question.options ?? const <String>[];
+    // The label comes from the paper's own option keys, never from a
+    // letter's alphabet position: a match-list row is 'R1', not 'A'
+    // (r105 panel).
     String labelOf(String key) {
-      final position = key.codeUnitAt(0) - 'A'.codeUnitAt(0);
-      if (key.length != 1 || position < 0 || position >= options.length) {
-        return key;
-      }
+      final keys = question.optionKeys;
+      if (keys == null) return key;
+      final position = keys.indexOf(key);
+      if (position < 0 || position >= options.length) return key;
       return '$key. ${options[position]}';
     }
 
@@ -27,7 +30,13 @@ extension _OmrAttemptParts on _OmrAttemptViewState {
           if (column != row) column,
       ],
       labelOf: labelOf,
-      selected: _matrix[_run.index] ?? const <String, Set<String>>{},
+      selected: <String, Set<String>>{
+        for (final entry
+            in (_run.answers[_run.index]?.matrixRows ??
+                    const <String, List<String>>{})
+                .entries)
+          entry.key: entry.value.toSet(),
+      },
       onToggle: (row, col) => _toggleMatrix(_run.index, row, col),
     );
   }

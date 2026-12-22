@@ -75,6 +75,7 @@ const Set<String> _allowedFeatureEdges = {
   'omr->syllabus', // Chapter titles on the attempt history.
   'omr->vault', // Bulk "add wrong answers" files Vault cards.
   'practice->syllabus', // Chapter picker and titles.
+  'syllabus->coach', // The tab's default exam filter follows the track.
   'report->syllabus', // Chapter titles in the report.
   'review->revision', // The revision planner is opened from Review.
   'review->syllabus', // Planner chapter titles.

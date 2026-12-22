@@ -348,6 +348,12 @@ class _OmrScreenState extends State<OmrScreen> {
       .where(
         (question) =>
             !question.hasCorrectKey &&
+            // A match-list's key is its row->column mapping, so it has no
+            // scalar key by design (the import validator exempts it too):
+            // counting it as keyless blocked every Advanced mock start and
+            // resume (r105 panel).
+            !(question.isMatrix &&
+                (question.matrixMapping?.isNotEmpty ?? false)) &&
             !(question.droppedOrMultiCorrect &&
                 question.answerKeys.length <= 1),
       )

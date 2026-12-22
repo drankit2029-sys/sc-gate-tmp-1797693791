@@ -229,6 +229,64 @@ void main() {
     );
   });
 
+  testWidgets('a matrix question is keyed by its mapping and can start', (
+    tester,
+  ) async {
+    // The key of a match-list is its row->column mapping, so the missing-key
+    // gate must not count it as keyless: every Advanced mock containing one
+    // used to be unstartable and unresumable (r105 panel).
+    final paper = <String, Object?>{
+      'paper_id': 'matrix-start',
+      'source_label': 'Matrix',
+      'exam_config': 'neet-2025/26',
+      'sitting_label': 'S1',
+      'duration_min': 60,
+      'marks': {'correct': 4, 'wrong': -1, 'unattempted': 0},
+      'questions': [
+        {
+          'stem_text': 'Match the columns',
+          'options': ['one', 'two', 'three', 'four'],
+          'option_keys': ['A', 'B', 'C', 'D'],
+          'matrix_rows': ['A', 'B'],
+          'matrix_columns': ['C', 'D'],
+          'matrix_mapping': {
+            'A': ['C'],
+            'B': ['D'],
+          },
+          'syllabus_item_id': 'phy-04-laws-of-motion',
+        },
+      ],
+    };
+    // Injected seed: loading it from the asset bundle is real I/O and
+    // races the fake-async zone (the import awaits the syllabus ids).
+    final seed = SyllabusSeed.parse(
+      File('assets/syllabus_seed.json').readAsStringSync(),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appLightTheme(),
+        home: OmrScreen(
+          attempts: AttemptRepository(db),
+          settings: SettingsRepository(db),
+          cards: CardRepository(db),
+          seedLoader: () async => seed,
+          pickPaperJson: () async => jsonEncode(paper),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('omr-import')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('omr-missing-key-note')), findsNothing);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('omr-start-full')))
+          .onPressed,
+      isNotNull,
+    );
+  });
+
   testWidgets('a submitted burst drill advances the stored rotation', (
     tester,
   ) async {

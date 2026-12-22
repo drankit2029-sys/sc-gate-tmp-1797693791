@@ -21,6 +21,7 @@ import '../common/feature_metrics.dart';
 import '../common/motion.dart';
 import '../common/scroll_end_hint.dart';
 import '../../core/lesson/lesson.dart';
+import '../coach/exam_profile.dart';
 import 'lesson_loader.dart';
 import 'lesson_screen.dart';
 import 'syllabus_seed_loader.dart';
@@ -42,12 +43,17 @@ class SyllabusScreen extends StatefulWidget {
   const SyllabusScreen({
     super.key,
     required this.progress,
+    this.settings,
     this.loadSeed,
     this.loadLessons,
     this.onPracticeChapter,
   });
 
   final ProgressRepository progress;
+
+  /// Reads the saved exam track so the tab opens on the same scope the
+  /// dashboard's progress ring uses; null keeps 'All exams'.
+  final SettingsRepository? settings;
 
   /// Asset loader; tests inject one that reads the real asset directly.
   final SyllabusSeedLoader? loadSeed;
@@ -88,7 +94,19 @@ class _SyllabusScreenState extends State<SyllabusScreen>
     super.initState();
     unawaited(_loadSeed());
     unawaited(_loadLessons());
+    unawaited(_loadExamFilter());
     _subscribeProgress();
+  }
+
+  /// Opens on the student's exam track: the dashboard counts progress for
+  /// that track, so the tab showing all 119 chapters read as a contradiction
+  /// (r105 panel). A filter the student already set wins.
+  Future<void> _loadExamFilter() async {
+    final settings = widget.settings;
+    if (settings == null) return;
+    final profile = await loadExamProfile(settings);
+    if (!mounted || _examFilter != null) return;
+    setState(() => _examFilter = profile.track.syllabusExam);
   }
 
   /// (Re)subscribes the stored-stage stream; the tab pauses it while hidden.
@@ -500,15 +518,18 @@ class _SyllabusScreenState extends State<SyllabusScreen>
       grouped.putIfAbsent(item.subject, () => <SyllabusItem>[]).add(item);
     }
 
-    final children = <Widget>[];
+    // Row builders, not rows: ListView.builder then builds only the visible
+    // tiles. The eager list built all 119 chapter tiles on every shell
+    // rebuild (r105 panel).
+    final rows = <Widget Function()>[];
     for (final subject in syllabusSubjects) {
       final items = grouped[subject];
       if (items == null || items.isEmpty) continue;
       final done = items
           .where((item) => _stageFor(item.id) >= syllabusStageCount)
           .length;
-      children.add(
-        Padding(
+      rows.add(
+        () => Padding(
           key: ValueKey('syllabus-subject-$subject'),
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
           child: Row(
@@ -526,8 +547,8 @@ class _SyllabusScreenState extends State<SyllabusScreen>
         ),
       );
       for (final item in items) {
-        children.add(
-          _SyllabusItemTile(
+        rows.add(
+          () => _SyllabusItemTile(
             item: item,
             stage: _stageFor(item.id),
             expanded: _expanded.contains(item.id),
@@ -553,7 +574,7 @@ class _SyllabusScreenState extends State<SyllabusScreen>
       // offset 0 with 119 chapters + group headers, far taller than the 891 px
       // viewport (maxScrollExtent > 0), so the viewport ends mid-list and the
       // 24 px bottom padding is reached by scrolling. No layout change.
-      child: ListView(
+      child: ListView.builder(
         // Rows keep the same 16 dp page edge as the header and filter rows;
         // the theme's cards have zero margin, so the card edge is that same
         // 16 dp grid line.
@@ -563,7 +584,8 @@ class _SyllabusScreenState extends State<SyllabusScreen>
           FeatureMetrics.pageHorizontal,
           24,
         ),
-        children: children,
+        itemCount: rows.length,
+        itemBuilder: (context, index) => rows[index](),
       ),
     );
   }
@@ -718,13 +740,18 @@ class _SyllabusHeader extends StatelessWidget {
                   spacing: 10,
                   runSpacing: 2,
                   children: [
+                    // The same exam scope as the ring and the list: a
+                    // 'NEET only' header used to show 'Mathematics 0/28'
+                    // beside a list with no Mathematics (r105 panel).
                     for (final subject in syllabusSubjects)
-                      Text(
-                        '$subject ${_done(seed.itemsForSubject(subject))}/'
-                        '${seed.countForSubject(subject)}',
-                        key: ValueKey('syllabus-subject-progress-$subject'),
-                        style: theme.textTheme.labelSmall,
-                      ),
+                      if (scoped.any((item) => item.subject == subject))
+                        Text(
+                          '$subject '
+                          '${_done(scoped.where((item) => item.subject == subject))}/'
+                          '${scoped.where((item) => item.subject == subject).length}',
+                          key: ValueKey('syllabus-subject-progress-$subject'),
+                          style: theme.textTheme.labelSmall,
+                        ),
                   ],
                 ),
               ],
