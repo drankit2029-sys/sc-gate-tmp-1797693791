@@ -689,6 +689,14 @@ Question parseQuestion(Map<String, Object?> json) {
     }
     final optionKeys = options.map((o) => o.key).toSet();
     final marked = marks.keys.toSet();
+    // No options means nothing can ever be marked, so the question could
+    // never be answered (isAnswerComplete needs at least one statement -
+    // r103 panel).
+    if (optionKeys.isEmpty) {
+      throw const QuestionParseException(
+        'statement grid needs at least one option',
+      );
+    }
     // Exact cover: grading only reads keyed statements, so an unmarked
     // option would silently be unscorable (r101 panel).
     if (marked.length != optionKeys.length || !marked.containsAll(optionKeys)) {

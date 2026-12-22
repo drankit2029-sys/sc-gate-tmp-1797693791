@@ -223,8 +223,9 @@ void main() {
     await tester.tap(find.byKey(ValueKey('omr-resume-start-$paperId-jee')));
     await tester.pumpAndSettle();
 
-    // The JEE screen owns the restore: it offers its own resume dialog.
-    expect(find.text('Resume this attempt?'), findsOneWidget);
+    // The resume card already confirmed: the JEE screen restores the draft
+    // without a second dialog (r103 panel).
+    expect(find.text('Resume this attempt?'), findsNothing);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(milliseconds: 1));

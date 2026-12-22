@@ -252,6 +252,15 @@ void main() {
         () => parseQuestion(notBool),
         throwsA(isA<QuestionParseException>()),
       );
+      // No options at all: exact cover trivially passed but the question
+      // could never be answered (r103 panel).
+      final noOptions = mcqJson(type: 'STATEMENT_GRID')
+        ..['optionsJson'] = <Object?>[]
+        ..['answerJson'] = <String, Object?>{'marks': <String, Object?>{}};
+      expect(
+        () => parseQuestion(noOptions),
+        throwsA(isA<QuestionParseException>()),
+      );
     });
 
     test('ordering parses only a full permutation of the options', () {

@@ -723,7 +723,7 @@ class _ProgressHeader extends StatelessWidget {
                 key: const ValueKey('review-due-count'),
                 role: _CountPillRole.due,
                 icon: Icons.schedule,
-                label: '${session.dueCount} due',
+                label: '${session.dueCountAt(DateTime.now())} due',
               ),
               const SizedBox(width: 8),
               _CountPill(

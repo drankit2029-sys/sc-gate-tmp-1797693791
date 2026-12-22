@@ -21,7 +21,7 @@ void main() {
 
       expect(session.current?.cardId, 1);
       expect(session.newCount, 1);
-      expect(session.dueCount, 2);
+      expect(session.dueCountAt(DateTime.utc(2026, 6, 1)), 2);
       expect(session.total, 3);
       expect(session.remaining, 3);
       expect(session.completed, 0);
@@ -43,7 +43,7 @@ void main() {
       expect(session.completed, 1);
       expect(session.remaining, 2);
       expect(session.newCount, 0);
-      expect(session.dueCount, 2);
+      expect(session.dueCountAt(DateTime.utc(2026, 6, 1)), 2);
     });
 
     test('grading a card that stopped being current does not advance', () {
@@ -113,7 +113,7 @@ void main() {
       expect(session.isFinished, isTrue);
       expect(session.total, 0);
       expect(session.newCount, 0);
-      expect(session.dueCount, 0);
+      expect(session.dueCountAt(DateTime.utc(2026, 6, 1)), 0);
       expect(session.grade(Rating.good), isNull);
     });
 

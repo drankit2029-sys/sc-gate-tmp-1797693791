@@ -108,7 +108,17 @@ class ReviewSession {
   int get total => _queue.length;
 
   /// Remaining cards that are scheduled reviews (learning/relearning/review).
-  int get dueCount => _remaining.where((item) => !item.isNew).length;
+  /// Remaining cards actually due by [now].
+  ///
+  /// A planned row is served by id even before its due date, so counting
+  /// every non-new row as "due" showed 30 due for a plan where few were
+  /// (r102/r103 panel).
+  int dueCountAt(DateTime now) => _remaining
+      .where(
+        (item) =>
+            !item.isNew && item.dueAt != null && !item.dueAt!.isAfter(now),
+      )
+      .length;
 
   /// Remaining cards that have never been reviewed.
   int get newCount => _remaining.where((item) => item.isNew).length;
