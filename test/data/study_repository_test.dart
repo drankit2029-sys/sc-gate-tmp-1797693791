@@ -629,17 +629,24 @@ void main() {
       'review card', () async {
     final t0 = DateTime.utc(2026, 5, 1, 9);
     final cardId = await _insertCard(db, front: 'bogus', createdAt: t0);
-    await (db.update(db.cards)..where((t) => t.id.equals(cardId))).write(
-      CardsCompanion(
-        phase: const Value('not-a-phase'),
-        stability: const Value(42),
-        difficulty: const Value(9),
-        step: const Value(7),
-        reps: const Value(3),
-        lapses: const Value(2),
-        dueAt: Value(t0.add(const Duration(days: 30))),
-      ),
-    );
+    // A legacy file can carry an unknown phase: the v18 migration maps it,
+    // but the mapper must stay defensive, so write it past the CHECK.
+    await db.customStatement('PRAGMA ignore_check_constraints = ON');
+    try {
+      await (db.update(db.cards)..where((t) => t.id.equals(cardId))).write(
+        CardsCompanion(
+          phase: const Value('not-a-phase'),
+          stability: const Value(42),
+          difficulty: const Value(9),
+          step: const Value(7),
+          reps: const Value(3),
+          lapses: const Value(2),
+          dueAt: Value(t0.add(const Duration(days: 30))),
+        ),
+      );
+    } finally {
+      await db.customStatement('PRAGMA ignore_check_constraints = OFF');
+    }
 
     final state = CardStateMapper.fromRow((await _card(db, cardId))!);
     expect(state.phase, CardPhase.newCard);
