@@ -345,6 +345,7 @@ class _ReviewScreenState extends State<ReviewScreen>
       _loading = true;
       _error = null;
       _session = ReviewSession();
+      _reviewedThisSitting = 0;
       _plannedRows = const [];
       _plannedLoaded = false;
       _heldQueue = null;
@@ -361,6 +362,11 @@ class _ReviewScreenState extends State<ReviewScreen>
   /// grade, so a tap that crosses a day boundary cannot commit an interval
   /// the student never saw (r93 panel).
   DateTime? _revealAt;
+
+  /// Reviews graded on this screen. ReviewSession resets its counter when a
+  /// finished sitting restarts on the next queue emission, so the done
+  /// state's summary reads this tally instead (r103 panel).
+  int _reviewedThisSitting = 0;
 
   /// Focus target of the revealed answer: a screen reader must land on the
   /// answer, not stay on the vanished Show answer button (r103 panel).
@@ -432,6 +438,7 @@ class _ReviewScreenState extends State<ReviewScreen>
       if (!mounted) return;
       setState(() {
         _session.grade(rating, item: item);
+        _reviewedThisSitting++;
         _answerCardId = null;
         _intervalLabels = const {};
         _nextDue = recorded.after.due;
@@ -471,6 +478,7 @@ class _ReviewScreenState extends State<ReviewScreen>
         // The session must roll back too, or the header keeps counting the
         // undone review and the card stays suppressed for the whole sitting.
         _session.unmark(restored);
+        if (_reviewedThisSitting > 0) _reviewedThisSitting--;
         _nextDue = null;
         // Answering hid the grades. The queue emission that re-adds the card
         // may arrive a frame later, so the reveal is keyed by card id, not by
@@ -564,9 +572,9 @@ class _ReviewScreenState extends State<ReviewScreen>
     if (item == null) {
       return _EmptyReview(
         nextDue: _nextDueHint,
-        // The sitting's own tally: the progress bar proves it was counted,
-        // this line closes the loop ("did I do anything?" - r103 panel).
-        reviewed: session.completed,
+        // The screen's tally, not the session's: the session resets its
+        // counter as soon as the finished sitting restarts (r103 panel).
+        reviewed: _reviewedThisSitting,
         newWaiting: _newWaiting,
         // The plan is done but its burst limit still hides the rest of the
         // queue: offer it instead of silently ending the sitting.

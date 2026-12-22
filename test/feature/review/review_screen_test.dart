@@ -784,6 +784,20 @@ void main() {
     }
   });
 
+  testWidgets('the done state sums up the sitting', (tester) async {
+    await insertReviewCard(db, front: 'Summary front', back: 'Summary back');
+    await pumpReview(tester, db);
+    await tester.tap(find.byKey(const ValueKey('review-show-answer')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-grade-good')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('review-empty')), findsWidgets);
+    expect(find.text('You reviewed 1 card this sitting.'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
   testWidgets('review card wraps its content with the prompt at the top', (
     tester,
   ) async {
