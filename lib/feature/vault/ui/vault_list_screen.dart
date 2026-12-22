@@ -59,6 +59,11 @@ class VaultListScreenState extends State<VaultListScreen>
   late Stream<List<CardRow>> _cardsStream;
   String? _causeFilter;
 
+  /// Shows the imported memory-deck cards instead of the mistakes: they are
+  /// otherwise review-queue only and could never be viewed, edited or
+  /// removed after import (r105 panel).
+  bool _memoryOnly = false;
+
   /// Signatures of rows reinserted by Undo, so their tile fades in instead of
   /// popping. The row id changes on reinsert (auto-increment), so the marker
   /// is the restored createdAt+front pair.
@@ -102,12 +107,15 @@ class VaultListScreenState extends State<VaultListScreen>
     }
   }
 
-  /// The Vault is for mistakes: memory-deck cards live in the review queue
-  /// only - they carry no mistake context and would pollute undo/delete.
-  /// Search and cause filtering happen in SQL, bounded by the repository's
-  /// page limit, so a large Vault never streams every row into the widget.
-  Stream<List<CardRow>> _vaultCards() =>
-      widget.cards.watchVaultCards(query: _search.text, cause: _causeFilter);
+  /// The mistake list by default; the memory-deck cards on request (they
+  /// carry no mistake context, so they stay out of the default list and its
+  /// cause filters). Search happens in SQL, bounded by the repository's page
+  /// limit, so a large Vault never streams every row into the widget.
+  Stream<List<CardRow>> _vaultCards() => widget.cards.watchVaultCards(
+    query: _search.text,
+    cause: _memoryOnly ? null : _causeFilter,
+    memoryOnly: _memoryOnly,
+  );
 
   /// Re-subscribes after a filter change or a stream error (Retry).
   void _resubscribe() {
@@ -197,9 +205,13 @@ class VaultListScreenState extends State<VaultListScreen>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete this mistake?'),
+        title: Text(
+          card.cardType == 'memory'
+              ? 'Delete this memory card?'
+              : 'Delete this mistake?',
+        ),
         content: Text(
-          '"${card.front}" will be removed from the Vault. '
+          '"${card.front}" will be removed. '
           'You can undo right after.',
         ),
         actions: [
@@ -244,7 +256,9 @@ class VaultListScreenState extends State<VaultListScreen>
     messenger.hideCurrentSnackBar();
     final controller = messenger.showSnackBar(
       SnackBar(
-        content: const Text('Mistake deleted'),
+        content: Text(
+          card.cardType == 'memory' ? 'Memory card deleted' : 'Mistake deleted',
+        ),
         action: SnackBarAction(
           label: 'Undo',
           onPressed: () => unawaited(_undoDelete(card, reviews)),
@@ -344,6 +358,21 @@ class VaultListScreenState extends State<VaultListScreen>
         actionsPadding: const EdgeInsets.only(right: 4),
         actions: [
           IconButton(
+            key: const ValueKey('vault-memory-toggle'),
+            tooltip: _memoryOnly ? 'Back to mistakes' : 'Memory deck cards',
+            isSelected: _memoryOnly,
+            icon: const Icon(Icons.style_outlined),
+            selectedIcon: const Icon(Icons.style),
+            onPressed: () {
+              setState(() {
+                _memoryOnly = !_memoryOnly;
+                // The cause filters only exist for mistakes.
+                _causeFilter = null;
+              });
+              _resubscribe();
+            },
+          ),
+          IconButton(
             tooltip: 'Privacy',
             icon: const Icon(Icons.info_outline),
             onPressed: _showPrivacyDialog,
@@ -432,7 +461,7 @@ class VaultListScreenState extends State<VaultListScreen>
                   ),
                 ),
               ),
-              if (showFilters)
+              if (showFilters && !_memoryOnly)
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   // 8 px above (the search field's bottom padding) and 8 px
@@ -510,6 +539,7 @@ class VaultListScreenState extends State<VaultListScreen>
       floatingActionButton: StreamBuilder<List<CardRow>>(
         stream: _cardsStream,
         builder: (context, snapshot) {
+          if (_memoryOnly) return const SizedBox.shrink();
           if (snapshot.data?.isEmpty ?? false) return const SizedBox.shrink();
           // r33 measurement of the light golden: the fill is exactly 56x56 at
           // x339-394, y819-874 - 16 px from the right and bottom edges, on the
@@ -597,10 +627,10 @@ class VaultListScreenState extends State<VaultListScreen>
       // an active filter is "no matches", not an empty Vault.
       if (_search.text.trim().isEmpty && _causeFilter == null) {
         state = 'empty';
-        body = _EmptyVault(onAdd: openAddMenu);
+        body = _EmptyVault(onAdd: openAddMenu, memory: _memoryOnly);
       } else {
         state = 'no-matches';
-        body = _NoMatches(onClear: _clearFilters);
+        body = _NoMatches(onClear: _clearFilters, memory: _memoryOnly);
       }
     } else {
       final cards = snapshot.data!;
@@ -636,8 +666,11 @@ class VaultListScreenState extends State<VaultListScreen>
                 child: Text(
                   cards.length >= CardRepository.defaultVaultLimit
                       // The stream is capped: do not claim this is every
-                      // mistake when older ones are only reachable by search.
+                      // card when older ones are only reachable by search.
                       ? 'Newest ${cards.length} shown · search reaches older ones'
+                      : _memoryOnly
+                      ? '${cards.length} memory card${cards.length == 1 ? '' : 's'} · '
+                            'tap to edit, swipe left to delete'
                       : '${cards.length} mistake${cards.length == 1 ? '' : 's'} · '
                             'tap to edit, swipe left to delete',
                   key: const ValueKey('vault-list-footer'),
@@ -697,9 +730,13 @@ class VaultListScreenState extends State<VaultListScreen>
 enum _AddAction { capture, type }
 
 class _EmptyVault extends StatelessWidget {
-  const _EmptyVault({required this.onAdd});
+  const _EmptyVault({required this.onAdd, this.memory = false});
 
   final VoidCallback onAdd;
+
+  /// The memory-deck view is empty: no capture CTA, a pointer to where the
+  /// cards come from instead.
+  final bool memory;
 
   @override
   Widget build(BuildContext context) {
@@ -727,36 +764,41 @@ class _EmptyVault extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.inbox_outlined,
+                  memory ? Icons.style_outlined : Icons.inbox_outlined,
                   size: 48,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(height: 20),
                 Text(
-                  'No mistakes logged yet',
+                  memory ? 'No memory cards yet' : 'No mistakes logged yet',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Tap Add your first mistake to capture one, then review it '
-                  'from the Review tab.',
+                  memory
+                      ? 'Add a memory deck from Review, then its cards show '
+                            'up here and in the same review queue.'
+                      : 'Tap Add your first mistake to capture one, then '
+                            'review it from the Review tab.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 24),
-                FilledButton.icon(
-                  key: const ValueKey('vault-empty-add'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(
-                      FeatureMetrics.controlHeight,
+                if (!memory) ...[
+                  const SizedBox(height: 24),
+                  FilledButton.icon(
+                    key: const ValueKey('vault-empty-add'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(
+                        FeatureMetrics.controlHeight,
+                      ),
                     ),
+                    onPressed: onAdd,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add your first mistake'),
                   ),
-                  onPressed: onAdd,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add your first mistake'),
-                ),
+                ],
               ],
             ),
           ),
@@ -767,9 +809,10 @@ class _EmptyVault extends StatelessWidget {
 }
 
 class _NoMatches extends StatelessWidget {
-  const _NoMatches({required this.onClear});
+  const _NoMatches({required this.onClear, this.memory = false});
 
   final VoidCallback onClear;
+  final bool memory;
 
   @override
   Widget build(BuildContext context) {
@@ -793,12 +836,14 @@ class _NoMatches extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              'No matching mistakes',
+              memory ? 'No matching memory cards' : 'No matching mistakes',
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             Text(
-              'Try a different search or cause filter.',
+              memory
+                  ? 'Try a different search.'
+                  : 'Try a different search or cause filter.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,

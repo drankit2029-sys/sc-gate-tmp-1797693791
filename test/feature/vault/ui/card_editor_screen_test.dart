@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -358,6 +359,53 @@ void main() {
 
     expect(await DraftStore(SettingsRepository(db)).load(null), isNull);
     expect(await allVaultCards(db), hasLength(1));
+
+    await unmount(tester);
+  });
+
+  testWidgets('removing the photo clears it from the card and deletes it', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('editor_remove');
+    final file = File('${dir.path}/mistake-1.png')
+      ..writeAsBytesSync(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk'
+          '+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        ),
+      );
+    final card = await insertVaultCard(
+      db,
+      front: 'Photo card',
+      imagePath: file.path,
+    );
+    await pumpEditor(tester, db, card: card);
+
+    expect(find.byKey(const ValueKey('editor-image')), findsOneWidget);
+    final remove = find.byKey(const ValueKey('editor-image-remove'));
+    await tester.ensureVisible(remove);
+    await tester.pumpAndSettle();
+    await tester.tap(remove);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('editor-image')), findsNothing);
+
+    // Without the photo the back is the only answer side, so it is required.
+    await tester.enterText(find.byKey(const ValueKey('editor-back')), 'Answer');
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    // The purge does real file I/O, which only completes in the real zone.
+    await tester.runAsync(() async {
+      for (var i = 0; i < 200 && file.existsSync(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+    });
+
+    final saved = (await allVaultCards(db)).single;
+    expect(saved.imagePath, isNull);
+    // The orphaned file is purged like a deleted card's photo.
+    expect(file.existsSync(), isFalse);
 
     await unmount(tester);
   });

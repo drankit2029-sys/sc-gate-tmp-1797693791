@@ -3,6 +3,7 @@ library;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:study_companion/core/question/question.dart';
@@ -285,7 +286,23 @@ void main() {
   testWidgets('a failing file picker is reported, not thrown', (tester) async {
     await _pumpPractice(tester, db, content: _mcqOnlyPack);
 
-    // No platform channel in the test host: the tap must stay a snackbar.
+    // The test host has no picker plugin: a missing handler just reads as a
+    // cancelled picker, so the channel itself is made to fail here. The tap
+    // must stay a snackbar, never an unhandled error.
+    const channel = MethodChannel(
+      'miguelruivo.flutter.plugins.filepicker',
+      StandardMethodCodec(),
+    );
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (call) async => throw PlatformException(code: 'unavailable'),
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
     await tester.tap(find.byKey(const ValueKey('practice-import-pack')));
     await tester.pumpAndSettle();
 
@@ -761,6 +778,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('practice-verdict')), findsOneWidget);
     expect(find.textContaining('Correct'), findsOneWidget);
+    await _unmount(tester);
+  });
+
+  testWidgets('a matrix row holds one match: a second tap replaces', (
+    tester,
+  ) async {
+    const twoColumnPack = '''
+{"pack_id":"m2","version":1,"questions":[
+{"id":"t_matrix_2","exam":"JEE_MAIN","examMask":3,"subject":"PHYSICS",
+ "chapterId":"P-11-02","type":"MATRIX_MATCH","difficulty":2,
+ "stemJson":{"text":"Match the quantities to their units."},
+ "answerJson":{"mapping":{"Force":["newton"],"Energy":["joule"]}},
+ "solutionJson":{"steps":["Force is newtons, energy is joules."]},
+ "tagsJson":[],"source":"original"}
+]}
+''';
+    await _pumpPractice(tester, db, content: twoColumnPack);
+
+    // The row's column set is the union of every mapping value, so both are
+    // offered for Force.
+    await tester.tap(find.byKey(const ValueKey('matrix-Force-newton')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('matrix-Force-joule')));
+    await tester.pumpAndSettle();
+
+    FilterChip chip(String key) =>
+        tester.widget<FilterChip>(find.byKey(ValueKey('matrix-Force-$key')));
+    // MATRIX_MATCH is one column per row: the second choice replaced the
+    // first instead of silently adding a second match (r105 panel).
+    expect(chip('newton').selected, isFalse);
+    expect(chip('joule').selected, isTrue);
     await _unmount(tester);
   });
 

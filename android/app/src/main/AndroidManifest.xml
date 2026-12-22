@@ -63,7 +63,8 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:label="Study Companion"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round">
         <!-- AdMob application id. This is Google's TEST app id; swap it for the
              production AdMob app id (ca-app-pub-...~...) before release. The
              matching banner unit id is set with the dart-define

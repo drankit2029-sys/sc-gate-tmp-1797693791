@@ -353,6 +353,8 @@ class _PracticeScreenState extends State<PracticeScreen>
     setState(() {
       _loading = true;
       _error = null;
+      // A stale pack warning must not outlive the load that replaces it.
+      _loadWarning = null;
       // A new session may point at different passages.
       _passages.clear();
     });
@@ -386,6 +388,11 @@ class _PracticeScreenState extends State<PracticeScreen>
         _loading = false;
         _restartSession();
       });
+      // A pack that failed to read while another loaded used to be silent:
+      // a missing 31k-row pack left a tiny bank with no notice (r105 panel).
+      // An app-bar warning, not a SnackBar: the SnackBar sat exactly over the
+      // Check button and swallowed its taps.
+      _loadWarning = result.packErrors.isEmpty ? null : result.packErrors;
       // Entry-level parse errors used to shrink the bank silently: say once
       // that some questions were skipped (r93 panel).
       // Only when nothing loaded: with questions to practise, an overlay
@@ -417,6 +424,10 @@ class _PracticeScreenState extends State<PracticeScreen>
   /// Whether the skipped-question notice was already shown: the loader runs
   /// again on every filter change.
   bool _reportedParseErrors = false;
+
+  /// Packs that could not be read in the last load, shown as an app-bar
+  /// warning with their paths (null when everything loaded).
+  Map<String, String>? _loadWarning;
 
   /// The SQL sample for the current filters: subject and weak chapters are
   /// applied in the query, so only [_sampleSize] rows are ever read.
@@ -692,6 +703,31 @@ class _PracticeScreenState extends State<PracticeScreen>
       appBar: AppBar(
         title: const Text('Practice'),
         actions: [
+          if (_loadWarning != null)
+            IconButton(
+              key: const ValueKey('practice-load-warning'),
+              tooltip:
+                  '${_loadWarning!.length} question pack(s) could not be read',
+              icon: const Icon(Icons.warning_amber),
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('Some question packs could not be read'),
+                  content: SingleChildScrollView(
+                    child: Text(
+                      'The bank may be incomplete:\n\n'
+                      '${_loadWarning!.entries.map((e) => '${e.key}: ${e.value}').join('\n')}',
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Close'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           IconButton(
             key: const ValueKey('practice-import-pack'),
             tooltip: 'Import question pack',

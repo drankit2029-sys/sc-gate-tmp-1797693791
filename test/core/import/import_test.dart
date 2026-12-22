@@ -698,6 +698,35 @@ void main() {
       );
     });
 
+    test('a five-option Advanced multi MCQ is accepted, NEET is not', () {
+      final five = mcqJson(
+        options: const <String>['A', 'B', 'C', 'D', 'E'],
+        correctKey: 4,
+      );
+      final advanced = parsePaper(
+        paperJson(
+          examConfig: ExamConfigs.jeeAdvanced,
+          questions: <Map<String, dynamic>>[five],
+        ),
+      );
+      expect(
+        advanced.validation.errors,
+        isNot(contains(PaperImportCode.mcqOptionsNotFour)),
+      );
+      expect(
+        advanced.validation.errors,
+        isNot(contains(PaperImportCode.correctKeyOutOfRange)),
+      );
+
+      final neet = parsePaper(
+        paperJson(questions: <Map<String, dynamic>>[five]),
+      );
+      expect(
+        neet.validation.errors,
+        contains(PaperImportCode.mcqOptionsNotFour),
+      );
+    });
+
     test('MCQ correct key out of range', () {
       final result = parsePaper(
         paperJson(questions: <Map<String, dynamic>>[mcqJson(correctKey: 4)]),

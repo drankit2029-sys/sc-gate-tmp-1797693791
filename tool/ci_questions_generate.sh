@@ -43,7 +43,7 @@ TMP=/tmp/opencode/qgen-validate
 rm -rf "$TMP"
 mkdir -p "$TMP/assets/question_bank" "$TMP/tool"
 cp "$ROOT/assets/syllabus_seed.json" "$TMP/assets/"
-cp "$ROOT/assets/question_bank/seed_v1.json" "$TMP/assets/question_bank/" 2>/dev/null || true
+cp "$ROOT/assets/question_bank/seed_questions.json" "$TMP/assets/question_bank/"
 cp -r "$ROOT/assets/question_bank/diagrams" "$TMP/assets/question_bank/"
 cp "$OUTDIR/generated_ci_v1.json" "$TMP/assets/question_bank/"
 cp "$ROOT/tool/validate_question_packs.py" "$TMP/tool/"
@@ -67,7 +67,7 @@ BUNDLE=/tmp/opencode/qgen-bundle
 rm -rf "$BUNDLE"
 mkdir -p "$BUNDLE/assets/question_bank" "$BUNDLE/tool" "$BUNDLE/.github/workflows"
 cp "$ROOT/assets/syllabus_seed.json" "$BUNDLE/assets/"
-cp "$ROOT/assets/question_bank/seed_v1.json" "$BUNDLE/assets/question_bank/" 2>/dev/null || true
+cp "$ROOT/assets/question_bank/seed_questions.json" "$BUNDLE/assets/question_bank/"
 cp -r "$ROOT/assets/question_bank/diagrams" "$BUNDLE/assets/question_bank/"
 cp "$ROOT/tool/generate_questions.py" "$BUNDLE/tool/"
 cp "$ROOT/tool/validate_question_packs.py" "$BUNDLE/tool/"

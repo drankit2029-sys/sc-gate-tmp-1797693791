@@ -61,4 +61,32 @@ void main() {
       expect(await db.select(db.cards).get(), hasLength(1));
     },
   );
+
+  test('a diagram question keeps its figure caption on the card', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final question = Question(
+      id: 'q2',
+      exam: 'JEE_MAIN',
+      examMask: 1,
+      subject: 'PHYSICS',
+      chapterId: 'phy-04-laws-of-motion',
+      type: QuestionType.mcqSingle,
+      difficulty: 2,
+      stem: 'In the figure, which force acts upward?',
+      imageAsset: 'assets/diagrams/phy-04-fbd.png',
+      imageCaption: 'Free-body diagram of the block on the incline',
+      imageAlt: 'A block on a slope with three arrows',
+      options: _question().options,
+      answer: OptionAnswer(<String>['A']),
+    );
+    await filePracticeMistake(CardRepository(db), question);
+
+    final card = (await db.select(db.cards).get()).single;
+    // The asset itself cannot live in a text card, so the caption and the
+    // alt text stand in for it instead of silently vanishing.
+    expect(card.front, contains('Free-body diagram of the block'));
+    expect(card.front, contains('A block on a slope with three arrows'));
+    expect(card.front, contains('which force acts upward?'));
+  });
 }

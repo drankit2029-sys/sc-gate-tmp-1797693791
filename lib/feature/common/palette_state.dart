@@ -159,7 +159,16 @@ Widget paletteLegend(ThemeData theme, PaletteState state, Color color) {
           child: Icon(marker, size: 12, color: scheme.onSurface),
         ),
       const SizedBox(width: 4),
-      Text(state.label, style: theme.textTheme.labelSmall),
+      // Flexible: at 2x text the longest legend ("answered & marked") is
+      // wider than the wrap line and overflowed (r105 panel).
+      Flexible(
+        child: Text(
+          state.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.labelSmall,
+        ),
+      ),
     ],
   );
 }

@@ -112,7 +112,10 @@ class PaletteBubble extends StatelessWidget {
               // inside the border measured 44).
               foregroundDecoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(FeatureMetrics.omrRadius),
-                border: Border.all(color: scheme.outline, width: 2),
+                border: Border.all(
+                  color: scheme.outline,
+                  width: FeatureMetrics.omrPaletteSide,
+                ),
               ),
               clipBehavior: Clip.antiAlias,
               child: Material(
@@ -124,68 +127,75 @@ class PaletteBubble extends StatelessWidget {
                   child: InkWell(
                     key: ValueKey('$keyPrefix-palette-$index'),
                     onTap: onTap,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Center(
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              '${index + 1}',
-                              semanticsLabel: <String>[
-                                'Question ${index + 1}',
-                                state.spoken,
-                                if (current) 'current',
-                              ].join(', '),
-                              style: TextStyle(
-                                color: foreground,
-                                // One-line numeral inside a 44 px bubble:
-                                // 14 sp w700 is the largest that keeps two
-                                // digits clear of the ring (r96 rationale).
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
+                    // The 2 px side is painted over the child now, so
+                    // the content box is inset by hand: the glyph and
+                    // markers keep their exact 44 px fill geometry while
+                    // the InkWell's tap target is the full 48 (r105 panel).
+                    child: Padding(
+                      padding: const EdgeInsets.all(
+                        FeatureMetrics.omrPaletteSide,
+                      ),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          Center(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '${index + 1}',
+                                semanticsLabel: <String>[
+                                  'Question ${index + 1}',
+                                  state.spoken,
+                                  if (current) 'current',
+                                ].join(', '),
+                                style: TextStyle(
+                                  color: foreground,
+                                  // One-line numeral inside a 44 px bubble:
+                                  // 14 sp w700 is the largest that keeps two
+                                  // digits clear of the ring (r96 rationale).
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        // Non-colour carriers: the dark scheme collapses the
-                        // three container fills to one tone, so the marker
-                        // (not the fill) separates answered from marked.
-                        if (state == PaletteState.notAnswered)
-                          Positioned(
-                            // +2 on both axes: the markers were placed from
-                            // the 44 px inner box, which is now 48.
-                            right: 5,
-                            bottom: 4,
-                            child: Icon(
-                              Icons.remove,
-                              size: 11,
-                              color: foreground,
+                          // Non-colour carriers: the dark scheme collapses the
+                          // three container fills to one tone, so the marker
+                          // (not the fill) separates answered from marked.
+                          if (state == PaletteState.notAnswered)
+                            Positioned(
+                              right: 3,
+                              bottom: 2,
+                              child: Icon(
+                                Icons.remove,
+                                size: 11,
+                                color: foreground,
+                              ),
                             ),
-                          ),
-                        if (state == PaletteState.answered ||
-                            state == PaletteState.answeredAndMarked)
-                          Positioned(
-                            right: FeatureMetrics.omrMarkerInset + 2,
-                            bottom: FeatureMetrics.omrMarkerInset + 2,
-                            child: Icon(
-                              Icons.check,
-                              size: 13,
-                              color: foreground,
+                          if (state == PaletteState.answered ||
+                              state == PaletteState.answeredAndMarked)
+                            Positioned(
+                              right: FeatureMetrics.omrMarkerInset,
+                              bottom: FeatureMetrics.omrMarkerInset,
+                              child: Icon(
+                                Icons.check,
+                                size: 13,
+                                color: foreground,
+                              ),
                             ),
-                          ),
-                        if (state == PaletteState.marked ||
-                            state == PaletteState.answeredAndMarked)
-                          Positioned(
-                            right: FeatureMetrics.omrMarkerInset + 2,
-                            top: FeatureMetrics.omrMarkerInset + 2,
-                            child: Icon(
-                              Icons.flag,
-                              size: 11,
-                              color: foreground,
+                          if (state == PaletteState.marked ||
+                              state == PaletteState.answeredAndMarked)
+                            Positioned(
+                              right: FeatureMetrics.omrMarkerInset,
+                              top: FeatureMetrics.omrMarkerInset,
+                              child: Icon(
+                                Icons.flag,
+                                size: 11,
+                                color: foreground,
+                              ),
                             ),
-                          ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),

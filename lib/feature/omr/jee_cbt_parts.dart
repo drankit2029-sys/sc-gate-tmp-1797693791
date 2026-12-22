@@ -36,12 +36,18 @@ extension _JeeCbtParts on _JeeCbtScreenState {
             Chip(
               key: const ValueKey('jee-section-chip'),
               label: Text(
-                // Advanced numericals accept two decimals: the chip must not
-                // promise an integer-only keypad (r97 panel).
-                numeric
+                // The chip names what this question actually is: Advanced
+                // numericals accept two decimals (r97 panel), a multi-key
+                // item is one-or-more-correct and a match-list is not an MCQ
+                // (r105 panel).
+                question.isMatrix
+                    ? 'Match the list'
+                    : numeric
                     ? (_advanced
                           ? 'Section B \u00b7 Numerical'
                           : 'Section B \u00b7 Integer')
+                    : question.isMultiKey
+                    ? 'One or more correct'
                     : 'Section A \u00b7 MCQ',
               ),
               visualDensity: VisualDensity.compact,

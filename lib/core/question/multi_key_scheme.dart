@@ -22,6 +22,10 @@ enum MultiKeyOutcome {
   /// Nothing selected: 0.
   unattempted,
 
+  /// An all-correct subset the official table has no row for (a five-option
+  /// key with four selected): no award, no penalty.
+  partial,
+
   /// A wrong option was selected, or a combination the scheme does not
   /// cover: the wrong-option penalty (−1 in 2026; 2025 used −2).
   wrong,
@@ -64,7 +68,8 @@ MultiKeyGrade gradeMultiKey(
   if (chosen == 1) {
     return (marks: 1, outcome: MultiKeyOutcome.oneSelected);
   }
-  // Defensive: a subset that matched none of the official rows (a 5-option
-  // key, for example) is not silently rewarded.
-  return (marks: wrongOptionPenalty, outcome: MultiKeyOutcome.wrong);
+  // An all-correct subset outside the official rows (a 5-option key): the
+  // student marked nothing wrong, so it earns no penalty - the old return
+  // applied one here (r105 panel).
+  return (marks: 0, outcome: MultiKeyOutcome.partial);
 }

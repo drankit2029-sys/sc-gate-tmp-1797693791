@@ -373,14 +373,20 @@ WHERE NOT EXISTS (
   /// The Vault list: every card except the memorisation decks (mistakes,
   /// formulas and custom cards alike), newest first, filtered in SQL. [query] matches front, back or tags, case-insensitively;
   /// [cause] is an exact code. [limit] bounds the stream so a huge Vault does
-  /// not push every row into the widget.
+  /// not push every row into the widget. [memoryOnly] flips the list to the
+  /// imported memory-deck cards, which are otherwise review-queue only.
   Stream<List<CardRow>> watchVaultCards({
     String query = '',
     String? cause,
     int limit = CardRepository.defaultVaultLimit,
+    bool memoryOnly = false,
   }) {
     final q = _db.select(_db.cards)
-      ..where((t) => t.cardType.equals('memory').not())
+      ..where(
+        (t) => memoryOnly
+            ? t.cardType.equals('memory')
+            : t.cardType.equals('memory').not(),
+      )
       ..orderBy([
         (t) => OrderingTerm.desc(t.createdAt),
         (t) => OrderingTerm.desc(t.id),

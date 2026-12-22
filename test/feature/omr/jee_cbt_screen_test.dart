@@ -341,7 +341,9 @@ void main() {
         matching: find.byType(AnimatedContainer),
       ),
     );
-    final bubbleDecoration = bubbleBox.decoration! as BoxDecoration;
+    // The border paints over the content now: the tap target is the full
+    // 48 box while the visible fill keeps the 44 px geometry (r105 panel).
+    final bubbleDecoration = bubbleBox.foregroundDecoration! as BoxDecoration;
     final bubbleSide = (bubbleDecoration.border! as Border).top;
     expect(bubbleSide.color, scheme.outline);
     expect(bubbleSide.width, 2);
@@ -941,24 +943,17 @@ void main() {
     );
     final room =
         FeatureMetrics.omrPaletteRing + FeatureMetrics.omrPaletteRingGap;
-    // The keyed bubble is the content box inside the 2 px control side, and
-    // the ring sits one ring+gap outside the OUTER bubble box.
-    const side = 2.0;
-    expect(
-      ring.size,
-      Size(
-        bubble.width + side * 2 + room * 2,
-        bubble.height + side * 2 + room * 2,
-      ),
-    );
+    // The keyed bubble is the full 48 dp tap target (the border paints over
+    // its content), and the ring sits one ring+gap outside it.
+    expect(ring.size, Size(bubble.width + room * 2, bubble.height + room * 2));
     // Card-coloured gap between the fill and the ring's inner edge.
     expect(
       ring.left + FeatureMetrics.omrPaletteRing,
-      bubble.left - side - FeatureMetrics.omrPaletteRingGap,
+      bubble.left - FeatureMetrics.omrPaletteRingGap,
     );
     expect(
       ring.top + FeatureMetrics.omrPaletteRing,
-      bubble.top - side - FeatureMetrics.omrPaletteRingGap,
+      bubble.top - FeatureMetrics.omrPaletteRingGap,
     );
     // Whole-pixel ring: the wrap reserves the odd content pixel so its width
     // is even and the centred row starts on a whole pixel (a half-pixel
@@ -1002,10 +997,11 @@ void main() {
     expect(numeral.style?.fontSize, 14);
     expect(numeral.style?.fontWeight, FontWeight.w700);
 
-    // The keyed InkWell is the content box inside the 2 px side: the fill
-    // stays 44 x 44 whatever the glyph size.
-    final fill = tester.getRect(bubble);
-    expect(fill.size, const Size(44, 44));
+    // The keyed InkWell is the 48 dp tap target; the painted fill is that
+    // box minus the 2 px side, 44 x 44 whatever the glyph size.
+    final target = tester.getRect(bubble);
+    expect(target.size, const Size(48, 48));
+    final fill = target.deflate(2);
     final glyph = tester.getRect(numeralFinder);
     expect(glyph.width, lessThanOrEqualTo(fill.width));
     expect(glyph.height, lessThanOrEqualTo(fill.height));

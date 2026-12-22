@@ -611,13 +611,17 @@ abstract final class PaperImportValidator {
         }
       } else if (question.type == PaperQuestionType.mcq) {
         final options = question.options ?? const <String>[];
-        if (options.length != 4) {
+        // JEE Advanced one-or-more-correct items can carry five options;
+        // every other MCQ paper is four (r105 panel).
+        final maxOptions = paper.examConfig == ExamConfigs.jeeAdvanced ? 5 : 4;
+        if (options.length < 4 || options.length > maxOptions) {
           errors.add(PaperImportCode.mcqOptionsNotFour);
         }
         if (options.any((option) => option.trim().isEmpty)) {
           errors.add(PaperImportCode.emptyOptionText);
         }
-        if (question.hasCorrectKey && keys.any((key) => key < 0 || key > 3)) {
+        if (question.hasCorrectKey &&
+            keys.any((key) => key < 0 || key >= options.length)) {
           errors.add(PaperImportCode.correctKeyOutOfRange);
         }
       } else {

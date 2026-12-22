@@ -99,6 +99,62 @@ void main() {
     expect(actions, contains('android.intent.action.MY_PACKAGE_REPLACED'));
   });
 
+  test('the launcher icon is adaptive with a themed variant', () {
+    final application = manifest.findElements('application').single;
+    expect(attr(application, 'icon'), '@mipmap/ic_launcher');
+    expect(attr(application, 'roundIcon'), '@mipmap/ic_launcher_round');
+
+    // API 26+ reads the anydpi-v26 XML: a legacy bitmap alone ignored the
+    // Android 13 themed-icon toggle (r105 panel).
+    for (final name in <String>['ic_launcher', 'ic_launcher_round']) {
+      final doc = XmlDocument.parse(
+        File('android/app/src/main/res/mipmap-anydpi-v26/$name.xml')
+            .readAsStringSync(),
+      ).rootElement;
+      expect(doc.name.local, 'adaptive-icon', reason: name);
+      final layers = <String, String>{
+        for (final child in doc.childElements)
+          child.name.local: attr(child, 'drawable') ?? '',
+      };
+      expect(
+        layers['background'],
+        '@color/ic_launcher_background',
+        reason: name,
+      );
+      expect(
+        layers['foreground'],
+        '@mipmap/ic_launcher_foreground',
+        reason: name,
+      );
+      expect(
+        layers['monochrome'],
+        '@mipmap/ic_launcher_monochrome',
+        reason: name,
+      );
+    }
+    // Every density referenced by the adaptive XML ships both layers.
+    for (final density in <String>[
+      'mdpi',
+      'hdpi',
+      'xhdpi',
+      'xxhdpi',
+      'xxxhdpi',
+    ]) {
+      for (final layer in <String>[
+        'ic_launcher_foreground',
+        'ic_launcher_monochrome',
+        'ic_launcher_round',
+      ]) {
+        expect(
+          File('android/app/src/main/res/mipmap-$density/$layer.png')
+              .existsSync(),
+          isTrue,
+          reason: '$density/$layer',
+        );
+      }
+    }
+  });
+
   test('platform backup stays off and the camera stays optional', () {
     final application = manifest.findElements('application').single;
     expect(attr(application, 'allowBackup'), 'false');

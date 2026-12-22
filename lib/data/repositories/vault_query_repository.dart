@@ -192,6 +192,9 @@ extension CardWriteQueries on CardRepository {
     // stored value (r94 panel).
     required String? cause,
     required String? syllabusItemId,
+    // Same rule: the editor owns the photo, so removing it must reach the
+    // row (r105 panel: an attached photo could never be removed).
+    required String? imagePath,
     List<String> tags = const <String>[],
   }) async {
     final affected =
@@ -201,6 +204,7 @@ extension CardWriteQueries on CardRepository {
             back: Value(back),
             cause: Value(cause),
             syllabusItemId: Value(syllabusItemId),
+            imagePath: Value(imagePath),
             tagsJson: Value(encodeTags(tags)),
             updatedAt: Value(DateTime.now()),
           ),

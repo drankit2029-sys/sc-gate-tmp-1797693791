@@ -179,10 +179,13 @@ class _CoverageRow extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(child: Text(spec.name, style: theme.textTheme.bodyMedium)),
+          // An upper bound: BIOLOGY rows serve both Botany and Zoology,
+          // and the count cannot see the sampler's gradeability filter, so
+          // the sheet never claims more than it can know (r105 panel).
           Text(
             ok
-                ? '$available / ${spec.count}'
-                : '$available / ${spec.count} · short by $short',
+                ? 'up to $available / ${spec.count}'
+                : 'up to $available / ${spec.count} · short by $short',
             style: theme.textTheme.bodySmall?.copyWith(
               color: ok ? scheme.onSurfaceVariant : scheme.error,
             ),

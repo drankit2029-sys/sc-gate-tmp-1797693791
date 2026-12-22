@@ -32,6 +32,14 @@ void main() {
     expect(two.outcome, MultiKeyOutcome.twoSelected);
   });
 
+  test('a 5-option key outside the table is not penalised', () {
+    // Four of five correct options: every mark is correct, so the old
+    // fallthrough must not apply the wrong-option penalty (r105 panel).
+    final result = gradeMultiKey(<int>{0, 1, 2, 3, 4}, <int>{0, 1, 2, 3});
+    expect(result.marks, 0);
+    expect(result.outcome, MultiKeyOutcome.partial);
+  });
+
   test('+2 when at least three are correct and two are chosen', () {
     for (final entry in <(Set<int>, Set<int>)>[
       (<int>{0, 1, 2}, <int>{0, 2}),

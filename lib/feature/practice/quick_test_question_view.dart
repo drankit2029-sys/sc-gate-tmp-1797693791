@@ -184,7 +184,14 @@ extension _QuickTestQuestionView on _QuickTestScreenState {
                       _update(() {
                         final rows = _matrix.putIfAbsent(_index, () => {});
                         final cols = rows.putIfAbsent(row, () => <String>{});
-                        if (!cols.remove(col)) cols.add(col);
+                        if (cols.contains(col)) {
+                          cols.remove(col);
+                        } else {
+                          // One column per row for MATRIX_MATCH (r105 panel).
+                          cols
+                            ..clear()
+                            ..add(col);
+                        }
                       });
                       unawaited(_saveDraft());
                     },

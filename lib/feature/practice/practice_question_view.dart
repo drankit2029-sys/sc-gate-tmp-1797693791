@@ -184,6 +184,17 @@ extension _PracticeQuestionView on _PracticeScreenState {
   Widget _questionView(BuildContext context) {
     final theme = Theme.of(context);
     final question = _current;
+    final orderedKeys = _selected.toList();
+    final expectedOrder = question.answer is OrderedAnswer
+        ? (question.answer as OrderedAnswer).items
+        : const <String>[];
+    bool orderingCorrectAt(String key) {
+      final position = orderedKeys.indexOf(key);
+      return position >= 0 &&
+          position < expectedOrder.length &&
+          expectedOrder[position] == key;
+    }
+
     return Column(
       key: ValueKey('practice-question-${question.id}'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -271,11 +282,13 @@ extension _PracticeQuestionView on _PracticeScreenState {
                         // A placed item shows its rank, so "tap in order"
                         // is verifiable at a glance.
                         label: _selected.contains(option.key)
-                            ? '${_selected.toList().indexOf(option.key) + 1}'
+                            ? '${orderedKeys.indexOf(option.key) + 1}'
                             : option.key,
                         selected: _selected.contains(option.key),
                         checked: _checked,
-                        isCorrect: false,
+                        // Per position, not false: a fully correct order
+                        // painted every tile as wrong (r105 panel).
+                        isCorrect: orderingCorrectAt(option.key),
                         multi: true,
                         onTap: _checked
                             ? null
@@ -323,7 +336,16 @@ extension _PracticeQuestionView on _PracticeScreenState {
                               row,
                               () => <String>{},
                             );
-                            if (!cols.remove(col)) cols.add(col);
+                            if (cols.contains(col)) {
+                              cols.remove(col);
+                            } else {
+                              // MATRIX_MATCH is one column per row: a second
+                              // tap replaces the first instead of silently
+                              // adding a second match (r105 panel).
+                              cols
+                                ..clear()
+                                ..add(col);
+                            }
                           }),
                   )
                 else if (question.answer is StatementGridAnswer)

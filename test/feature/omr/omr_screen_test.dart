@@ -75,21 +75,28 @@ void main() {
     Duration tickInterval = Duration.zero,
     Duration stallCheckInterval = const Duration(seconds: 30),
     Duration stallThreshold = BurstDrill.stallThreshold,
+    double textScale = 1,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: theme,
-        home: OmrAttemptView(
-          paper: paper,
-          attempts: AttemptRepository(db),
-          settings: SettingsRepository(db),
-          mode: mode,
-          clock: clock,
-          tickInterval: tickInterval,
-          stallCheckInterval: stallCheckInterval,
-          stallThreshold: stallThreshold,
-          seedLoader: () async => SyllabusSeed.parse(
-            File('assets/syllabus_seed.json').readAsStringSync(),
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
+            child: OmrAttemptView(
+              paper: paper,
+              attempts: AttemptRepository(db),
+              settings: SettingsRepository(db),
+              mode: mode,
+              clock: clock,
+              tickInterval: tickInterval,
+              stallCheckInterval: stallCheckInterval,
+              stallThreshold: stallThreshold,
+              seedLoader: () async => SyllabusSeed.parse(
+                File('assets/syllabus_seed.json').readAsStringSync(),
+              ),
+            ),
           ),
         ),
       ),
@@ -104,6 +111,25 @@ void main() {
     await tester.tap(finder);
     await tester.pump();
   }
+
+  testWidgets('the attempt shell survives 2x text on a phone', (tester) async {
+    tester.view.physicalSize = const Size(411, 891);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await pumpAttempt(tester, loadFixture(), textScale: 2);
+
+    // An overflowing row reports a FlutterError in debug (r105 panel: the
+    // densest screens had no 2x test).
+    expect(tester.takeException(), isNull);
+
+    // The answered and marked states add the tally row and the review chip:
+    // the first overflow (the legend) only appeared once the palette grew.
+    await tapKey(tester, const ValueKey('omr-option-0-0'));
+    await tapKey(tester, const ValueKey('omr-mark'));
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('a paper file that cannot be read is reported', (tester) async {
     await tester.pumpWidget(
@@ -1275,8 +1301,10 @@ void main() {
       // every state too, so the painted fill is 48 - 2*2 whether the bubble
       // is answered or not (before: unselected fill 43x44 vs answered 47x48
       // in both themes - the side existed in one state only).
+      // The border paints over the content (foregroundDecoration), so the
+      // tap target keeps the full 48 box while the visible fill is 44.
       final bubbleBorder =
-          (bubble.decoration! as BoxDecoration).border! as Border;
+          (bubble.foregroundDecoration! as BoxDecoration).border! as Border;
       expect(bubbleBorder.top.width, 2);
       expect(bubbleBorder.top.color, scheme.outline);
       expect(bubbleBorder.dimensions, const EdgeInsets.all(2));
@@ -1286,13 +1314,13 @@ void main() {
       // The keyed InkWell is the content box inside the 2 px side, which is
       // painted in every state: 48 outer - 2 * side.
       final side = bubbleBorder.top.width;
+      // The keyed InkWell is the 48 dp tap target; the painted fill is that
+      // box minus the 2 px side (r105 panel: the target itself used to be 44).
       expect(
         bubbleRect.size,
-        Size(
-          FeatureMetrics.omrPaletteBubble - side * 2,
-          FeatureMetrics.omrPaletteBubble - side * 2,
-        ),
+        Size(FeatureMetrics.omrPaletteBubble, FeatureMetrics.omrPaletteBubble),
       );
+      expect(FeatureMetrics.omrPaletteBubble - side * 2, 44);
       final ringFinder = find.byKey(const ValueKey('omr-palette-ring-0'));
       expect(ringFinder, findsOneWidget);
       final ringRect = tester.getRect(ringFinder);
@@ -1368,11 +1396,11 @@ void main() {
       // answered fill (1.58:1 light) and collapses into it.
       expect(
         ringRect.left + FeatureMetrics.omrPaletteRing,
-        bubbleRect.left - side - FeatureMetrics.omrPaletteRingGap,
+        bubbleRect.left - FeatureMetrics.omrPaletteRingGap,
       );
       expect(
         ringRect.top + FeatureMetrics.omrPaletteRing,
-        bubbleRect.top - side - FeatureMetrics.omrPaletteRingGap,
+        bubbleRect.top - FeatureMetrics.omrPaletteRingGap,
       );
       final ring = tester.widget<DecoratedBox>(ringFinder);
       final ringBox = ring.decoration as BoxDecoration;
@@ -1404,7 +1432,12 @@ void main() {
       );
       final unselectedDecoration = unselected.decoration! as BoxDecoration;
       expect(unselectedDecoration.color, scheme.surfaceContainerHighest);
-      final unselectedSide = (unselectedDecoration.border! as Border).top;
+      // The 2 px side paints over the content (foregroundDecoration), so the
+      // tap target keeps the full 48 box.
+      final unselectedSide =
+          ((unselected.foregroundDecoration! as BoxDecoration).border!
+                  as Border)
+              .top;
       expect(unselectedSide.color, scheme.outline);
       expect(unselectedSide.width, 2);
       // The answered bubble carries the same side: the state changes the
@@ -1599,10 +1632,12 @@ void main() {
       expect(numeral.style?.fontSize, 14);
       expect(numeral.style?.fontWeight, FontWeight.w700);
 
-      // The keyed InkWell is the content box inside the 2 px side: growing
-      // the glyph must not change the 48 box / 44 fill.
-      final fill = tester.getRect(bubble);
-      expect(fill.size, const Size(44, 44));
+      // The keyed InkWell is the 48 dp tap target; the painted fill is
+      // that box minus the 2 px side. Growing the glyph must not change
+      // either.
+      final target = tester.getRect(bubble);
+      expect(target.size, const Size(48, 48));
+      final fill = target.deflate(2);
 
       // No clipping or overflow at the largest index: the glyph box stays
       // inside the fill in both axes.
@@ -1733,18 +1768,19 @@ void main() {
         _contrast(checkIcon.color!, scheme.secondaryContainer),
         greaterThanOrEqualTo(4.5),
       );
-      // The 13 px marker is inset 2 inside the fill, never on the 2 px side
-      // or clipped by it.
+      // The 13 px marker is inset 2 inside the FILL (the tap target adds
+      // the 2 px side on top), never on the side or clipped by it.
       final bubbleRect = tester.getRect(bubble);
+      final fillRect = bubbleRect.deflate(2);
       final checkRect = tester.getRect(check);
       expect(checkRect.size, const Size(13, 13));
       expect(
         checkRect.right,
-        moreOrLessEquals(bubbleRect.right - FeatureMetrics.omrMarkerInset),
+        moreOrLessEquals(fillRect.right - FeatureMetrics.omrMarkerInset),
       );
       expect(
         checkRect.bottom,
-        moreOrLessEquals(bubbleRect.bottom - FeatureMetrics.omrMarkerInset),
+        moreOrLessEquals(fillRect.bottom - FeatureMetrics.omrMarkerInset),
       );
       expect(bubbleRect.contains(checkRect.topLeft), isTrue);
       expect(bubbleRect.contains(checkRect.bottomRight), isTrue);

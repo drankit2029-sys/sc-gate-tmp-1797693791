@@ -132,7 +132,10 @@ class _CardEditorScreenState extends State<CardEditorScreen>
   /// A pending debounced write must not die with a backgrounded process.
   @override
   Future<void> flushDraft() async {
-    if (_saved || _restorePromptPending) return;
+    // A save in flight owns the draft: a back press must not write it again
+    // after the save cleared it (it would resurrect an already-saved card's
+    // draft - r105 panel). A failed save re-files the captured draft itself.
+    if (_saved || _restorePromptPending || _saving) return;
     _autosave?.cancel();
     await _persistDraft();
   }
@@ -241,7 +244,11 @@ class _CardEditorScreenState extends State<CardEditorScreen>
         content: SingleChildScrollView(
           child: Text(
             'An unsaved draft was found for this '
-            '${widget.card == null ? 'new mistake' : 'mistake'}:\n\n'
+            '${widget.card == null
+                ? 'new mistake'
+                : widget.card!.cardType == 'memory'
+                ? 'memory card'
+                : 'mistake'}:\n\n'
             '${draft.preview}',
           ),
         ),
@@ -305,6 +312,10 @@ class _CardEditorScreenState extends State<CardEditorScreen>
     _autosave?.cancel();
     final card = widget.card;
     final cause = _causeCode.isEmpty ? null : _causeCode;
+    // Captured before the write: if the editor is left while it runs, the
+    // controllers are disposed by the time a failure lands, so this is the
+    // only copy of the edits to re-file as a draft.
+    final draftAtSave = _currentDraft();
     // A photographed question is a complete card on its own (the capture
     // flow hands over only an image): the front becomes a short label
     // instead of forcing a transcription before saving (round 22 panel).
@@ -329,6 +340,7 @@ class _CardEditorScreenState extends State<CardEditorScreen>
           back: _back.text.trim(),
           cause: cause,
           syllabusItemId: _knownChapter(_syllabusItemId),
+          imagePath: _imagePath,
           tags: _parseTags(),
         );
       }
@@ -336,9 +348,27 @@ class _CardEditorScreenState extends State<CardEditorScreen>
       // A failed write must not look saved: keep the editor open with the
       // draft intact and say what happened (round 21 panel: silent failure).
       _saving = false;
-      if (!mounted) return;
+      if (!mounted) {
+        // Left mid-save and it failed: re-file the captured edits so they
+        // are not lost with the popped editor.
+        try {
+          await _drafts.save(card?.id, draftAtSave);
+        } catch (_) {}
+        return;
+      }
       setState(() => _saveError = 'Could not save: $error');
       return;
+    }
+    // The photo was removed from an existing card: purge the file once no
+    // card references it, like a deleted card does (best effort - the
+    // capture janitor sweeps leftovers).
+    final oldImage = card?.imagePath;
+    if (oldImage != null && oldImage.isNotEmpty && _imagePath == null) {
+      try {
+        if (!await widget.cards.isImageReferenced(oldImage)) {
+          await deleteLocalImage(oldImage);
+        }
+      } catch (_) {}
     }
     // The card is saved. Clearing the superseded draft is best effort: a
     // failure here must not report the save as failed, or the user retries
@@ -355,7 +385,13 @@ class _CardEditorScreenState extends State<CardEditorScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.card == null ? 'New mistake' : 'Edit mistake'),
+        title: Text(
+          widget.card == null
+              ? 'New mistake'
+              : widget.card!.cardType == 'memory'
+              ? 'Edit memory card'
+              : 'Edit mistake',
+        ),
         actions: [TextButton(onPressed: _save, child: const Text('Save'))],
       ),
       body: ListView(
@@ -505,6 +541,18 @@ class _CardEditorScreenState extends State<CardEditorScreen>
                   color: Theme.of(context).colorScheme.primaryContainer,
                   child: const Icon(Icons.broken_image_outlined),
                 ),
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                key: const ValueKey('editor-image-remove'),
+                onPressed: () {
+                  setState(() => _imagePath = null);
+                  _onEdited();
+                },
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Remove photo'),
               ),
             ),
           ],

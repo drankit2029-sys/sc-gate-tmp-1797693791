@@ -32,6 +32,7 @@ class _FailingCards extends CardRepository {
     String query = '',
     String? cause,
     int limit = CardRepository.defaultVaultLimit,
+    bool memoryOnly = false,
   }) =>
       // The real repository's watch stream is broadcast (the vault body and
       // the FAB both listen); mirror that instead of a single-subscription
@@ -80,6 +81,21 @@ void main() {
         );
     await pumpVault(tester, db);
 
+    expect(find.text('Real mistake'), findsOneWidget);
+    expect(find.text('Memory card'), findsNothing);
+
+    // The toggle opens the memory deck cards: import-only before, they can
+    // now be viewed, edited and removed like any card (r105 panel).
+    await tester.tap(find.byKey(const ValueKey('vault-memory-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text('Memory card'), findsOneWidget);
+    expect(find.text('Real mistake'), findsNothing);
+    // No capture FAB: memory cards are imported, not photographed.
+    expect(find.byType(FloatingActionButton), findsNothing);
+
+    // And back to the mistakes.
+    await tester.tap(find.byKey(const ValueKey('vault-memory-toggle')));
+    await tester.pumpAndSettle();
     expect(find.text('Real mistake'), findsOneWidget);
     expect(find.text('Memory card'), findsNothing);
 

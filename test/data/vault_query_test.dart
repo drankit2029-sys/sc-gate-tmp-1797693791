@@ -95,6 +95,11 @@ void main() {
 
     final rows = await cards.watchVaultCards().first;
     expect(rows.map((c) => c.front), ['mistake']);
+
+    // memoryOnly flips the list: the deck cards are manageable there while
+    // the mistakes stay out of it.
+    final memory = await cards.watchVaultCards(memoryOnly: true).first;
+    expect(memory.map((c) => c.front), ['deck card']);
   });
 
   test('the limit bounds the stream, newest kept', () async {

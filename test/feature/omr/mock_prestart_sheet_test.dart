@@ -52,9 +52,11 @@ void main() {
     // Physics full, Chemistry short by 5, Botany and Zoology empty.
     await open(tester, <int>[45, 40, 0, 0]);
 
-    expect(find.text('45 / 45'), findsOneWidget);
-    expect(find.text('40 / 45 · short by 5'), findsOneWidget);
-    expect(find.text('0 / 45 · short by 45'), findsNWidgets(2));
+    // The supply is an upper bound (shared Biology pools, gradeability),
+    // so every count says "up to" (r105 panel).
+    expect(find.text('up to 45 / 45'), findsOneWidget);
+    expect(find.text('up to 40 / 45 · short by 5'), findsOneWidget);
+    expect(find.text('up to 0 / 45 · short by 45'), findsNWidgets(2));
     // The short rows carry an icon, not colour alone.
     expect(find.byIcon(Icons.error_outline), findsNWidgets(3));
     expect(find.byIcon(Icons.check_circle_outline), findsOneWidget);

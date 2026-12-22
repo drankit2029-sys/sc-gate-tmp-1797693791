@@ -428,7 +428,20 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
     if (_error != null) {
       return Center(
         key: const ValueKey('quick-test-error'),
-        child: Text(_error!, style: Theme.of(context).textTheme.titleMedium),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_error!, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 12),
+            // A dead end before: the only way out was leaving the screen
+            // (r105 panel).
+            FilledButton(
+              key: const ValueKey('quick-test-retry'),
+              onPressed: _load,
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
       );
     }
     if (_keptDraft) {
@@ -468,13 +481,21 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
       );
     }
     if (_session.isEmpty) {
+      // Name the filters that are actually set: the old copy blamed the
+      // exam filter even when the emptiness came from chapters or
+      // difficulty (r105 panel).
+      final filters = <String>[
+        if (widget.examFilter != null) widget.examFilter!,
+        if (widget.chapterIds?.isNotEmpty ?? false) 'the chosen chapters',
+        if (widget.difficulties?.isNotEmpty ?? false) 'the chosen difficulty',
+      ];
       return Center(
         key: const ValueKey('quick-test-empty'),
         child: Text(
-          widget.examFilter == null
-              ? 'No questions yet'
-              : 'No questions for ${widget.examFilter} yet - clear the exam '
-                    'filter or add questions.',
+          filters.isEmpty
+              ? 'No questions yet - add a question pack in Practice.'
+              : 'No questions for ${filters.join(', ')} yet - change the '
+                    'filters on the setup screen.',
         ),
       );
     }

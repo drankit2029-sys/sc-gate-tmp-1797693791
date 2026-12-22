@@ -32,7 +32,14 @@ Future<void> filePracticeMistake(
       question.explanation!,
     ...question.solutionSteps,
   ].join('\n\n');
-  final front = '${question.stem}$options';
+  // The diagram is a bundled asset, not a file the Vault can show, but the
+  // card without its caption drops the context that made the question
+  // answerable ("as shown in the figure" with no figure - r105 panel).
+  final diagram = question.imageAsset == null
+      ? ''
+      : '\n\n[Diagram${question.imageCaption == null ? '' : ': ${question.imageCaption}'}'
+            '${question.imageAlt == null ? '' : ' - ${question.imageAlt}'}]';
+  final front = '${question.stem}$options$diagram';
   // One card per mistake: the same wrong question from a later sitting
   // would otherwise file a duplicate (r103 panel).
   if (await cards.hasCardWithFront(front)) return;

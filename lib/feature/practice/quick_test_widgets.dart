@@ -160,14 +160,18 @@ class _Results extends StatelessWidget {
             ],
           ),
         ),
-        if (wrong > 0 && onAddMistakes != null) ...[
+        // The action files every answered non-correct result, partials
+        // included, so it is offered for partials too and counts them
+        // (it used to say 2 while filing 5 - r105 panel).
+        if (wrong + partial > 0 && onAddMistakes != null) ...[
           const SizedBox(height: 12),
           OutlinedButton.icon(
             key: const ValueKey('quick-test-add-mistakes'),
             onPressed: onAddMistakes,
             icon: const Icon(Icons.add_circle_outline),
             label: Text(
-              'Add $wrong wrong answer${wrong == 1 ? '' : 's'} to the Vault',
+              'Add ${wrong + partial} '
+              'answer${wrong + partial == 1 ? '' : 's'} to the Vault',
             ),
           ),
         ],

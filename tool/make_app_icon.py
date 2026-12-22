@@ -31,9 +31,11 @@ def _star(draw: ImageDraw.ImageDraw, cx: int, cy: int, outer: int, inner: int,
     draw.polygon(points, fill=fill)
 
 
-def draw_master() -> Image.Image:
+def draw_master(background: bool = True) -> Image.Image:
     size = BASE * SUPERSAMPLE
-    img = Image.new("RGB", (size, size), BG)
+    # The adaptive-icon foreground is the same mark on transparency: the
+    # launcher supplies the background layer.
+    img = Image.new("RGBA", (size, size), BG if background else (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
 
     def p(x: float, y: float) -> tuple[float, float]:
@@ -68,6 +70,16 @@ def draw_master() -> Image.Image:
     return img.resize((BASE, BASE), Image.LANCZOS)
 
 
+def circular(img: Image.Image) -> Image.Image:
+    """Round legacy launcher icon for devices that ask for a round one."""
+    size = img.size[0]
+    mask = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(mask).ellipse([0, 0, size - 1, size - 1], fill=255)
+    out = img.convert("RGBA")
+    out.putalpha(mask)
+    return out
+
+
 def rounded(img: Image.Image, radius_fraction: float = 0.22) -> Image.Image:
     size = img.size[0]
     mask = Image.new("L", (size, size), 0)
@@ -92,6 +104,7 @@ def save_resized(master: Image.Image, path: str, size: int, *,
 
 def main() -> None:
     master = draw_master()
+    os.makedirs("/tmp/opencode/brand", exist_ok=True)
     master.save("/tmp/opencode/brand/icon_master.png")
 
     # iOS: full square, no alpha (the OS applies the mask).
@@ -117,7 +130,7 @@ def main() -> None:
         scale = int(entry["scale"][0])
         save_resized(master, os.path.join(macos, name), int(round(base * scale)))
 
-    # Android legacy launcher icons.
+    # Android legacy launcher icons, square and round.
     android = {
         "mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192,
     }
@@ -127,6 +140,39 @@ def main() -> None:
             f"android/app/src/main/res/mipmap-{density}/ic_launcher.png",
             size,
         )
+        round_icon = circular(master.resize((size, size), Image.LANCZOS))
+        path = f"android/app/src/main/res/mipmap-{density}/ic_launcher_round.png"
+        round_icon.save(path)
+        print("wrote", path, size)
+
+    # Android adaptive icon (API 26+): the mark on a transparent foreground
+    # layer over the brand background, at the 108 dp canvas the launcher
+    # masks. The mark spans ~57 % of the canvas, inside the 66 dp safe zone.
+    # A monochrome layer gives Android 13 themed icons. Without this the
+    # launcher fell back to the legacy bitmap and the themed-icon toggle
+    # ignored the app (r105 panel).
+    foreground = draw_master(background=False)
+    adaptive = {
+        "mdpi": 108, "hdpi": 162, "xhdpi": 216,
+        "xxhdpi": 324, "xxxhdpi": 432,
+    }
+    for density, size in adaptive.items():
+        fg = foreground.resize((size, size), Image.LANCZOS)
+        path = (
+            f"android/app/src/main/res/mipmap-{density}/"
+            "ic_launcher_foreground.png"
+        )
+        fg.save(path)
+        print("wrote", path, size)
+        # Themed icons tint the alpha: a white silhouette is enough.
+        mono = Image.new("RGBA", fg.size, (255, 255, 255, 255))
+        mono.putalpha(fg.getchannel("A"))
+        path = (
+            f"android/app/src/main/res/mipmap-{density}/"
+            "ic_launcher_monochrome.png"
+        )
+        mono.save(path)
+        print("wrote", path, size)
 
     # Web: plain and maskable (the safe zone keeps the mark inside a circle).
     save_resized(master, "web/icons/Icon-192.png", 192)

@@ -358,6 +358,13 @@ abstract final class FeatureMetrics {
   /// Width of the current-question ring painted around a palette bubble.
   static const double omrPaletteRing = 2;
 
+  /// Width of a palette bubble's control outline.
+  ///
+  /// Painted over the content (foregroundDecoration), so the visible fill is
+  /// [omrPaletteBubble] - 2 * this while the tap target stays the full
+  /// [omrPaletteBubble] (r105 panel: the InkWell inside the border was 44).
+  static const double omrPaletteSide = 2;
+
   /// Card-coloured gap between a bubble's fill and the current-question ring.
   ///
   /// The ring cannot be separated from the answered fill by colour alone:
