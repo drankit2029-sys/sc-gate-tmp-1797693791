@@ -222,6 +222,43 @@ void main() {
     );
   });
 
+  testWidgets('a paper of numeric questions cannot start the OMR sheet', (
+    tester,
+  ) async {
+    final paper = jsonDecode(
+      File('test/fixtures/neet180_fixture.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    // No options = numeric: the OMR sheet bubbles options only, so it is
+    // told up front instead of after starting (r103 panel).
+    for (final question in paper['questions'] as List<Object?>) {
+      (question as Map<String, Object?>).remove('options');
+    }
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appLightTheme(),
+        home: OmrScreen(
+          attempts: AttemptRepository(db),
+          settings: SettingsRepository(db),
+          cards: CardRepository(db),
+          pickPaperJson: () async => jsonEncode(paper),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('omr-import')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('omr-numeric-note')), findsOneWidget);
+    expect(find.textContaining('cannot be sat'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('omr-start-full')))
+          .onPressed,
+      isNull,
+    );
+  });
+
   testWidgets('a submitted burst drill advances the stored rotation', (
     tester,
   ) async {

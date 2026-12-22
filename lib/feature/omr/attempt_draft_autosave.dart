@@ -260,13 +260,13 @@ mixin AttemptDraftAutosave<T extends StatefulWidget> on State<T> {
     }
     // The resume card already asked: asking again is two confirmations for
     // one decision (r103 panel).
-    final resume =
-        resumeConfirmed ||
-        await showAttemptResumeDialog(
-          context,
-          answered: draft.answeredCount,
-          prefix: dialogPrefix,
-        );
+    final bool? resume = resumeConfirmed
+        ? true
+        : await showAttemptResumeDialog(
+            context,
+            answered: draft.answeredCount,
+            prefix: dialogPrefix,
+          );
     if (!mounted || resume == null) return;
     // The countdown may have hit zero while the dialog was open: the attempt
     // was submitted and its draft deleted, so applying it would restore

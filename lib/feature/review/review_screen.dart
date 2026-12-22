@@ -639,6 +639,7 @@ class _ReviewScreenState extends State<ReviewScreen>
                                 key: ValueKey('${item.cardId}-$revealed'),
                                 item: item,
                                 revealed: revealed,
+                                answerFocus: _answerFocus,
                               ),
                             ),
                             if (_nextDue != null) ...[
@@ -879,10 +880,18 @@ class _CountPill extends StatelessWidget {
 
 /// Front-only card, with the answer appended once revealed.
 class _CardPanel extends StatelessWidget {
-  const _CardPanel({super.key, required this.item, required this.revealed});
+  const _CardPanel({
+    super.key,
+    required this.item,
+    required this.revealed,
+    this.answerFocus,
+  });
 
   final ReviewItem item;
   final bool revealed;
+
+  /// Focus target of the revealed answer (owned by the screen's state).
+  final FocusNode? answerFocus;
 
   @override
   Widget build(BuildContext context) {
@@ -1009,7 +1018,7 @@ class _CardPanel extends StatelessWidget {
               // Live region + focus: the reveal is the screen's whole point,
               // and it used to appear silently under the reader's cursor.
               Focus(
-                focusNode: _answerFocus,
+                focusNode: answerFocus,
                 child: Semantics(
                   liveRegion: true,
                   child: Text(

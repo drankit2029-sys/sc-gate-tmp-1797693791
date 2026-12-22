@@ -884,7 +884,14 @@ class _OmrScreenState extends State<OmrScreen> {
                   question.answerKeys.length <= 1),
         )
         .length;
-    final canStart = questionCount > 0 && missingKeys == 0;
+    // The NEET OMR sheet bubbles options only: a numeric question can never
+    // be answered here, so a paper made only of them cannot be sat (a mixed
+    // paper starts, with the count stated up front - r103 panel).
+    final numericCount = paper.questions
+        .where((question) => question.type == PaperQuestionType.numeric)
+        .length;
+    final allNumeric = questionCount > 0 && numericCount == questionCount;
+    final canStart = questionCount > 0 && missingKeys == 0 && !allNumeric;
     final windowText = paper.windowMin == null
         ? ''
         : ' within a ${paper.windowMin} min window';
@@ -940,6 +947,22 @@ class _OmrScreenState extends State<OmrScreen> {
             key: const ValueKey('omr-missing-key-note'),
             style: theme.textTheme.bodySmall?.copyWith(
               color: errorTextOn(theme),
+            ),
+          ),
+          const SizedBox(height: FeatureMetrics.controlGap),
+        ],
+        if (numericCount > 0) ...[
+          Text(
+            allNumeric
+                ? '$numericCount numeric question(s): the NEET OMR sheet '
+                      'bubbles options only, so this paper cannot be sat.'
+                : '$numericCount numeric question(s): the OMR sheet grades '
+                      'them as unattempted.',
+            key: const ValueKey('omr-numeric-note'),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: allNumeric
+                  ? errorTextOn(theme)
+                  : theme.colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: FeatureMetrics.controlGap),
