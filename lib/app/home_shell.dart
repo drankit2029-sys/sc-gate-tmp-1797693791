@@ -65,7 +65,6 @@ class _HomeShellState extends State<_HomeShell> with WidgetsBindingObserver {
   ];
 
   int _index = _vaultIndex;
-  bool _storageBannerDismissed = false;
 
   /// Bumped when the profile is replaced (import or erase).
   ///
@@ -306,15 +305,11 @@ class _HomeShellState extends State<_HomeShell> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     // The web preview has no backup export, so a warning that the browser
-    // may clear this data must not be dismissible for ANY non-durable
-    // backend (R1-5): dismissing it would leave nothing on screen while the
-    // data is still one cache-clear away. In-memory already could not be
-    // dismissed (round 27 panel). Once export exists, best-effort backends
-    // can become dismissible again.
-    final canDismissStorageWarning = widget.storageStatus.isDurable;
-    final showStorageWarning =
-        widget.storageStatus.needsExportPrompt &&
-        (!canDismissStorageWarning || !_storageBannerDismissed);
+    // may clear this data is never dismissible (R1-5, r103 panel: the
+    // Dismiss branch was unreachable - a durable backend does not warn at
+    // all - and a dead button is worse than none). Once export exists,
+    // best-effort backends can become dismissible again.
+    final showStorageWarning = widget.storageStatus.needsExportPrompt;
 
     // G2: tab content still animates between destinations, but each tab is
     // built once and kept mounted: the previous AnimatedSwitcher disposed the
@@ -332,9 +327,6 @@ class _HomeShellState extends State<_HomeShell> with WidgetsBindingObserver {
           _StorageWarningBanner(
             status: widget.storageStatus,
             onOpenSettings: () => _select(_settingsIndex),
-            onDismiss: canDismissStorageWarning
-                ? () => setState(() => _storageBannerDismissed = true)
-                : null,
           ),
         Expanded(
           child: Column(
@@ -444,14 +436,10 @@ class _StorageWarningBanner extends StatelessWidget {
   const _StorageWarningBanner({
     required this.status,
     required this.onOpenSettings,
-    required this.onDismiss,
   });
 
   final WebStorageStatus status;
   final VoidCallback onOpenSettings;
-
-  /// Null when the warning must stay on screen (in-memory storage).
-  final VoidCallback? onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -521,14 +509,7 @@ class _StorageWarningBanner extends StatelessWidget {
                           ),
                           child: const Text('Storage settings'),
                         ),
-                        if (onDismiss case final dismiss?)
-                          TextButton(
-                            onPressed: dismiss,
-                            style: TextButton.styleFrom(
-                              foregroundColor: scheme.onErrorContainer,
-                            ),
-                            child: const Text('Dismiss'),
-                          ),
+
                       ],
                     ),
                   ],
