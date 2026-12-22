@@ -36,7 +36,8 @@ void main() {
   test('every band is a distinct tone in both themes', () {
     for (final theme in <ThemeData>[appLightTheme(), appDarkTheme()]) {
       final colors = <MasteryBand, Color>{
-        for (final band in MasteryBand.values) band: band.color(theme.colorScheme),
+        for (final band in MasteryBand.values)
+          band: band.color(theme.colorScheme),
       };
       expect(
         colors.values.toSet().length,
@@ -45,5 +46,4 @@ void main() {
       );
     }
   });
-
 }

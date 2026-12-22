@@ -147,9 +147,7 @@ void main() {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final path = entity.path.replaceAll('\\', '/');
       final source = path.split('/')[2];
-      for (final match in importPattern.allMatches(
-        entity.readAsStringSync(),
-      )) {
+      for (final match in importPattern.allMatches(entity.readAsStringSync())) {
         final target = _resolve(match.group(1)!, path);
         if (target == null || !target.startsWith('lib/feature/')) continue;
         final destination = target.split('/')[2];
@@ -162,5 +160,4 @@ void main() {
     }
     expect(offenders, isEmpty, reason: offenders.join('\n'));
   });
-
 }

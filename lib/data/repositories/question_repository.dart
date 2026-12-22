@@ -137,9 +137,11 @@ class QuestionRepository {
           final end = start + chunk > removed.length
               ? removed.length
               : start + chunk;
-          for (final row in await (_db.select(
-            _db.packQuestions,
-          )..where((t) => t.questionId.isIn(removed.sublist(start, end)))).get()) {
+          for (final row
+              in await (_db.select(_db.packQuestions)..where(
+                    (t) => t.questionId.isIn(removed.sublist(start, end)),
+                  ))
+                  .get()) {
             stillReferenced.add(row.questionId);
           }
         }

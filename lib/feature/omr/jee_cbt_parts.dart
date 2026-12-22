@@ -146,8 +146,7 @@ extension _JeeCbtParts on _JeeCbtScreenState {
         const SizedBox(height: FeatureMetrics.omrSectionGap),
         NumericKeypad(
           decimal: _entry.allowsDecimal,
-          onDigit: (digit) =>
-              _numericAction(() => _numeric.enterDigit(digit)),
+          onDigit: (digit) => _numericAction(() => _numeric.enterDigit(digit)),
           onDot: () => _numericAction(_numeric.enterDot),
           onSign: () => _numericAction(_numeric.toggleSign),
           onBackspace: () => _numericAction(_numeric.backspace),

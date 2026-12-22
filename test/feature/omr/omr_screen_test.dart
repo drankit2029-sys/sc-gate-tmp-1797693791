@@ -819,6 +819,52 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('a numeric question is answerable with the keypad', (
+    tester,
+  ) async {
+    // NEET officially has no numeric questions, but a paper (or a bank mock
+    // from a mixed bank) can carry one: it used to be a dead end that graded
+    // as unattempted (r104 panel).
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final paper = PaperImport(
+      paperId: 'numeric-1',
+      sourceLabel: 'Test',
+      examConfig: ExamConfigs.neet,
+      sittingLabel: 'S1',
+      durationMin: 60,
+      marks: Marks.standard,
+      questions: const [
+        PaperQuestion(correctKey: 5, syllabusItemId: 'phy-x'),
+        PaperQuestion(
+          correctKey: 0,
+          syllabusItemId: 'phy-x',
+          options: ['a', 'b', 'c', 'd'],
+        ),
+      ],
+    );
+    await pumpAttempt(tester, paper);
+
+    await tapKey(tester, const ValueKey('omr-key-5'));
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('omr-numeric-value'))).data,
+      '5',
+    );
+
+    await tester.tap(find.byKey(const ValueKey('omr-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('omr-submit-confirm')));
+    await tester.pumpAndSettle();
+
+    // +4 for the numeric (the paper's max is 8), nothing for the untouched one.
+    expect(find.text('4 / 8'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('nested-tone text stays AA in dark mode', (tester) async {
     await pumpAttempt(tester, loadFixture(), theme: appDarkTheme());
 

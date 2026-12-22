@@ -130,10 +130,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
       onExpired: () => unawaited(_finishAttempt()),
     );
     _controller.onMutated = scheduleDraftSave;
-    _numeric = NumericAnswers(
-      run: _run,
-      fractionDigitsFor: _fractionDigitsFor,
-    );
+    _numeric = NumericAnswers(run: _run, fractionDigitsFor: _fractionDigitsFor);
     _controller.start(hasQuestions: _questions.isNotEmpty);
     _startTicker();
     _settings = widget.settings;

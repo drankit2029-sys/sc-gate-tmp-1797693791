@@ -30,9 +30,7 @@ Future<Directory> _capturesDirectory() async {
 /// Names this app itself creates (see [persistCapturedImage]): the strict
 /// shape, not just a prefix, so a user file that merely starts with
 /// `mistake-` is never copied, rewritten or deleted (r104 panel).
-final RegExp _ownCaptureName = RegExp(
-  r'^mistake-\d+\.(jpg|jpeg|png|webp)$',
-);
+final RegExp _ownCaptureName = RegExp(r'^mistake-\d+\.(jpg|jpeg|png|webp)$');
 
 /// Copies legacy desktop captures from `<Documents>/captures` into the
 /// app-private support folder (never used on mobile, where Documents is

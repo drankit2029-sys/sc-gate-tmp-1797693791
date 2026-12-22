@@ -89,6 +89,10 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   OmrTimer get _timer => _controller.timer;
   bool _stallPromptOpen = false;
 
+  /// Numeric entries for this paper (a NEET OMR paper with a numeric
+  /// question used to be a dead end - r104 panel).
+  late final NumericAnswers _numeric;
+
   /// The shell's wall clock: injected in tests, real otherwise.
   DateTime get _now => widget.clock?.call() ?? DateTime.now();
   late DateTime _lastInteractionAt;
@@ -153,6 +157,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       _noteInteraction();
       scheduleDraftSave();
     };
+    _numeric = NumericAnswers(run: _run, fractionDigitsFor: _fractionDigitsFor);
     _controller.start(hasQuestions: _questions.isNotEmpty);
     _startTimers();
     _settings = widget.settings;
@@ -248,6 +253,10 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       answers: _run.answers,
       // The palette's visited marks survive a resume like the JEE shell's.
       visited: _run.visited.toList()..sort(),
+      numeric: <int, String>{
+        for (final entry in _numeric.entries.entries)
+          if (entry.value.isNotEmpty) entry.key: entry.value.text,
+      },
       paperFingerprint: paperContentFingerprint(_paper),
     );
     // A failed draft write must never interrupt the attempt, but the
@@ -298,7 +307,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
       questionCount: _questions.length,
       clock: widget.clock,
     );
-    setState(() {});
+    setState(() => _numeric.restore(draft.numeric));
     // The resumed question may be far past the first palette rows.
     _revealPaletteBubble(_run.index);
     if (restored.timer == null) return;
@@ -334,6 +343,26 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     if (endSet == true) await _finishAttempt();
   }
 
+  /// Fraction digits for question [index]: a decimal key needs the dot.
+  int _fractionDigitsFor(int index) {
+    if (index < 0 || index >= _questions.length) return 0;
+    final text = _questions[index].correctKeyText;
+    return text != null && text.contains('.') ? 2 : 0;
+  }
+
+  bool _isNumeric(int index) =>
+      index >= 0 &&
+      index < _questions.length &&
+      _questions[index].type == PaperQuestionType.numeric;
+
+  /// Runs one keypad action and mirrors its consequences (draft save and a
+  /// repaint), the same wrapper the JEE shell uses.
+  void _numericAction(void Function() action) {
+    action();
+    scheduleDraftSave();
+    setState(() {});
+  }
+
   void _selectOption(int option) {
     setState(
       () => _controller.selectOption(
@@ -344,6 +373,8 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   }
 
   void _clearAnswer() {
+    if (_run.answers[_run.index] == null) return;
+    if (_isNumeric(_run.index)) _numeric.resetEntry();
     if (!_controller.clearAnswer()) return;
     setState(() {});
   }

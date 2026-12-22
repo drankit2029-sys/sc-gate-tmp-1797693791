@@ -594,11 +594,7 @@ Color _ringTrackColor(ThemeData theme) => theme.brightness == Brightness.light
 
 /// Overall completion ring plus per-subject progress.
 class _SyllabusHeader extends StatelessWidget {
-  const _SyllabusHeader({
-    required this.seed,
-    required this.stages,
-    this.exam,
-  });
+  const _SyllabusHeader({required this.seed, required this.stages, this.exam});
 
   final SyllabusSeed seed;
   final Map<String, int> stages;

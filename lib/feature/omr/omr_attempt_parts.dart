@@ -5,6 +5,58 @@
 part of 'omr_screen.dart';
 
 extension _OmrAttemptParts on _OmrAttemptViewState {
+  /// Numeric entry for a question with no options: the shared keypad, the
+  /// same one the JEE shell renders.
+  Widget _numericPanel(BuildContext context) {
+    final theme = Theme.of(context);
+    final entry = _numeric.entryFor(_run.index);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: FeatureMetrics.pageHorizontal,
+            vertical: FeatureMetrics.omrSectionGap,
+          ),
+          decoration: BoxDecoration(
+            border: Border.all(color: theme.colorScheme.outline),
+            borderRadius: BorderRadius.circular(FeatureMetrics.omrRadius),
+          ),
+          // A live region: each keypad tap changes the text, and without it
+          // a screen reader announced the button but never the value.
+          child: Semantics(
+            liveRegion: true,
+            excludeSemantics: true,
+            label: entry.isEmpty ? 'No answer entered' : 'Answer ${entry.text}',
+            child: Text(
+              entry.isEmpty
+                  ? (entry.allowsDecimal
+                        ? 'Enter a number with the keypad (up to two decimals)'
+                        : 'Enter an integer with the keypad')
+                  : entry.text,
+              key: const ValueKey('omr-numeric-value'),
+              style: entry.isEmpty
+                  ? theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    )
+                  : theme.textTheme.headlineSmall,
+            ),
+          ),
+        ),
+        const SizedBox(height: FeatureMetrics.omrSectionGap),
+        NumericKeypad(
+          keyPrefix: 'omr',
+          decimal: entry.allowsDecimal,
+          onDigit: (digit) => _numericAction(() => _numeric.enterDigit(digit)),
+          onDot: () => _numericAction(_numeric.enterDot),
+          onSign: () => _numericAction(_numeric.toggleSign),
+          onBackspace: () => _numericAction(_numeric.backspace),
+          onClear: () => _numericAction(_numeric.clearEntry),
+        ),
+      ],
+    );
+  }
+
   Widget _questionCard(BuildContext context, PaperQuestion question) {
     final answer = _run.answers[_run.index];
     final options = question.options ?? const <String>[];
@@ -21,21 +73,18 @@ extension _OmrAttemptParts on _OmrAttemptViewState {
       diagramKey: const ValueKey('omr-diagram'),
       body: [
         if (options.isEmpty)
-          Text(
-            'This question has no options (numeric). NEET bubbling expects '
-            'four options, so it grades as unattempted here.',
-            style: Theme.of(context).textTheme.bodySmall,
+          _numericPanel(context)
+        else
+          ...attemptOptionTiles(
+            index: _run.index,
+            options: options,
+            answer: answer,
+            onSelect: _selectOption,
+            style: AttemptOptionStyle.neet,
+            // A multi-key question toggles a set: the rows are not a radio
+            // group then (r98 panel).
+            multi: _questions[_run.index].answerKeySet.length > 1,
           ),
-        ...attemptOptionTiles(
-          index: _run.index,
-          options: options,
-          answer: answer,
-          onSelect: _selectOption,
-          style: AttemptOptionStyle.neet,
-          // A multi-key question toggles a set: the rows are not a radio
-          // group then (r98 panel).
-          multi: _questions[_run.index].answerKeySet.length > 1,
-        ),
         const SizedBox(height: FeatureMetrics.controlGap),
         Wrap(
           spacing: FeatureMetrics.omrOptionGap,

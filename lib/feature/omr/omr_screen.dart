@@ -57,6 +57,8 @@ import 'attempt_timer_header.dart';
 import 'burst_slice.dart';
 import 'jee_cbt_screen.dart';
 import 'leave_guard.dart';
+import 'numeric_answers.dart';
+import 'numeric_keypad.dart';
 import 'omr_engine.dart';
 import 'omr_mode.dart';
 import 'omr_result_wiring.dart';
