@@ -50,7 +50,9 @@ extension _JeeCbtParts on _JeeCbtScreenState {
         ),
       ],
       body: [
-        if (numeric)
+        if (question.isMatrix)
+          _matrixPanel(context, index)
+        else if (numeric)
           _numericPanel(context, index)
         else
           ...attemptOptionTiles(
@@ -89,6 +91,37 @@ extension _JeeCbtParts on _JeeCbtScreenState {
           ],
         ),
       ],
+    );
+  }
+
+  /// The matrix-match grid: the same rows practice renders, over the paper's
+  /// own payload.
+  Widget _matrixPanel(BuildContext context, int index) {
+    final question = _questions[index];
+    final columns = question.matrixColumns ?? const <String>[];
+    final options = question.options ?? const <String>[];
+    // The row and column keys are option keys in authored order, so the
+    // label is the matching option text (never a rotated order: keys name
+    // rows).
+    String labelOf(String key) {
+      final position = key.codeUnitAt(0) - 'A'.codeUnitAt(0);
+      if (key.length != 1 || position < 0 || position >= options.length) {
+        return key;
+      }
+      return '$key. ${options[position]}';
+    }
+
+    return MatrixMatchGrid(
+      keyPrefix: 'jee-matrix',
+      rows: question.matrixRows ?? const <String>[],
+      // A row never matches itself; every other listed column is offered.
+      columnsFor: (row) => [
+        for (final column in columns)
+          if (column != row) column,
+      ],
+      labelOf: labelOf,
+      selected: _matrix[index] ?? const <String, Set<String>>{},
+      onToggle: (row, col) => _toggleMatrix(index, row, col),
     );
   }
 

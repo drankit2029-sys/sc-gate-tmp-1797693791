@@ -32,6 +32,10 @@ Question _q(
   answer: switch (type) {
     QuestionType.numInt => const NumericAnswer(42, tolerance: 0),
     QuestionType.mcqMulti => const OptionAnswer(['A', 'B']),
+    QuestionType.matrixMatch => const MatrixAnswer({
+      'A': ['B'],
+      'B': ['A'],
+    }),
     _ => const OptionAnswer(['A']),
   },
   templateId: templateId,
@@ -42,6 +46,8 @@ List<Question> _bank({
   int perSubject = 60,
   int numericsPerSubject = 10,
   int multiPerSubject = 0,
+  int matrixPerSubject = 0,
+  int paragraphPerSubject = 0,
   String exam = 'NEET',
 }) => [
   // All five subjects: the JEE pattern has a Mathematics section.
@@ -62,6 +68,14 @@ List<Question> _bank({
             ? QuestionType.numInt
             : i < numericsPerSubject + multiPerSubject
             ? QuestionType.mcqMulti
+            : i < numericsPerSubject + multiPerSubject + matrixPerSubject
+            ? QuestionType.matrixMatch
+            : i <
+                  numericsPerSubject +
+                      multiPerSubject +
+                      matrixPerSubject +
+                      paragraphPerSubject
+            ? QuestionType.paragraph
             : QuestionType.mcqSingle,
       ),
 ];
@@ -250,7 +264,13 @@ void main() {
   test('the JEE Advanced practice pattern fills and imports completely', () {
     expect(ExamConfigs.isKnown(jeeAdvancedPattern.examConfig), isTrue);
     final paper = buildMockPaper(
-      bank: _bank(multiPerSubject: 20),
+      bank: _bank(
+        multiPerSubject: 20,
+        // The match-list and paragraph sections need their types in the
+        // bank too (r104 panel).
+        matrixPerSubject: 10,
+        paragraphPerSubject: 10,
+      ),
       pattern: jeeAdvancedPattern,
       seed: 5,
     );

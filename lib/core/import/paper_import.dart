@@ -91,6 +91,9 @@ class PaperQuestion {
     this.imageAsset,
     this.imageCaption,
     this.imageAlt,
+    this.matrixRows,
+    this.matrixColumns,
+    this.matrixMapping,
   });
 
   final String? stemText;
@@ -101,6 +104,17 @@ class PaperQuestion {
   final String? imageAsset;
   final String? imageCaption;
   final String? imageAlt;
+
+  /// Matrix-match payload: the row keys and column keys to show, and the
+  /// correct row -> column keys mapping.
+  ///
+  /// Null for every other type. A matrix question has no int key: its
+  /// mapping IS the key, so [correctKeyIsSet] stays false.
+  final List<String>? matrixRows;
+  final List<String>? matrixColumns;
+  final Map<String, List<String>>? matrixMapping;
+
+  bool get isMatrix => matrixMapping != null;
 
   /// The single key, or the first key of a multi-correct question.
   ///
@@ -203,6 +217,9 @@ class PaperQuestion {
     imageAsset: imageAsset,
     imageCaption: imageCaption,
     imageAlt: imageAlt,
+    matrixRows: matrixRows,
+    matrixColumns: matrixColumns,
+    matrixMapping: matrixMapping,
   );
 
   PaperQuestion withCorrectKey(int key) => PaperQuestion(
@@ -225,6 +242,9 @@ class PaperQuestion {
     imageAsset: imageAsset,
     imageCaption: imageCaption,
     imageAlt: imageAlt,
+    matrixRows: matrixRows,
+    matrixColumns: matrixColumns,
+    matrixMapping: matrixMapping,
   );
 
   /// This question with a decimal numeric key ('0.25', the JEE Advanced
@@ -243,6 +263,9 @@ class PaperQuestion {
     imageAsset: imageAsset,
     imageCaption: imageCaption,
     imageAlt: imageAlt,
+    matrixRows: matrixRows,
+    matrixColumns: matrixColumns,
+    matrixMapping: matrixMapping,
   );
 
   /// This question with a corrected key SET (the multi-key editor).
@@ -272,6 +295,9 @@ class PaperQuestion {
       imageAsset: imageAsset,
       imageCaption: imageCaption,
       imageAlt: imageAlt,
+      matrixRows: matrixRows,
+      matrixColumns: matrixColumns,
+      matrixMapping: matrixMapping,
     );
   }
 
@@ -303,6 +329,11 @@ class PaperQuestion {
     if (imageAsset != null) 'image_asset': imageAsset,
     if (imageCaption != null) 'image_caption': imageCaption,
     if (imageAlt != null) 'image_alt': imageAlt,
+    if (matrixMapping case final mapping?) ...{
+      'matrix_rows': matrixRows,
+      'matrix_columns': matrixColumns,
+      'matrix_mapping': mapping,
+    },
   };
 
   bool get hasContent =>
@@ -375,7 +406,9 @@ class PaperImport {
       questions: List<PaperQuestion>.unmodifiable([
         for (final question in questions)
           question.withMarks(
-            question.type == PaperQuestionType.numeric
+            question.isMatrix
+                ? const Marks(correct: 4, wrong: 0, unattempted: 0)
+                : question.type == PaperQuestionType.numeric
                 ? const Marks(correct: 4, wrong: 0, unattempted: 0)
                 : question.answerKeys.length > 1
                 ? const Marks(correct: 4, wrong: -1, unattempted: 0)
@@ -556,7 +589,16 @@ abstract final class PaperImportValidator {
       }
 
       final keys = question.answerKeys;
-      if (question.type == PaperQuestionType.mcq) {
+      if (question.isMatrix) {
+        final rows = question.matrixRows ?? const <String>[];
+        final mapping =
+            question.matrixMapping ?? const <String, List<String>>{};
+        if (rows.isEmpty ||
+            mapping.isEmpty ||
+            mapping.values.any((columns) => columns.isEmpty)) {
+          errors.add(PaperImportCode.invalidQuestionEntry);
+        }
+      } else if (question.type == PaperQuestionType.mcq) {
         final options = question.options ?? const <String>[];
         if (options.length != 4) {
           errors.add(PaperImportCode.mcqOptionsNotFour);
@@ -578,7 +620,8 @@ abstract final class PaperImportValidator {
       }
       if (question.fractionalKeyDropped) {
         warnings.add(PaperImportCode.fractionalAnswerKey);
-      } else if (!question.hasCorrectKey) {
+      } else if (!question.hasCorrectKey && !question.isMatrix) {
+        // A matrix question's key is its mapping, not an int.
         warnings.add(PaperImportCode.missingAnswerKey);
       }
 
@@ -725,6 +768,7 @@ abstract final class PaperImportParser {
       final keyText = keys.isEmpty && (options == null || options.isEmpty)
           ? _parseCorrectKeyText(rawKeys)
           : null;
+      final matrix = _parseMatrix(entry);
       questions.add(
         PaperQuestion(
           // A decimal key is a real key now: the warning stays only for a
@@ -753,6 +797,9 @@ abstract final class PaperImportParser {
               : null,
           imageCaption: _cappedText(entry['image_caption']),
           imageAlt: _cappedText(entry['image_alt']),
+          matrixRows: matrix?.rows,
+          matrixColumns: matrix?.columns,
+          matrixMapping: matrix?.mapping,
         ),
       );
     }
@@ -795,6 +842,57 @@ List<String>? _parseOptions(Object? value) {
   }
   return List<String>.unmodifiable(
     value.map((option) => option is String ? option : ''),
+  );
+}
+
+/// A parsed matrix-match payload.
+typedef _MatrixPayload = ({
+  List<String> rows,
+  List<String> columns,
+  Map<String, List<String>> mapping,
+});
+
+/// The `matrix_rows` / `matrix_columns` / `matrix_mapping` fields, or null
+/// when the entry is not a matrix question.
+///
+/// The mapping is the key: every row must appear in it, and a column key it
+/// names beyond the listed columns is kept (the widget renders the union),
+/// so an authoring slip never silently hides a match.
+_MatrixPayload? _parseMatrix(Map<String, dynamic> entry) {
+  final rawMapping = entry['matrix_mapping'];
+  if (rawMapping is! Map) return null;
+  final mapping = <String, List<String>>{};
+  for (final row in rawMapping.entries) {
+    final key = row.key;
+    final columns = row.value;
+    if (key is! String || columns is! List) continue;
+    final keys = <String>[
+      for (final column in columns)
+        if (column is String && column.trim().isNotEmpty) column,
+    ];
+    if (keys.isEmpty) continue;
+    mapping[key] = List<String>.unmodifiable(keys.toSet().toList()..sort());
+  }
+  final rows = <String>{
+    ...mapping.keys,
+    for (final row
+        in (entry['matrix_rows'] is List
+            ? entry['matrix_rows'] as List
+            : const <Object?>[]))
+      if (row is String && row.trim().isNotEmpty) row,
+  }.toList()..sort();
+  final columns = <String>{
+    for (final column
+        in (entry['matrix_columns'] is List
+            ? entry['matrix_columns'] as List
+            : const <Object?>[]))
+      if (column is String && column.trim().isNotEmpty) column,
+    for (final values in mapping.values) ...values,
+  }.toList()..sort();
+  return (
+    rows: List<String>.unmodifiable(rows),
+    columns: List<String>.unmodifiable(columns),
+    mapping: Map<String, List<String>>.unmodifiable(mapping),
   );
 }
 

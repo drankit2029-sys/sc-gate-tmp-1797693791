@@ -166,10 +166,9 @@ const MockPattern jeeMainPattern = MockPattern(
 /// The official Advanced pattern changes every year (research brief §1), so
 /// this is deliberately an APPROXIMATE practice shape, clearly labelled as
 /// such: per subject a single-correct, a multi-correct, a numeric and a
-/// second multi-correct set. No matching-list section yet - MATRIX_MATCH is
-/// gradeable in Practice but the attempt shell has no matrix input (r94
-/// panel: this comment promised one). Multi-correct items are graded by the
-/// official partial-marking scheme in the attempt engine.
+/// second multi-correct set, a match-the-list and a paragraph section.
+/// Multi-correct items are graded by the official partial-marking scheme in
+/// the attempt engine; a match-list is all-or-nothing (+4/0).
 const MockPattern jeeAdvancedPattern = MockPattern(
   id: 'mock-jee-advanced-practice',
   label: 'JEE Advanced practice mock (approximate pattern)',
@@ -201,6 +200,18 @@ const MockPattern jeeAdvancedPattern = MockPattern(
       types: {QuestionType.mcqMulti},
     ),
     MockSectionSpec(
+      name: 'Physics match list',
+      subject: 'PHYSICS',
+      count: 2,
+      types: {QuestionType.matrixMatch},
+    ),
+    MockSectionSpec(
+      name: 'Physics paragraph',
+      subject: 'PHYSICS',
+      count: 2,
+      types: {QuestionType.paragraph},
+    ),
+    MockSectionSpec(
       name: 'Chemistry single',
       subject: 'CHEMISTRY',
       count: 8,
@@ -225,6 +236,18 @@ const MockPattern jeeAdvancedPattern = MockPattern(
       types: {QuestionType.mcqMulti},
     ),
     MockSectionSpec(
+      name: 'Chemistry match list',
+      subject: 'CHEMISTRY',
+      count: 2,
+      types: {QuestionType.matrixMatch},
+    ),
+    MockSectionSpec(
+      name: 'Chemistry paragraph',
+      subject: 'CHEMISTRY',
+      count: 2,
+      types: {QuestionType.paragraph},
+    ),
+    MockSectionSpec(
       name: 'Maths single',
       subject: 'MATHEMATICS',
       count: 8,
@@ -247,6 +270,18 @@ const MockPattern jeeAdvancedPattern = MockPattern(
       subject: 'MATHEMATICS',
       count: 3,
       types: {QuestionType.mcqMulti},
+    ),
+    MockSectionSpec(
+      name: 'Maths match list',
+      subject: 'MATHEMATICS',
+      count: 2,
+      types: {QuestionType.matrixMatch},
+    ),
+    MockSectionSpec(
+      name: 'Maths paragraph',
+      subject: 'MATHEMATICS',
+      count: 2,
+      types: {QuestionType.paragraph},
     ),
   ],
 );

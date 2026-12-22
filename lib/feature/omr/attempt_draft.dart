@@ -234,6 +234,12 @@ class AttemptDraft with DraftClock {
                   (entry.value.extraOptions.isEmpty
                       ? entry.value.option
                       : (entry.value.selectedOptions.toList()..sort())),
+              // Matrix rows travel beside 'o': they are neither an option
+              // index nor numeric text.
+              if (entry.value.matrixRows case final matrix?)
+                'mx': <String, List<String>>{
+                  for (final row in matrix.entries) row.key: row.value,
+                },
               'm': entry.value.isMarkedForReview,
             },
       ];
@@ -258,6 +264,27 @@ class AttemptDraft with DraftClock {
             ? Answer.markedForReview(numericText: rawOption)
             : Answer.numericText(rawOption);
         continue;
+      }
+      final rawMatrix = map['mx'];
+      if (rawMatrix is Map) {
+        final rows = <String, List<String>>{};
+        for (final row in rawMatrix.entries) {
+          final key = row.key;
+          final columns = row.value;
+          if (key is! String || columns is! List) continue;
+          final keys = <String>[
+            for (final column in columns)
+              if (column is String && column.isNotEmpty) column,
+          ];
+          if (keys.isNotEmpty) rows[key] = keys;
+        }
+        if (rows.isNotEmpty) {
+          restored[index] = Answer.matrix(
+            rows,
+            markedForReview: map['m'] == true,
+          );
+          continue;
+        }
       }
       final options = <int>[];
       if (rawOption is int) {

@@ -479,6 +479,28 @@ OmrResult grade(
         correct = false;
         wrongCount++;
       }
+    } else if (question.matrixMapping case final matrix?) {
+      // Matrix match: the mapping is the key, all rows or nothing (the
+      // scheme decides the award). NEET bubbling never produces one; the
+      // JEE shell renders the rows.
+      final expectedMatrix = <String, List<String>>{
+        for (final entry in matrix.entries)
+          entry.key: entry.value.toList()..sort(),
+      };
+      final givenMatrix = answer?.matrixRows ?? const <String, List<String>>{};
+      if (givenMatrix.isEmpty) {
+        marks = scheme.unattempted;
+        correct = null;
+        unattemptedCount++;
+      } else if (_sameMatrix(givenMatrix, expectedMatrix)) {
+        marks = scheme.correct;
+        correct = true;
+        correctCount++;
+      } else {
+        marks = scheme.wrong;
+        correct = false;
+        wrongCount++;
+      }
     } else if (selected.isEmpty) {
       marks = scheme.unattempted;
       correct = null;
@@ -537,6 +559,7 @@ OmrResult grade(
     }
 
     rawScore += marks;
+    final matrixGiven = answer?.matrixRows;
     perQuestion.add(
       QuestionResult(
         index: index,
@@ -545,8 +568,10 @@ OmrResult grade(
         expected: question.correctKey,
         givenKeys: givenKeys,
         expectedKeys: expectedKeys,
-        givenText: givenText,
-        expectedText: expectedText,
+        givenText: matrixGiven == null ? givenText : _matrixLabel(matrixGiven),
+        expectedText: question.matrixMapping == null
+            ? expectedText
+            : _matrixLabel(question.matrixMapping!),
         dropped: dropped,
         marks: marks,
         partial: partial,
@@ -625,6 +650,32 @@ final class _ChapterAccumulator {
 }
 
 /// Exact set equality (all-or-nothing grading).
+/// Order-insensitive equality of two row -> columns mappings.
+bool _sameMatrix(
+  Map<String, List<String>> given,
+  Map<String, List<String>> expected,
+) {
+  if (given.length != expected.length) return false;
+  for (final entry in expected.entries) {
+    final columns = given[entry.key];
+    if (columns == null || columns.length != entry.value.length) return false;
+    final sorted = columns.toList()..sort();
+    for (var i = 0; i < sorted.length; i++) {
+      if (sorted[i] != entry.value[i]) return false;
+    }
+  }
+  return true;
+}
+
+/// 'A-1, 2; B-3' for the result view.
+String _matrixLabel(Map<String, List<String>> mapping) {
+  final rows = mapping.keys.toList()..sort();
+  return [
+    for (final row in rows)
+      '$row-${(mapping[row]!.toList()..sort()).join(',')}',
+  ].join('; ');
+}
+
 bool _sameKeySet(Set<int> given, Set<int> expected) =>
     given.length == expected.length && given.containsAll(expected);
 

@@ -233,7 +233,10 @@ void main() {
           }),
         ),
       ),
-      isFalse,
+      isTrue,
+      reason:
+          'the attempt shell renders the rows and the engine grades the '
+          'mapping',
     );
   });
 
@@ -269,14 +272,14 @@ void main() {
   );
 
   test('an ungradeable question is refused loudly, never mis-graded', () {
+    // A statement grid: the attempt shells still have no input for it, so
+    // it stays ungradeable (matrix moved out of this set - r104 panel).
     final paper = _single(
       neetPattern,
       _q(
         'bad',
-        type: QuestionType.matrixMatch,
-        answer: const MatrixAnswer({
-          'R': ['A'],
-        }),
+        type: QuestionType.statementGrid,
+        answer: const StatementGridAnswer({'A': true}),
       ),
     );
     expect(

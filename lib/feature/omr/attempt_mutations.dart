@@ -67,6 +67,16 @@ abstract final class AttemptMutations {
       answers.remove(index);
       return;
     }
+    // A matrix selection is a mapping, not an option set: rebuilding from
+    // selectedOptions would drop it.
+    final matrix = current.matrixRows;
+    if (matrix != null && matrix.isNotEmpty) {
+      answers[index] = Answer.matrix(
+        matrix,
+        markedForReview: !current.isMarkedForReview,
+      );
+      return;
+    }
     // A decimal numeric answer is text, not a selected option: rebuilding
     // from selectedOptions dropped it, and the keypad still showed the old
     // digits while the answer graded as unattempted (r97 panel).

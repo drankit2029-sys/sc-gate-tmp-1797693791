@@ -820,4 +820,45 @@ void main() {
       expect(draft.decodeAnswers(1)[0], const Answer.numericText('0.25'));
     });
   });
+  test('a matrix answer grades by its mapping, all or nothing', () {
+    const question = PaperQuestion(
+      correctKey: -1,
+      correctKeyIsSet: false,
+      syllabusItemId: 'phy-x',
+      matrixRows: ['A', 'B'],
+      matrixColumns: ['A', 'B'],
+      matrixMapping: {
+        'A': ['B'],
+        'B': ['A'],
+      },
+    );
+    final paper = _paper(<PaperQuestion>[question]);
+    final right = grade(
+      paper,
+      AnswerSheet(<int, Answer>{
+        0: Answer.matrix(<String, List<String>>{
+          'A': ['B'],
+          'B': ['A'],
+        }),
+      }),
+    );
+    expect(right.rawScore, 4);
+    // The result view names both sides.
+    expect(right.perQuestion.single.expectedText, 'A-B; B-A');
+
+    final wrong = grade(
+      paper,
+      AnswerSheet(<int, Answer>{
+        0: Answer.matrix(<String, List<String>>{
+          'A': ['B'],
+          'B': ['B'],
+        }),
+      }),
+    );
+    expect(wrong.rawScore, -1);
+
+    final empty = grade(paper, AnswerSheet(const <int, Answer>{}));
+    expect(empty.perQuestion.single.correct, isNull);
+    expect(empty.rawScore, 0);
+  });
 }

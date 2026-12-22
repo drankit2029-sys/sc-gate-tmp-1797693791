@@ -30,6 +30,7 @@ import '../common/attempt_nav_bar.dart';
 import '../common/attempt_option_tile.dart';
 import '../common/attempt_question_card.dart';
 import '../common/feature_metrics.dart';
+import '../common/matrix_input.dart';
 import '../common/motion.dart';
 import '../common/omr_timer.dart';
 import 'attempt_controller.dart';
@@ -112,6 +113,10 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   AttemptRun get _run => _controller.run;
   OmrTimer get _timer => _controller.timer;
   late final NumericAnswers _numeric;
+
+  /// Matrix-match selections by question index (row key -> column keys).
+  final Map<int, Map<String, Set<String>>> _matrix =
+      <int, Map<String, Set<String>>>{};
 
   late final SettingsRepository _settings;
 
@@ -279,6 +284,28 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     scheduleDraftSave();
   }
 
+  /// Toggles one matrix cell and mirrors the whole mapping into the sheet.
+  void _toggleMatrix(int index, String row, String col) {
+    final rows = _matrix.putIfAbsent(index, () => <String, Set<String>>{});
+    final columns = rows.putIfAbsent(row, () => <String>{});
+    if (!columns.remove(col)) columns.add(col);
+    if (columns.isEmpty) rows.remove(row);
+    final marked = _run.answers[index]?.isMarkedForReview ?? false;
+    if (rows.isEmpty) {
+      if (marked) {
+        _run.answers[index] = const Answer.markedForReview();
+      } else {
+        _run.answers.remove(index);
+      }
+    } else {
+      _run.answers[index] = Answer.matrix(<String, List<String>>{
+        for (final entry in rows.entries) entry.key: entry.value.toList(),
+      }, markedForReview: marked);
+    }
+    scheduleDraftSave();
+    setState(() {});
+  }
+
   void _selectOption(int option) {
     setState(
       () => _controller.selectOption(
@@ -317,6 +344,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
 
   void _clearAnswer() {
     if (_run.answers[_run.index] == null) return;
+    if (_questions[_run.index].isMatrix) _matrix.remove(_run.index);
     if (_isNumeric(_run.index)) {
       // Keep the paper's numeric mode: an Advanced question accepts two
       // decimals, and an integer-mode entry silently disabled the dot key
@@ -376,6 +404,7 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
   void _reattempt() {
     setState(() {
       _numeric.resetAll();
+      _matrix.clear();
       // The controller clears the run, re-stamps the start and rebuilds the
       // clock.
       _controller.reattempt(hasQuestions: _questions.isNotEmpty);

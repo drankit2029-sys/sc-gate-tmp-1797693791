@@ -28,6 +28,8 @@ import 'question.dart';
     ),
     OptionAnswer() => (correct: 3, wrong: -1),
     NumericAnswer() => (correct: 4, wrong: 0),
+    // Match-the-column: all rows or nothing, no negative mark.
+    MatrixAnswer() => (correct: 4, wrong: 0),
     _ => (correct: 4, wrong: -1),
   };
 }

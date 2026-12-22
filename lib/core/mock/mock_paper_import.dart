@@ -20,6 +20,10 @@ bool isMockGradeable(Question question) {
   if (answer is OptionAnswer) {
     return question.options.isNotEmpty && answer.keys.isNotEmpty;
   }
+  if (answer is MatrixAnswer) {
+    // The JEE shell renders the rows; the engine grades the mapping.
+    return question.options.isNotEmpty && answer.mapping.isNotEmpty;
+  }
   if (answer is NumericAnswer) {
     // The JEE keypad has a sign key and takes up to two decimals, and a
     // PaperQuestion carries a decimal key as exact text (correctKeyText),
@@ -99,6 +103,33 @@ PaperQuestion _paperQuestion(Question question, {bool advanced = false}) {
       correctKey: correctIndex,
       marks: marks,
       extraCorrectKeys: correctIndexes.skip(1).toList(),
+      syllabusItemId: question.chapterId,
+      explanation: question.explanation,
+      solutionSteps: question.solutionSteps,
+      imageAsset: question.imageAsset,
+      imageCaption: question.imageCaption,
+      imageAlt: question.imageAlt,
+    );
+  }
+  if (answer is MatrixAnswer) {
+    // Matrix match: the row statements are the options, and the mapping is
+    // the key. Authored order, not the display rotation: the row keys ARE
+    // the option keys, so rotating texts without their keys would mislabel
+    // every row (r104 panel).
+    final rows = answer.mapping.keys.toList()..sort();
+    final columns = <String>{
+      for (final option in question.options) option.key,
+      for (final values in answer.mapping.values) ...values,
+    }.toList()..sort();
+    return PaperQuestion(
+      stemText: question.stem,
+      options: [for (final option in question.options) option.text],
+      correctKey: -1,
+      correctKeyIsSet: false,
+      matrixRows: List<String>.unmodifiable(rows),
+      matrixColumns: List<String>.unmodifiable(columns),
+      matrixMapping: answer.mapping,
+      marks: marks,
       syllabusItemId: question.chapterId,
       explanation: question.explanation,
       solutionSteps: question.solutionSteps,

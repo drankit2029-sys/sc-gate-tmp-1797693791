@@ -666,6 +666,64 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('a matrix question renders its rows and grades the mapping', (
+    tester,
+  ) async {
+    final paper = PaperImport(
+      paperId: 'jee-matrix',
+      sourceLabel: 'JEE Matrix',
+      examConfig: ExamConfigs.jeeAdvanced,
+      sittingLabel: 'Session 1',
+      durationMin: 60,
+      marks: Marks.standard,
+      questions: const <PaperQuestion>[
+        PaperQuestion(
+          stemText: 'Match the columns',
+          options: <String>['one', 'two', 'three', 'four'],
+          correctKey: -1,
+          correctKeyIsSet: false,
+          matrixRows: <String>['A', 'B'],
+          matrixColumns: <String>['A', 'B', 'C', 'D'],
+          matrixMapping: <String, List<String>>{
+            'A': <String>['C'],
+            'B': <String>['D'],
+          },
+          syllabusItemId: 'phy-04-laws-of-motion',
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: JeeCbtScreen(
+          paper: paper,
+          attempts: AttemptRepository(db),
+          settings: SettingsRepository(db),
+          tickInterval: Duration.zero,
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // The rows and their labels come from the paper, not a rotated order.
+    expect(find.text('A. one'), findsWidgets);
+    expect(find.byKey(const ValueKey('jee-matrix-A-C')), findsOneWidget);
+    // A row never matches itself.
+    expect(find.byKey(const ValueKey('jee-matrix-A-A')), findsNothing);
+
+    await tapKey(tester, const ValueKey('jee-matrix-A-C'));
+    await tapKey(tester, const ValueKey('jee-matrix-B-D'));
+    await tester.tap(find.byKey(const ValueKey('jee-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('jee-submit-confirm')));
+    await tester.pumpAndSettle();
+
+    // The exact mapping scores the +4 the advanced match-list pays.
+    expect(find.text('4 / 4'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('current-question ring is separated from the bubble fill', (
     tester,
   ) async {

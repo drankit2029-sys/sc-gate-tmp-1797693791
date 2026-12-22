@@ -32,7 +32,6 @@ class MatrixInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final answer = question.answer;
     final mapping = answer is MatrixAnswer
         ? answer.mapping
@@ -50,6 +49,48 @@ class MatrixInput extends StatelessWidget {
       ...extraCols,
     }.toList()..sort();
     final rows = mapping.keys.toList()..sort();
+    return MatrixMatchGrid(
+      rows: rows,
+      columnsFor: colsFor,
+      labelOf: (key) =>
+          optionText[key] == null ? key : '$key. ${optionText[key]}',
+      selected: selected,
+      onToggle: onToggle,
+    );
+  }
+}
+
+/// The row-by-row match grid, data in and selection out.
+///
+/// Split out so the attempt shells - which hold a PaperQuestion, not a core
+/// Question - render the same rows practice does (r104 panel).
+class MatrixMatchGrid extends StatelessWidget {
+  const MatrixMatchGrid({
+    super.key,
+    required this.rows,
+    required this.columnsFor,
+    required this.labelOf,
+    required this.selected,
+    required this.onToggle,
+    this.keyPrefix = 'matrix',
+  });
+
+  final List<String> rows;
+  final List<String> Function(String row) columnsFor;
+  final String Function(String key) labelOf;
+
+  /// `row key -> selected column keys`.
+  final Map<String, Set<String>> selected;
+
+  /// Null disables every chip (graded).
+  final void Function(String row, String col)? onToggle;
+
+  /// Prefix of each chip's widget key ('matrix-A-B', 'jee-matrix-A-B').
+  final String keyPrefix;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -59,25 +100,16 @@ class MatrixInput extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  optionText[row] == null
-                      ? 'Item $row'
-                      : '$row. ${optionText[row]}',
-                  style: theme.textTheme.titleSmall,
-                ),
+                Text(labelOf(row), style: theme.textTheme.titleSmall),
                 const SizedBox(height: 4),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final col in colsFor(row))
+                    for (final col in columnsFor(row))
                       FilterChip(
-                        key: ValueKey('matrix-$row-$col'),
-                        label: Text(
-                          optionText[col] == null
-                              ? col
-                              : '$col. ${optionText[col]}',
-                        ),
+                        key: ValueKey('$keyPrefix-$row-$col'),
+                        label: Text(labelOf(col)),
                         selected: selected[row]?.contains(col) ?? false,
                         onSelected: onToggle == null
                             ? null
