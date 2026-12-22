@@ -51,7 +51,6 @@ import 'attempt_draft.dart';
 import 'attempt_draft_autosave.dart';
 import 'attempt_history_screen.dart';
 import 'attempt_lifecycle.dart';
-import 'attempt_mutations.dart';
 import 'attempt_palette_card.dart';
 import 'attempt_submit.dart';
 import 'attempt_timer_header.dart';
