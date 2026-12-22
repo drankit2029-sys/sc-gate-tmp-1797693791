@@ -98,37 +98,40 @@ extension PaletteStateLabels on PaletteState {
       background: scheme.surfaceContainerHighest,
       foreground: foregroundOnSurfaceHighest(theme),
     ),
-    PaletteState.notAnswered => jee
-        ? (
-            background: scheme.errorContainer,
-            foreground: scheme.onErrorContainer,
-          )
-        : (
-            background: scheme.surfaceContainerHighest,
-            foreground: foregroundOnSurfaceHighest(theme),
-          ),
-    PaletteState.answered => jee
-        ? (
-            background: scheme.primaryContainer,
-            foreground: scheme.onPrimaryContainer,
-          )
-        : (
-            background: scheme.secondaryContainer,
-            foreground: scheme.onSecondaryContainer,
-          ),
+    PaletteState.notAnswered =>
+      jee
+          ? (
+              background: scheme.errorContainer,
+              foreground: scheme.onErrorContainer,
+            )
+          : (
+              background: scheme.surfaceContainerHighest,
+              foreground: foregroundOnSurfaceHighest(theme),
+            ),
+    PaletteState.answered =>
+      jee
+          ? (
+              background: scheme.primaryContainer,
+              foreground: scheme.onPrimaryContainer,
+            )
+          : (
+              background: scheme.secondaryContainer,
+              foreground: scheme.onSecondaryContainer,
+            ),
     PaletteState.marked => (
       background: scheme.tertiaryContainer,
       foreground: scheme.onTertiaryContainer,
     ),
-    PaletteState.answeredAndMarked => jee
-        ? (
-            background: scheme.secondaryContainer,
-            foreground: scheme.onSecondaryContainer,
-          )
-        : (
-            background: scheme.tertiaryContainer,
-            foreground: scheme.onTertiaryContainer,
-          ),
+    PaletteState.answeredAndMarked =>
+      jee
+          ? (
+              background: scheme.secondaryContainer,
+              foreground: scheme.onSecondaryContainer,
+            )
+          : (
+              background: scheme.tertiaryContainer,
+              foreground: scheme.onTertiaryContainer,
+            ),
   };
 }
 

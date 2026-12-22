@@ -122,6 +122,14 @@ class _DashboardScreenState extends State<DashboardScreen>
   Stream<List<ActivityDay>>? _activityDates;
   Stream<int>? _dueCount;
 
+  /// The focus block's live state, re-read on tab focus and after the Focus
+  /// screen closes: the persistent "Focus running" banner the UX spec
+  /// requires once the student leaves Focus (r103 panel).
+  bool? _focusRunning;
+  DateTime? _focusStartedAt;
+  Timer? _focusTicker;
+  StreamSubscription<BlockerEvent>? _focusEvents;
+
   /// The stored exam profile; null until loaded.
   ExamProfile? _examProfile;
 
@@ -143,6 +151,9 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   @override
   void onTabVisibilityChanged(bool visible) {
+    // Coming back to the tab: the block may have started or stopped from the
+    // Focus screen or the notification while we were away.
+    if (visible) unawaited(_refreshFocus());
     setState(() {
       if (visible) {
         _subscribe();
@@ -167,6 +178,83 @@ class _DashboardScreenState extends State<DashboardScreen>
     _seedFuture = (widget.loadSeed ?? loadSyllabusSeed)();
     _subscribe();
     unawaited(_loadExamProfile());
+    _listenToFocus();
+  }
+
+  @override
+  void dispose() {
+    _focusTicker?.cancel();
+    unawaited(_focusEvents?.cancel());
+    super.dispose();
+  }
+
+  void _listenToFocus() {
+    final blocker = widget.blocker;
+    if (blocker == null) return;
+    // The native side pushes start/stop/permission events; any of them can
+    // change what the banner must say.
+    _focusEvents = blocker.events.listen((_) => unawaited(_refreshFocus()));
+    unawaited(_refreshFocus());
+  }
+
+  Future<void> _refreshFocus() async {
+    final blocker = widget.blocker;
+    if (blocker == null) return;
+    var running = false;
+    DateTime? startedAt;
+    try {
+      running = await blocker.isBlockerRunning();
+      if (running) startedAt = await blocker.sessionStartedAt();
+    } catch (_) {
+      // A failing channel must not take the dashboard down: the banner just
+      // stays hidden.
+    }
+    if (!mounted) return;
+    _focusTicker?.cancel();
+    _focusTicker = null;
+    setState(() {
+      _focusRunning = running;
+      _focusStartedAt = startedAt;
+    });
+    if (running) {
+      // The label shows whole minutes: one rebuild a minute keeps it true
+      // without a per-second timer.
+      _focusTicker = Timer.periodic(const Duration(minutes: 1), (_) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  Future<void> _stopFocus() async {
+    final blocker = widget.blocker;
+    if (blocker == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Stop the focus block?'),
+        content: const Text(
+          'Blocking ends now and the selected apps become reachable again.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const ValueKey('dashboard-focus-stop-confirm'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Stop'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await blocker.stopBlocker();
+    } catch (_) {
+      // The re-read below reports the real state either way.
+    }
+    await _refreshFocus();
   }
 
   Future<void> _loadExamProfile() async {
@@ -245,23 +333,64 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
+  Widget _focusBanner(ThemeData theme) {
+    final startedAt = _focusStartedAt;
+    final elapsed = startedAt == null
+        ? null
+        : DateTime.now().difference(startedAt);
+    final safe = elapsed == null || elapsed.isNegative ? null : elapsed;
+    final label = safe == null
+        ? 'Focus running'
+        : safe.inHours > 0
+        ? 'Focus running · ${safe.inHours}h ${safe.inMinutes % 60}m'
+        : 'Focus running · ${safe.inMinutes} min';
+    return Card(
+      key: const ValueKey('dashboard-focus-running'),
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(FeatureMetrics.cardPadding, 4, 4, 4),
+        child: Row(
+          children: [
+            Icon(
+              Icons.timer_outlined,
+              size: 20,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(width: 8),
+            Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
+            TextButton(
+              key: const ValueKey('dashboard-focus-stop'),
+              onPressed: _stopFocus,
+              child: const Text('Stop'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _openFocus() {
     final blocker = widget.blocker;
     if (blocker == null) return;
-    Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (context) => FocusScreen(
-          client: blocker,
-          // Focus picks its own apps (the in-screen picker), so the initial
-          // selection is empty by design.
-          blockedPackages: const <String>[],
-          dueCards: () => widget.cards.dueCount(DateTime.now()),
-          onOpenReview: () {
-            Navigator.of(context).pop();
-            widget.onStartReview?.call();
-          },
-        ),
-      ),
+    unawaited(
+      Navigator.of(context)
+          .push<void>(
+            MaterialPageRoute<void>(
+              builder: (context) => FocusScreen(
+                client: blocker,
+                // Focus picks its own apps (the in-screen picker), so the
+                // initial selection is empty by design.
+                blockedPackages: const <String>[],
+                dueCards: () => widget.cards.dueCount(DateTime.now()),
+                onOpenReview: () {
+                  Navigator.of(context).pop();
+                  widget.onStartReview?.call();
+                },
+              ),
+            ),
+          )
+          // Back from Focus: a start or stop just became visible.
+          .then((_) => _refreshFocus()),
     );
   }
 
@@ -278,6 +407,12 @@ class _DashboardScreenState extends State<DashboardScreen>
           FeatureMetrics.listBottom,
         ),
         children: [
+          // The persistent running indicator: once the student leaves Focus
+          // a running block used to be invisible (r103 panel).
+          if (_focusRunning == true) ...[
+            _focusBanner(theme),
+            const SizedBox(height: FeatureMetrics.pageGap),
+          ],
           // A new student has no exam target: the coach cannot order
           // anything without one, so the first-run prompt sits first and
           // disappears as soon as a date is set (r100 panel: onboarding).

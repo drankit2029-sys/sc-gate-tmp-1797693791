@@ -14,6 +14,7 @@ extension _QuickTestDraft on _QuickTestScreenState {
   /// then offers both again), so the kept answers are never overwritten.
   Future<_ResumeOutcome> _offerResume() async {
     final draft = await _readDraft();
+    if (_gradedExpiredDraft) return _ResumeOutcome.graded;
     if (draft == null || !mounted) return _ResumeOutcome.none;
     final choice = await showDialog<String>(
       context: context,
@@ -52,9 +53,14 @@ extension _QuickTestDraft on _QuickTestScreenState {
     return restored ? _ResumeOutcome.restored : _ResumeOutcome.none;
   }
 
-  /// The stored draft, or null when absent, unreadable or expired (an
-  /// expired one is deleted).
+  /// The stored draft, or null when absent, unreadable or expired.
+  ///
+  /// An expired sitting is graded from its stored answers, not deleted: the
+  /// open sitting auto-submits at zero, and closing the app must not cost a
+  /// student their work or leave the session row 'running' forever
+  /// (r103 panel).
   Future<QuickTestDraft?> _readDraft() async {
+    _gradedExpiredDraft = false;
     final settings = widget.settings;
     if (settings == null) return null;
     final QuickTestDraft? draft;
@@ -67,19 +73,19 @@ extension _QuickTestDraft on _QuickTestScreenState {
     }
     if (draft == null) return null;
     if (draft.isExpired) {
-      // The sitting's clock ran out while it was closed and its answers
-      // were never graded: delete the draft but say so instead of silently
-      // dropping the student's work (r103 panel).
-      await _removeDraft();
-      if (mounted) {
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          const SnackBar(
-            content: Text(
-              'The unfinished test ran out of time: its answers are gone '
-              'and a new test starts.',
-            ),
-          ),
-        );
+      // The sitting's clock ran out while it was closed: restore the stored
+      // answers and grade them exactly like the auto-submit the open
+      // sitting would have run. The results screen shows the score and the
+      // session row leaves 'running'; only a draft nothing could be
+      // restored from is dropped.
+      final restored = await _restoreDraft(draft);
+      if (restored && mounted) {
+        // _submit's auto path already says "Time up" and clears the draft
+        // once every answer reached the bank, exactly like the open sitting.
+        await _submit(auto: true);
+        if (mounted) _gradedExpiredDraft = true;
+      } else {
+        await _removeDraft();
       }
       return null;
     }
@@ -202,6 +208,15 @@ extension _QuickTestDraft on _QuickTestScreenState {
   /// Resumes the kept draft from the kept card.
   Future<void> _resumeKeptDraft() async {
     final draft = await _readDraft();
+    if (_gradedExpiredDraft) {
+      // The kept sitting had expired: its graded results are on screen, so
+      // starting a fresh test would overwrite them.
+      _update(() {
+        _keptDraft = false;
+        _loading = false;
+      });
+      return;
+    }
     _update(() {
       _keptDraft = false;
       _loading = true;

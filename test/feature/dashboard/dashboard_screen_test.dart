@@ -2,6 +2,7 @@
 /// an in-memory database seeded with cards, reviews and syllabus progress.
 library;
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
@@ -14,6 +15,7 @@ import 'package:study_companion/data/repositories/question_repository.dart';
 import 'package:study_companion/data/repositories/study_repository.dart';
 import 'package:study_companion/feature/coach/exam_profile.dart';
 import 'package:study_companion/feature/common/feature_metrics.dart';
+import 'package:study_companion/feature/blocker/blocker_service.dart';
 import 'package:study_companion/feature/dashboard/dashboard_screen.dart';
 import 'package:study_companion/feature/omr/omr_screen.dart';
 import 'package:study_companion/feature/report/progress_report_screen.dart';
@@ -70,6 +72,7 @@ Future<void> _pumpDashboard(
   QuestionRepository? questions,
   ThemeData? theme,
   double textScale = 1,
+  BlockerApi? blocker,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -86,12 +89,87 @@ Future<void> _pumpDashboard(
           onStartReview: onStartReview,
           onAddMistake: onAddMistake,
           onOpenSyllabus: onOpenSyllabus,
+          blocker: blocker,
           loadSeed: _realSeed,
         ),
       ),
     ),
   );
   await tester.pumpAndSettle();
+}
+
+/// A blocker channel that answers from memory: no platform channel runs in
+/// a widget test.
+class _FakeBlocker implements BlockerApi {
+  _FakeBlocker({this.running = false, this.startedAt});
+
+  bool running;
+  DateTime? startedAt;
+  final StreamController<BlockerEvent> _events =
+      StreamController<BlockerEvent>.broadcast();
+
+  @override
+  Future<bool> hasUsageAccess() async => true;
+
+  @override
+  Future<bool> openUsageAccessSettings() async => true;
+
+  @override
+  Future<bool> hasOverlayPermission() async => true;
+
+  @override
+  Future<bool> openOverlaySettings() async => true;
+
+  @override
+  Future<bool> startBlocker({
+    required List<String> blockedPackages,
+    required Duration unlockMinutes,
+    bool requestNotificationPermission = true,
+  }) async {
+    running = true;
+    return true;
+  }
+
+  @override
+  Future<bool> stopBlocker() async {
+    running = false;
+    return true;
+  }
+
+  @override
+  Future<bool> clearBlockerData() async {
+    running = false;
+    return true;
+  }
+
+  @override
+  Future<bool> hasNotificationPermission() async => true;
+
+  @override
+  Future<bool> wasNotificationPermissionAsked() async => true;
+
+  @override
+  Future<bool> openNotificationSettings() async => true;
+
+  @override
+  Future<bool> grantUnlock(Duration duration) async => true;
+
+  @override
+  Future<DateTime?> unlockUntil() async => null;
+
+  @override
+  Future<DateTime?> sessionStartedAt() async => running ? startedAt : null;
+
+  @override
+  Future<bool> isBlockerRunning() async => running;
+
+  @override
+  Stream<BlockerEvent> get events => _events.stream;
+
+  @override
+  void dispose() {
+    unawaited(_events.close());
+  }
 }
 
 Future<void> _unmount(WidgetTester tester) async {
@@ -131,6 +209,38 @@ void main() {
 
     setUp(() {
       db = AppDatabase(NativeDatabase.memory());
+    });
+
+    testWidgets('a running focus block shows a banner with a Stop route', (
+      tester,
+    ) async {
+      final blocker = _FakeBlocker(
+        running: true,
+        startedAt: DateTime.now().subtract(const Duration(minutes: 12)),
+      );
+      await _pumpDashboard(tester, db, blocker: blocker);
+
+      expect(
+        find.byKey(const ValueKey('dashboard-focus-running')),
+        findsOneWidget,
+      );
+      expect(find.text('Focus running · 12 min'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('dashboard-focus-stop')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('dashboard-focus-stop-confirm')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(blocker.running, isFalse);
+      expect(
+        find.byKey(const ValueKey('dashboard-focus-running')),
+        findsNothing,
+      );
+
+      await _unmount(tester);
+      blocker.dispose();
     });
 
     tearDown(() => db.close());

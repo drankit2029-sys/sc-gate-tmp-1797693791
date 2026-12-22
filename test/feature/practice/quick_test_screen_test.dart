@@ -523,6 +523,61 @@ void main() {
     await db.close();
   });
 
+  testWidgets('an expired draft is graded, not deleted', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final repo = QuestionRepository(db);
+    final settings = SettingsRepository(db);
+    final now = DateTime.utc(2026, 1, 2, 10);
+    // Saved an hour ago with five seconds left: the clock ran out while the
+    // app was closed. The open sitting would have auto-submitted, so the
+    // stored answers must be graded - not thrown away (r103 panel).
+    final draft = QuickTestDraft(
+      sessionId: 's',
+      questionIds: const ['qt_mcq_1', 'qt_mcq_2'],
+      index: 1,
+      mcq: const {
+        0: <String>['A'],
+      },
+      numeric: const {},
+      startedAt: now.subtract(const Duration(minutes: 16)),
+      savedAt: DateTime.now().toUtc().subtract(const Duration(hours: 1)),
+      remainingMs: 5000,
+      durationMs: 900000,
+    );
+    await settings.setJson(QuickTestDraft.storageKey, draft.encode());
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appLightTheme(),
+        home: QuickTestScreen(
+          questions: repo,
+          settings: settings,
+          questionCount: 2,
+          duration: const Duration(minutes: 15),
+          clock: () => now,
+          loader: QuestionPackLoader(
+            repository: repo,
+            bundle: FakePackBundle(content: _twoQuestionPack),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    // The results view is up and the draft slot is empty: nothing is
+    // re-graded on the next open.
+    expect(find.byKey(const ValueKey('quick-test-score')), findsOneWidget);
+    expect(find.text('Time up - the test was submitted.'), findsOneWidget);
+    expect(await settings.getJson(QuickTestDraft.storageKey), isNull);
+    // The answered question reached the bank as a stored attempt.
+    final attempts = await db.select(db.questionAttempts).get();
+    expect(attempts, isNotEmpty);
+
+    await _unmount(tester);
+    await db.close();
+  });
+
   testWidgets('discarding an unfinished draft removes it and starts fresh', (
     tester,
   ) async {

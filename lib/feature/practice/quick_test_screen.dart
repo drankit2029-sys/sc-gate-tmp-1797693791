@@ -78,11 +78,15 @@ final class QuickTestResult {
 
 /// What an unfinished-draft offer decided.
 enum _ResumeOutcome {
-  /// Nothing was stored (or it was discarded/expired).
+  /// Nothing was stored (or it was discarded/unreadable).
   none,
 
   /// The draft is back in the session.
   restored,
+
+  /// The stored sitting had expired: its answers were graded and shown
+  /// instead of being deleted (the open sitting would have auto-submitted).
+  graded,
 
   /// The dialog was dismissed: the draft stays stored and nothing starts.
   kept,
@@ -195,6 +199,9 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
   /// discarding: the body offers both again.
   bool _keptDraft = false;
 
+  /// Whether the last draft read found an expired sitting and graded it.
+  bool _gradedExpiredDraft = false;
+
   @override
   void initState() {
     super.initState();
@@ -228,7 +235,10 @@ class _QuickTestScreenState extends State<QuickTestScreen> {
       final result = await _loader.load();
       // R3-16: an unfinished sitting is offered before a fresh sample.
       final resume = await _offerResume();
-      if (resume == _ResumeOutcome.restored) return;
+      if (resume == _ResumeOutcome.restored ||
+          resume == _ResumeOutcome.graded) {
+        return;
+      }
       if (resume == _ResumeOutcome.kept) {
         // The draft was kept for the next open, so a fresh run must not
         // start over it (r92 panel): it would overwrite the kept answers on
