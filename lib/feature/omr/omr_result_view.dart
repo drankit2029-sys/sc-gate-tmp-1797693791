@@ -169,8 +169,7 @@ class OmrResultView extends StatelessWidget {
                 _StatChip(
                   // A dropped question awards its own scheme, not a fixed
                   // +4 (a JEE Advanced single is +3) (r97 panel).
-                  label:
-                      'Dropped · +${result.perQuestion.where((q) => q.dropped).firstOrNull?.maxMarks ?? 4} each',
+                  label: _droppedLabel(result),
                   value: result.droppedAwarded,
                   color: theme.colorScheme.tertiary,
                 ),
@@ -321,9 +320,14 @@ class OmrResultView extends StatelessWidget {
     final givenText = question.givenText;
     final expectedText = question.expectedText;
     // Numeric (JEE Section B) answers are raw integers, not 1-based options.
-    final isNumeric =
-        question.index < paper.questions.length &&
-        paper.questions[question.index].type == PaperQuestionType.numeric;
+    final paperQuestion = question.index < paper.questions.length
+        ? paper.questions[question.index]
+        : null;
+    final isNumeric = paperQuestion?.type == PaperQuestionType.numeric;
+    // A keyless paper question has no key to name: the -1 sentinel used to
+    // render as "Key: 0" (r103 panel).
+    final hasKey =
+        expectedText != null || (paperQuestion?.hasCorrectKey ?? true);
     // The single-key text stays exactly as before; a multi key joins with
     // commas (one label per selected/correct option).
     String label(List<int> keys) =>
@@ -357,9 +361,6 @@ class OmrResultView extends StatelessWidget {
         : 'Your answer: $givenLabel · Key: $expectedLabel';
     // Bank mocks carry the bank's explanation and worked steps; a text paper
     // usually has none.
-    final paperQuestion = question.index < paper.questions.length
-        ? paper.questions[question.index]
-        : null;
     final explanation = paperQuestion?.explanation;
     final solutionSteps = paperQuestion?.solutionSteps ?? const <String>[];
     // The question itself, not only the mark: after 180 imported questions
@@ -398,7 +399,7 @@ class OmrResultView extends StatelessWidget {
               'Your answer: '
               '${givenText ?? (givenKeys.isEmpty ? '-' : withText(givenKeys))}',
             ),
-            Text('Key: ${withText(expectedKeys)}'),
+            Text('Key: ${hasKey ? withText(expectedKeys) : 'no key'}'),
           ],
           Text(
             '${formatMmSs(spent)} spent'
@@ -425,6 +426,18 @@ class OmrResultView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The dropped chip's label: a single scheme is named, mixed schemes are
+/// not - "+N each" from the first question mislabelled the rest (r103).
+String _droppedLabel(OmrResult result) {
+  final schemes = result.perQuestion
+      .where((q) => q.dropped)
+      .map((q) => q.maxMarks)
+      .toSet();
+  return schemes.length == 1
+      ? 'Dropped · +${schemes.single} each'
+      : 'Dropped';
 }
 
 class _StatChip extends StatelessWidget {

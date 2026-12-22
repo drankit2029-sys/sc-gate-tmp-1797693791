@@ -69,6 +69,23 @@ Future<List<List<String>?>> _openPicker(
 }
 
 void main() {
+  testWidgets('never offers the launcher, dialer or system UI', (
+    tester,
+  ) async {
+    final client = _FakeBlocker(const <LaunchableApp>[
+      LaunchableApp(package: 'com.android.systemui', label: 'System UI'),
+      LaunchableApp(package: 'com.android.dialer', label: 'Phone'),
+      LaunchableApp(package: 'com.miui.home', label: 'Home'),
+      LaunchableApp(package: 'com.instagram.android', label: 'Instagram'),
+    ]);
+    await _openPicker(tester, client);
+
+    expect(find.text('Instagram'), findsOneWidget);
+    expect(find.text('System UI'), findsNothing);
+    expect(find.text('Phone'), findsNothing);
+    expect(find.text('Home'), findsNothing);
+  });
+
   testWidgets('lists apps alphabetically with the selection count', (
     tester,
   ) async {

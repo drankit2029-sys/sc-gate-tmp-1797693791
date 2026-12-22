@@ -313,6 +313,21 @@ class _OmrScreenState extends State<OmrScreen> {
     ({String paperId, String mode, String raw, bool expired}) entry,
   ) => _guarded(() => _openResume(entry));
 
+  /// Questions that still need a key before a sitting can start.
+  ///
+  /// Presence, not the sign: a negative numerical key is a real answer. A
+  /// dropped question awards its marks whatever the answer, so grade()
+  /// never reads its key - requiring one blocked Start for a pointless
+  /// edit (r101 panel). The engine's own dropped rule is mirrored here.
+  int _missingKeyCount(PaperImport paper) => paper.questions
+      .where(
+        (question) =>
+            !question.hasCorrectKey &&
+            !(question.droppedOrMultiCorrect &&
+                question.answerKeys.length <= 1),
+      )
+      .length;
+
   Future<void> _openResume(
     ({String paperId, String mode, String raw, bool expired}) entry,
   ) async {
@@ -325,6 +340,22 @@ class _OmrScreenState extends State<OmrScreen> {
       imported,
       await widget.settings.getJson(paperKeysSetting(entry.paperId)),
     );
+    // The same rule as Start: a paper with a keyless question is shown with
+    // its note (and the key editor) instead of opening a sitting that could
+    // never grade it - the draft stays resumable (r103 panel).
+    final missing = _paper == null ? 0 : _missingKeyCount(_paper!);
+    if (missing > 0) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            '$missing question(s) have no answer key yet: set the key to '
+            'resume.',
+          ),
+        ),
+      );
+      return;
+    }
     if (entry.mode == _jeeMode) {
       final paper = _paper;
       if (!mounted || paper == null) return;
@@ -872,18 +903,7 @@ class _OmrScreenState extends State<OmrScreen> {
   Widget _paperBody(BuildContext context, PaperImport paper) {
     final theme = Theme.of(context);
     final questionCount = paper.questions.length;
-    // Presence, not the sign: a negative numerical key is a real answer.
-    // A dropped question awards its marks whatever the answer, so grade()
-    // never reads its key - requiring one blocked Start for a pointless
-    // edit (r101 panel). The engine's own dropped rule is mirrored here.
-    final missingKeys = paper.questions
-        .where(
-          (question) =>
-              !question.hasCorrectKey &&
-              !(question.droppedOrMultiCorrect &&
-                  question.answerKeys.length <= 1),
-        )
-        .length;
+    final missingKeys = _missingKeyCount(paper);
     // The NEET OMR sheet bubbles options only: a numeric question can never
     // be answered here, so a paper made only of them cannot be sat (a mixed
     // paper starts, with the count stated up front - r103 panel).

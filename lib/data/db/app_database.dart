@@ -60,6 +60,15 @@ class Cards extends Table {
       text().withDefault(const Constant('FSRS-6'))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
+
+  // The vocabularies the app writes (CardPhase.name, the Vault card types):
+  // a bad row would be silently misinterpreted by the scheduler or the UI
+  // (r103 panel).
+  @override
+  List<String> get customConstraints => const <String>[
+    "CHECK (card_type IN ('mistake', 'formula', 'custom', 'memory'))",
+    "CHECK (phase IN ('newCard', 'learning', 'review', 'relearning'))",
+  ];
 }
 
 /// One FSRS review event per row; [rating] is the grade 1 (again) .. 4 (easy).
@@ -322,7 +331,7 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(openDatabaseFile(file));
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   /// Indexes for the queries every screen runs (review queue, Vault,
   /// attempt history, mastery, bank filtering).
@@ -448,6 +457,28 @@ class AppDatabase extends _$AppDatabase {
       await _createLedgerIndex();
     },
     onUpgrade: (m, from, to) async {
+      if (from < 18) {
+        // Sanitize BEFORE any rebuild (the v17 lesson): every alterTable
+        // recreates a table from the CURRENT definition, so the v18 CHECKs
+        // apply to the v2 rebuild of an old database too. Guarded by column
+        // presence: a v1 cards table has card_type but no phase yet.
+        final columns = await customSelect('PRAGMA table_info(cards)').get();
+        final names = columns
+            .map((row) => row.read<String>('name'))
+            .toSet();
+        if (names.contains('card_type')) {
+          await customStatement(
+            "UPDATE cards SET card_type = 'custom' "
+            "WHERE card_type NOT IN ('mistake', 'formula', 'custom', 'memory')",
+          );
+        }
+        if (names.contains('phase')) {
+          await customStatement(
+            "UPDATE cards SET phase = 'newCard' WHERE phase NOT IN "
+            "('newCard', 'learning', 'review', 'relearning')",
+          );
+        }
+      }
       if (from < 17) {
         // Sanitize BEFORE any rebuild: alterTable recreates a table from the
         // CURRENT definition, so the v17 rating CHECK already applies to the
@@ -650,6 +681,11 @@ class AppDatabase extends _$AppDatabase {
             },
           ),
         );
+      }
+      if (from < 18) {
+        // v17 -> v18: the card vocabulary CHECKs; the pre-pass above already
+        // mapped every legacy value.
+        await m.alterTable(TableMigration(cards));
       }
     },
     beforeOpen: (details) async {

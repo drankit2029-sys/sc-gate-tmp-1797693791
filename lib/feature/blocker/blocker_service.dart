@@ -43,6 +43,38 @@ class BlockerEvent {
   String toString() => 'BlockerEvent($type): $message';
 }
 
+/// Whether a focus block must never cover [package].
+///
+/// The launcher/home would trap the student under the block overlay, and
+/// the dialer/emergency surfaces are safety-critical - no focus benefit is
+/// worth that (r103 panel). Exact names cover the AOSP/Google stack; vendor
+/// launchers differ per OEM, so they are matched by their common suffixes.
+bool isUnblockable(String package) {
+  const exact = <String>{
+    'android',
+    'com.android.systemui',
+    'com.android.settings',
+    'com.android.phone',
+    'com.android.dialer',
+    'com.android.emergency',
+    'com.android.incallui',
+    'com.android.server.telecom',
+    'com.android.permissioncontroller',
+    'com.android.packageinstaller',
+    'com.google.android.dialer',
+    'com.google.android.phone',
+    'com.google.android.packageinstaller',
+  };
+  const launcherSuffixes = <String>[
+    '.launcher',
+    '.launcher3',
+    '.home',
+    'launcher',
+  ];
+  return exact.contains(package) ||
+      launcherSuffixes.any(package.endsWith);
+}
+
 /// One app the student can choose to block.
 ///
 /// [package] is the Android package name the native blocker enforces on;

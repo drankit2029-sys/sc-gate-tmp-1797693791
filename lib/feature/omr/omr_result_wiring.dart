@@ -26,7 +26,7 @@ Widget omrResultView(
   required Map<String, String> chapterTitles,
   required VoidCallback onReattempt,
   CardRepository? cards,
-  bool showPerQuestionReview = false,
+  bool? showPerQuestionReview,
 }) {
   return OmrResultView(
     result: result,

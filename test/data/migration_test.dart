@@ -155,6 +155,7 @@ Future<File> _writeV1Database(
   List<String> preAppliedCardColumns = const <String>[],
   String reviewStateAfter = 'review',
   int reviewRating = 3,
+  String cardType = 'mistake',
 }) async {
   final file = File('${dir.path}/v1.sqlite');
   final db = AppDatabase(NativeDatabase(file));
@@ -192,7 +193,7 @@ Future<File> _writeV1Database(
         'neet-phy-1',
         'v1 front',
         'v1 back',
-        'mistake',
+        cardType,
         'A',
         '/old/device/mistake.png',
         3.5,
@@ -299,6 +300,31 @@ void main() {
       );
     },
   );
+
+  test('a v1 card with an unknown type is mapped, then checked', () async {
+    final file = await _writeV1Database(tempDir, cardType: 'bogus');
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+
+    // The v18 pre-pass mapped the legacy value instead of aborting the
+    // migration...
+    expect((await db.select(db.cards).getSingle()).cardType, 'custom');
+    // ...and the CHECK now rejects a bad write.
+    await expectLater(
+      db
+          .into(db.cards)
+          .insert(
+            CardsCompanion.insert(
+              front: 'f',
+              back: 'b',
+              cardType: 'bogus',
+              createdAt: _createdAt,
+              updatedAt: _createdAt,
+            ),
+          ),
+      throwsA(isA<Exception>()),
+    );
+  });
 
   test('v2 -> v3 adds the question bank tables and keeps old rows', () async {
     final file = File('${tempDir.path}/v2.sqlite');

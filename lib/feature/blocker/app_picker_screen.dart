@@ -58,8 +58,14 @@ class _AppPickerScreenState extends State<AppPickerScreen> {
   }
 
   /// Filtered by the search box, selected apps first, then A–Z by label.
+  ///
+  /// Safety-critical packages (the launcher, dialer, system UI) are never
+  /// offered: blocking them could trap the student or block an emergency
+  /// call (r103 panel).
   List<LaunchableApp> get _visible {
-    final apps = _apps ?? const <LaunchableApp>[];
+    final apps = (_apps ?? const <LaunchableApp>[])
+        .where((app) => !isUnblockable(app.package))
+        .toList(growable: false);
     final query = _query.trim().toLowerCase();
     final filtered = query.isEmpty
         ? apps
