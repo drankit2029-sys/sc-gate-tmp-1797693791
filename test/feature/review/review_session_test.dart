@@ -95,6 +95,21 @@ void main() {
       expect(session.current?.cardId, 1);
     });
 
+    test('undoing the latest of two grades keeps the card suppressed', () {
+      final session = ReviewSession([_item(1)]);
+      final first = session.grade(Rating.again)!;
+      final second = session.grade(Rating.good, item: _item(1))!;
+
+      session.unmark(second.item);
+
+      // The earlier grade still stands: a stale emission must not re-serve
+      // the card with a pre-earlier-grade due (r105 panel).
+      expect(session.isGraded(1), isTrue);
+
+      session.unmark(first.item);
+      expect(session.isGraded(1), isFalse);
+    });
+
     test('a plan-pinned card graded Again rejoins with its earlier due', () {
       // Served early by the planner, so its due is tomorrow. "Again" moves
       // it to a learning step TODAY - earlier than the pre-grade due - and

@@ -109,7 +109,14 @@ class MatrixMatchGrid extends StatelessWidget {
                     for (final col in columnsFor(row))
                       FilterChip(
                         key: ValueKey('$keyPrefix-$row-$col'),
-                        label: Text(labelOf(col)),
+                        // The visible label is the column only; the row is
+                        // named for assistive tech, or every row's chips
+                        // sound identical (r105 panel, like StatementGrid).
+                        label: Text(
+                          labelOf(col),
+                          semanticsLabel:
+                              '${labelOf(row)}: ${labelOf(col)}',
+                        ),
                         selected: selected[row]?.contains(col) ?? false,
                         onSelected: onToggle == null
                             ? null

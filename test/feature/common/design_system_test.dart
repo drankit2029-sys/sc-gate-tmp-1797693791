@@ -137,7 +137,9 @@ void main() {
   testWidgets('settings at 2x text scale renders without overflow', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(800, 2400);
+    // A phone viewport, like the other 2x tests: a wide window hides the
+    // horizontal overflow 2x text causes (r105 panel).
+    tester.view.physicalSize = const Size(411, 891);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

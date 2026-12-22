@@ -231,6 +231,21 @@ WHERE NOT EXISTS (
     var active = true;
     var reading = false;
     var dirty = false;
+    final noValue = Object();
+    Object? last = noValue;
+
+    /// Value equality for a list payload (drift rows compare by value, the
+    /// list itself does not).
+    bool sameRows(T a, T b) {
+      if (a is List && b is List) {
+        if (a.length != b.length) return false;
+        for (var i = 0; i < a.length; i++) {
+          if (a[i] != b[i]) return false;
+        }
+        return true;
+      }
+      return a == b;
+    }
 
     DateTime effectiveNow() {
       final elapsed = _clock().difference(startedAt);
@@ -250,7 +265,13 @@ WHERE NOT EXISTS (
           dirty = false;
           final rows = await read(effectiveNow());
           if (!active) return;
-          controller.add(rows);
+          // A tick that changed nothing must not rebuild every listener:
+          // the queue used to re-emit (and the Review screen fully rebuild)
+          // every minute with identical rows (r105 panel).
+          if (identical(last, noValue) || !sameRows(rows, last as T)) {
+            last = rows;
+            controller.add(rows);
+          }
         } while (dirty);
       } catch (error, stackTrace) {
         if (active) controller.addError(error, stackTrace);

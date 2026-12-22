@@ -596,7 +596,12 @@ OmrResult grade(
       // whether an answer exists at all, or every JEE Advanced decimal -
       // right or wrong - counted as unattempted in the chapter lines while
       // the totals counted it (r97 panel).
-    } else if (selected.isEmpty && givenText == null) {
+    } else if (selected.isEmpty &&
+        givenText == null &&
+        (answer?.matrixRows?.isEmpty ?? true)) {
+      // A matrix answer carries no selected options and no numeric text -
+      // its label is only written into QuestionResult.givenText later - so
+      // a wrong matrix used to bucket as unattempted here (r105 panel).
       chapter.unattempted++;
     } else if (correct == true) {
       chapter.correct++;

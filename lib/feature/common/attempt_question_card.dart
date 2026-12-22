@@ -68,13 +68,17 @@ class AttemptQuestionCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  'Question ${index + 1} of $total',
-                  style: theme.textTheme.labelLarge,
+                // Flexible on both sides: at 2x text the counter and the
+                // pill together overflowed the card (r105 panel).
+                Expanded(
+                  child: Text(
+                    'Question ${index + 1} of $total',
+                    style: theme.textTheme.labelLarge,
+                  ),
                 ),
-                const Spacer(),
                 if (marked)
-                  Container(
+                  Flexible(
+                    child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: FeatureMetrics.controlGap,
                       vertical: 4,
@@ -85,10 +89,11 @@ class AttemptQuestionCard extends StatelessWidget {
                         FeatureMetrics.omrRadius,
                       ),
                     ),
-                    child: Text(
-                      'Marked for review',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onTertiaryContainer,
+                      child: Text(
+                        'Marked for review',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onTertiaryContainer,
+                        ),
                       ),
                     ),
                   ),

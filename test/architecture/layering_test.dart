@@ -11,10 +11,26 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Layers each layer must never import.
+///
+/// `app/` (with `main.dart`, the composition root) is the outermost layer:
+/// an inward layer importing it would close a cycle that the old rule could
+/// not see, because `lib/main.dart` and `lib/app/` never matched a layer
+/// (r105 panel).
 const Map<String, Set<String>> _forbidden = {
-  'core': {'data', 'feature'},
-  'data': {'feature'},
+  'core': {'app', 'data', 'feature'},
+  'data': {'app', 'feature'},
+  'feature': {'app'},
 };
+
+/// The layer a lib-relative path belongs to, or null outside the layering.
+String? _layerOf(String path) {
+  final segments = path.split('/');
+  if (segments.length < 2 || segments[0] != 'lib') return null;
+  if (segments.length == 2) {
+    return segments[1] == 'main.dart' ? 'app' : null;
+  }
+  return segments[1];
+}
 
 /// The lib-relative path an import points at, or null for packages/dart.
 String? _resolve(String uri, String filePath) {
@@ -120,17 +136,12 @@ void main() {
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final path = entity.path.replaceAll('\\', '/');
-      final segments = path.split('/');
-      if (segments.length < 3) continue;
-      final forbidden = _forbidden[segments[1]];
+      final forbidden = _forbidden[_layerOf(path)];
       if (forbidden == null) continue;
       for (final match in importPattern.allMatches(entity.readAsStringSync())) {
         final target = _resolve(match.group(1)!, path);
         if (target == null) continue;
-        final targetSegments = target.split('/');
-        final targetLayer = targetSegments.length > 2
-            ? targetSegments[1]
-            : null;
+        final targetLayer = _layerOf(target);
         if (forbidden.contains(targetLayer)) {
           offenders.add('$path -> ${match.group(1)}');
         }

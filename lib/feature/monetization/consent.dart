@@ -346,9 +346,6 @@ final AdsConsentController _adsConsent = AdsConsentController();
 /// [AdsConsentController.resetConsent]).
 Future<bool> resetAdsConsent() => _adsConsent.resetConsent();
 
-/// Re-checks consent on the next ad surface (called when the app resumes).
-void invalidateAdsConsentMemo() => _adsConsent.invalidateMemo();
-
 /// Compares the stored consent answer with the platform's on resume and
 /// drops it only when they differ (r102 panel).
 Future<void> recheckAdsConsentMemo() => _adsConsent.recheckMemo();

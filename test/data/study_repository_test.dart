@@ -314,7 +314,33 @@ void main() {
     await _waitFor(() => emissions.last.isNotEmpty);
     expect(emissions.last.single.id, cardId);
 
+    // Ticks with nothing changed must not re-emit: the Review screen used
+    // to fully rebuild every minute on identical rows (r105 panel).
+    final settled = emissions.length;
+    await Future<void>.delayed(const Duration(milliseconds: 80));
+    expect(emissions.length, settled);
+
     await subscription.cancel();
+  });
+
+  test('a card due exactly now is the next-due hint', () async {
+    final now = DateTime.utc(2026, 5, 1, 10);
+    final cards = CardRepository(db, clock: () => now);
+    final cardId = await _insertCard(
+      db,
+      front: 'due now',
+      createdAt: now,
+      dueAt: now,
+    );
+
+    final next = await cards.watchNextDue(now).first;
+
+    // Inclusive like the due queue: a strict > hid a card due this instant
+    // behind "No cards are scheduled yet" (r105 panel). The row reads back
+    // in local time, so compare moments, not zone flags.
+    expect(next, isNotNull);
+    expect(next!.isAtSameMomentAs(now), isTrue);
+    expect((await _card(db, cardId))!.dueAt!.isAtSameMomentAs(now), isTrue);
   });
 
   test('recordReview updates the card and logs the review', () async {

@@ -399,7 +399,11 @@ class OmrResultView extends StatelessWidget {
               'Your answer: '
               '${givenText ?? (givenKeys.isEmpty ? '-' : withText(givenKeys))}',
             ),
-            Text('Key: ${hasKey ? withText(expectedKeys) : 'no key'}'),
+            // Text answers (decimal numerics, matrix mappings) have no
+            // option keys: they used to print an empty "Key:".
+            Text(
+              'Key: ${expectedText ?? (hasKey ? withText(expectedKeys) : 'no key')}',
+            ),
           ],
           Text(
             '${formatMmSs(spent)} spent'

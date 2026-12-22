@@ -235,11 +235,23 @@ void main() {
   test('one class of outcome never becomes a ready model', () {
     final data = [
       for (var i = 0; i < 40; i++)
-        (features: const <double>[0.5, 0.5], lapsed: false),
+        (features: const <double>[0.5, 0.5, 0.5], lapsed: false),
     ];
     // No lapses at all: a fit would push every weight negative and rank a
     // forgotten card below a fresh one.
     expect(ForgetRiskModel.train(data).isReady, isFalse);
+  });
+
+  test('a training row with the wrong feature count is refused', () {
+    // A short row used to throw a bare RangeError inside the epoch loop and
+    // a long one was silently ignored (r105 panel).
+    expect(
+      () => ForgetRiskModel.train([
+        (features: const <double>[0.5, 0.5, 0.5], lapsed: true),
+        (features: const <double>[0.5, 0.5], lapsed: false),
+      ]),
+      throwsArgumentError,
+    );
   });
 
   test('chapter cause counts are not multiplied by card count', () {

@@ -59,8 +59,12 @@ final class FsrsParameterSet {
   final List<double> weights;
   final String version;
 
-  /// Only the FSRS-6 set schedules in this build.
-  bool get canSchedule => weights.length == Fsrs6.defaultWeights.length;
+  /// Only the FSRS-6 set schedules in this build, and only when the
+  /// scheduler would accept it: w20 is the decision decay and must be
+  /// positive (a 21-weight preset with w20 <= 0 was shown as usable while
+  /// [Scheduler] rejected it - r105 panel).
+  bool get canSchedule =>
+      weights.length == Fsrs6.defaultWeights.length && weights.last > 0;
 
   /// What the UI shows: a scheduling notice for every set that cannot run.
   String get notice => canSchedule
@@ -321,6 +325,30 @@ class Scheduler {
         'desiredRetention',
         'must not be NaN',
       );
+    }
+    // Learning steps are intervals: a non-positive or unsorted step would
+    // schedule a card in the past (or behind where it already was). An
+    // empty list stays valid - it means "no steps, graduate immediately".
+    for (final (name, steps) in <(String, List<Duration>)>[
+      ('learningSteps', learningSteps),
+      ('relearningSteps', relearningSteps),
+    ]) {
+      for (var i = 0; i < steps.length; i++) {
+        if (steps[i] <= Duration.zero) {
+          throw ArgumentError.value(
+            steps[i],
+            name,
+            'every step must be positive',
+          );
+        }
+        if (i > 0 && steps[i] <= steps[i - 1]) {
+          throw ArgumentError.value(
+            steps[i],
+            name,
+            'steps must be strictly ascending',
+          );
+        }
+      }
     }
   }
 

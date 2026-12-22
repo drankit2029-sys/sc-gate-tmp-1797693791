@@ -60,7 +60,33 @@ String paperContentFingerprint(PaperImport paper) {
         question.correctKeyText == null ? '' : '/${question.correctKeyText}',
       )
       ..write('\u0001')
-      ..write(question.syllabusItemId);
+      ..write(question.syllabusItemId)
+      // Per-question marks and the dropped flag change grading: a paper
+      // re-imported with only those edited must not restore its old
+      // answers. Absent values write nothing, so ordinary drafts keep
+      // their fingerprint.
+      ..write('\u0001')
+      ..write(
+        question.marks == null
+            ? ''
+            : '${question.marks!.correct}/${question.marks!.wrong}/'
+                  '${question.marks!.unattempted}',
+      )
+      ..write(question.droppedOrMultiCorrect ? 'd' : '');
+    if (question.matrixMapping case final mapping?) {
+      // The mapping IS a matrix question's key: without it a re-import that
+      // changed only the key kept the same fingerprint (r105 panel).
+      final rows = mapping.keys.toList()..sort();
+      buffer
+        ..write('\u0001')
+        ..write(question.matrixRows?.join(',') ?? '')
+        ..write('\u0002')
+        ..write(question.matrixColumns?.join(',') ?? '')
+        ..write('\u0002')
+        ..write([
+          for (final row in rows) '$row:${mapping[row]!.join('+')}',
+        ].join(','));
+    }
   }
   return stableHash(buffer.toString()).toRadixString(16);
 }
@@ -288,6 +314,14 @@ class AttemptDraft with DraftClock {
       }
       final options = <int>[];
       if (rawOption is int) {
+        if (rawOption < 0) {
+          // A numeric answer shares the option field; a negative value is
+          // never an option index, so it stays a numeric (r105 panel).
+          restored[index] = map['m'] == true
+              ? Answer.markedForReview(option: rawOption)
+              : Answer.numeric(rawOption);
+          continue;
+        }
         options.add(rawOption);
       } else if (rawOption is List) {
         for (final item in rawOption) {

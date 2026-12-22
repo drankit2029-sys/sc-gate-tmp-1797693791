@@ -856,6 +856,12 @@ void main() {
       }),
     );
     expect(wrong.rawScore, -1);
+    // A wrong matrix is WRONG in the chapter line too, never unattempted
+    // (r105 panel).
+    final wrongChapter = wrong.chapterBreakdown.values.single;
+    expect(wrongChapter.wrong, 1);
+    expect(wrongChapter.unattempted, 0);
+    expect(right.chapterBreakdown.values.single.correct, 1);
 
     final empty = grade(paper, AnswerSheet(const <int, Answer>{}));
     expect(empty.perQuestion.single.correct, isNull);

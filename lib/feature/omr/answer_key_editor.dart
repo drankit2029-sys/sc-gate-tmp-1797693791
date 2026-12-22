@@ -231,14 +231,19 @@ class _AnswerKeyEditorState extends State<AnswerKeyEditor> {
                         ? TextField(
                             key: ValueKey('answer-key-numeric-$index'),
                             controller: _numeric[index],
+                            // signed AND decimal: the editor accepts
+                            // negative and two-decimal keys, but Android's
+                            // numeric keyboard without decimal had no dot
+                            // key at all (r105 panel).
                             keyboardType: TextInputType.numberWithOptions(
                               signed: true,
+                              decimal: true,
                             ),
                             decoration: InputDecoration(
                               labelText: 'Answer',
                               errorText: _numericValid[index]
                                   ? null
-                                  : 'Whole number required',
+                                  : 'Number required',
                             ),
                             onChanged: (_) =>
                                 setState(() => _numericValid[index] = true),

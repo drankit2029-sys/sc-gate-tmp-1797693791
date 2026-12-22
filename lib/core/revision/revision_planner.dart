@@ -247,6 +247,17 @@ final class ForgetRiskModel {
     double l2 = 0.01,
   }) {
     final rows = data.toList(growable: false);
+    // A short row used to throw a bare RangeError mid-epoch and a long one
+    // was silently ignored, while tryPredict rejects both (r105 panel).
+    for (final row in rows) {
+      if (row.features.length != featureCount) {
+        throw ArgumentError.value(
+          row.features.length,
+          'features',
+          'every training row needs exactly $featureCount features',
+        );
+      }
+    }
     final w = List<double>.filled(featureCount + 1, 0);
     if (rows.isEmpty) return ForgetRiskModel(weights: w, samples: 0);
     final positives = rows.where((row) => row.lapsed).length;

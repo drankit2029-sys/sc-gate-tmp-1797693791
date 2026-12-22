@@ -29,10 +29,17 @@ extension _QuickTestQuestionView on _QuickTestScreenState {
                   style: theme.textTheme.labelLarge,
                 ),
               ),
-              Text(
-                '$_answeredCount answered',
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: scheme.onSurfaceVariant,
+              // Flexible: at 2x text the tally plus the counter overflow
+              // the row (r105 panel).
+              Flexible(
+                child: Text(
+                  '$_answeredCount answered',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],

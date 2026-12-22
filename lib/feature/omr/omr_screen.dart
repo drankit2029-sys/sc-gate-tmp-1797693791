@@ -400,6 +400,9 @@ class _OmrScreenState extends State<OmrScreen> {
             attempts: widget.attempts,
             settings: widget.settings,
             questions: widget.questions,
+            // The same loader the fresh sitting gets: without it the
+            // resumed result view lost its chapter titles (r105 panel).
+            seedLoader: widget.seedLoader,
             resumeConfirmed: true,
           ),
         ),
@@ -925,14 +928,12 @@ class _OmrScreenState extends State<OmrScreen> {
     final theme = Theme.of(context);
     final questionCount = paper.questions.length;
     final missingKeys = _missingKeyCount(paper);
-    // The NEET OMR sheet bubbles options only: a numeric question can never
-    // be answered here, so a paper made only of them cannot be sat (a mixed
-    // paper starts, with the count stated up front - r103 panel).
+    // The OMR shell renders the shared numeric keypad (r104), so numeric
+    // questions no longer block a sitting; the count is still stated.
     final numericCount = paper.questions
         .where((question) => question.type == PaperQuestionType.numeric)
         .length;
-    final allNumeric = questionCount > 0 && numericCount == questionCount;
-    final canStart = questionCount > 0 && missingKeys == 0 && !allNumeric;
+    final canStart = questionCount > 0 && missingKeys == 0;
     final windowText = paper.windowMin == null
         ? ''
         : ' within a ${paper.windowMin} min window';
@@ -992,18 +993,14 @@ class _OmrScreenState extends State<OmrScreen> {
           ),
           const SizedBox(height: FeatureMetrics.controlGap),
         ],
-        if (numericCount > 0) ...[
+        // A JEE paper opens the CBT, where numerics are Section B: the
+        // bubble-sheet note would be false there (r105 panel).
+        if (numericCount > 0 && !opensJeeCbt(paper)) ...[
           Text(
-            allNumeric
-                ? '$numericCount numeric question(s): the NEET OMR sheet '
-                      'bubbles options only, so this paper cannot be sat.'
-                : '$numericCount numeric question(s): the OMR sheet grades '
-                      'them as unattempted.',
+            '$numericCount numeric question(s): enter them with the keypad.',
             key: const ValueKey('omr-numeric-note'),
             style: theme.textTheme.bodySmall?.copyWith(
-              color: allNumeric
-                  ? errorTextOn(theme)
-                  : theme.colorScheme.onSurfaceVariant,
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: FeatureMetrics.controlGap),
@@ -1022,8 +1019,9 @@ class _OmrScreenState extends State<OmrScreen> {
           const SizedBox(height: FeatureMetrics.controlGap),
           Text(
             paper.examConfig == ExamConfigs.jeeAdvanced
-                ? 'Section A · MCQ and Section B · integer keypad. '
-                      'Marking follows the JEE (Advanced) paper scheme.'
+                ? 'Section A · MCQ and Section B · numerical keypad '
+                      '(two decimals). Marking follows the JEE (Advanced) '
+                      'paper scheme.'
                 : 'Section A · MCQ (A–D) and Section B · integer keypad, '
                       '+4 / −1 in both sections.',
             key: const ValueKey('omr-jee-hint'),

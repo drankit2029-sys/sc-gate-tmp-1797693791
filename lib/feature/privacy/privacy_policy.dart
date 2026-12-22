@@ -99,17 +99,20 @@ class _PrivacyPolicyScreenState extends State<PrivacyPolicyScreen> {
                     bottom: PolicySpace.paragraphGap,
                   ),
                   child: switch (block) {
-                    PolicyHeading(level: 1, :final text) => SelectableText(
-                      text,
-                      style: textTheme.titleLarge,
+                    // Heading semantics: a long legal document is where
+                    // screen-reader heading navigation matters most
+                    // (r105 panel, WCAG 1.3.1).
+                    PolicyHeading(level: 1, :final text) => Semantics(
+                      header: true,
+                      child: SelectableText(text, style: textTheme.titleLarge),
                     ),
-                    PolicyHeading(level: 2, :final text) => SelectableText(
-                      text,
-                      style: textTheme.titleMedium,
+                    PolicyHeading(level: 2, :final text) => Semantics(
+                      header: true,
+                      child: SelectableText(text, style: textTheme.titleMedium),
                     ),
-                    PolicyHeading(:final text) => SelectableText(
-                      text,
-                      style: textTheme.titleSmall,
+                    PolicyHeading(:final text) => Semantics(
+                      header: true,
+                      child: SelectableText(text, style: textTheme.titleSmall),
                     ),
                     PolicyBullet(:final text) => Row(
                       crossAxisAlignment: CrossAxisAlignment.start,

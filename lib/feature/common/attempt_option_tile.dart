@@ -177,13 +177,19 @@ class AttemptOptionTile extends StatelessWidget {
                       child: CircleAvatar(
                         radius: 14,
                         backgroundColor: avatarBackground,
-                        child: Text(
-                          jee
-                              ? String.fromCharCode(65 + option)
-                              : '${option + 1}',
-                          style: TextStyle(
-                            color: avatarInk,
-                            fontWeight: FontWeight.w600,
+                        // The letter scales down at large text instead of
+                        // spilling out of the disc (the shared OptionRow
+                        // documents the same rule - r105 panel, WCAG 1.4.4).
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            jee
+                                ? String.fromCharCode(65 + option)
+                                : '${option + 1}',
+                            style: TextStyle(
+                              color: avatarInk,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),

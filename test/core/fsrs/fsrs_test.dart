@@ -693,6 +693,27 @@ void main() {
     });
   });
 
+  group('scheduler argument checks', () {
+    test('learning steps must be positive and ascending', () {
+      expect(
+        () => Scheduler(
+          learningSteps: const [Duration(minutes: 10), Duration(minutes: 5)],
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => Scheduler(learningSteps: const [Duration.zero]),
+        throwsArgumentError,
+      );
+      expect(
+        () => Scheduler(relearningSteps: const [Duration(minutes: -1)]),
+        throwsArgumentError,
+      );
+      // Empty stays valid: no steps means graduate immediately.
+      expect(() => Scheduler(learningSteps: const []), returnsNormally);
+    });
+  });
+
   group('read-only parameter sets', () {
     test('the FSRS-6 default schedules', () {
       final set = FsrsParameterSet.parse(Fsrs6.defaultWeights.cast<Object?>())!;
@@ -708,6 +729,14 @@ void main() {
       expect(set.canSchedule, isFalse);
       expect(set.notice, 'FSRS-7 scheduling not in this build');
       // And the scheduler itself still refuses it.
+      expect(() => Scheduler(parameters: set.weights), throwsArgumentError);
+    });
+
+    test('a 21-weight preset with a non-positive w20 cannot schedule', () {
+      final weights = Fsrs6.defaultWeights.toList()..[20] = 0;
+      final set = FsrsParameterSet.parse(weights.cast<Object?>())!;
+      expect(set.canSchedule, isFalse);
+      expect(set.notice, 'FSRS-6 scheduling not in this build');
       expect(() => Scheduler(parameters: set.weights), throwsArgumentError);
     });
 

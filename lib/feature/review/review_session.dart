@@ -84,6 +84,10 @@ class ReviewSession {
   /// fell out of the due snapshot cannot be re-forced back into the sitting.
   final Set<int> _gradedEverIds = <int>{};
 
+  /// Grades recorded per card in this sitting. An undo of a card's LATEST
+  /// grade must not clear the suppression of its earlier one (r105 panel).
+  final Map<int, int> _gradeCounts = <int, int>{};
+
   int _index = 0;
 
   /// Cards actually graded in this sitting. [_index] can move past cards that
@@ -157,6 +161,7 @@ class ReviewSession {
     _gradedDueAt[graded.cardId] = graded.dueAt;
     if (dueAfter != null) _gradedDueAfter[graded.cardId] = dueAfter;
     _gradedEverIds.add(graded.cardId);
+    _gradeCounts.update(graded.cardId, (n) => n + 1, ifAbsent: () => 1);
     _gradedCount++;
     if (current?.cardId == graded.cardId) _index++;
     return (item: graded, rating: rating);
@@ -204,7 +209,15 @@ class ReviewSession {
     final wasSuppressed = _gradedCardIds.remove(item.cardId);
     _gradedDueAt.remove(item.cardId);
     _gradedDueAfter.remove(item.cardId);
-    final wasEver = _gradedEverIds.remove(item.cardId);
+    final grades = _gradeCounts[item.cardId] ?? 0;
+    final wasEver = _gradedEverIds.contains(item.cardId);
+    if (grades > 1) {
+      // One grade still stands: keep the card suppressed.
+      _gradeCounts[item.cardId] = grades - 1;
+    } else {
+      _gradeCounts.remove(item.cardId);
+      _gradedEverIds.remove(item.cardId);
+    }
     if (!wasSuppressed && !wasEver) return;
     if (_gradedCount > 0) _gradedCount--;
     // The LAST occurrence: after a card was graded, re-served and graded

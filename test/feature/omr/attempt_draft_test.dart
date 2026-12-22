@@ -118,6 +118,59 @@ void main() {
       paperContentFingerprint(_paper()),
       isNot(paperContentFingerprint(_paper(firstStem: 'Q1 edited'))),
     );
+    // A matrix question's key is its mapping: editing only that must change
+    // the identity, or stored answers land on a different key (r105 panel).
+    PaperImport matrix(String column) => PaperImport(
+      paperId: 'paper-1',
+      sourceLabel: 'test',
+      examConfig: ExamConfigs.jeeAdvanced,
+      sittingLabel: 'mock',
+      durationMin: 180,
+      marks: Marks.standard,
+      questions: <PaperQuestion>[
+        PaperQuestion(
+          correctKey: -1,
+          correctKeyIsSet: false,
+          syllabusItemId: 'ch-1',
+          stemText: 'Match',
+          options: const <String>['a', 'b'],
+          matrixRows: const <String>['A'],
+          matrixColumns: const <String>['B', 'C'],
+          matrixMapping: <String, List<String>>{
+            'A': <String>[column],
+          },
+        ),
+      ],
+    );
+    expect(
+      paperContentFingerprint(matrix('B')),
+      isNot(paperContentFingerprint(matrix('C'))),
+    );
+    // Per-question marks grade differently under the same key.
+    expect(
+      paperContentFingerprint(_paper()),
+      isNot(
+        paperContentFingerprint(
+          PaperImport(
+            paperId: 'paper-1',
+            sourceLabel: 'test',
+            examConfig: ExamConfigs.neet,
+            sittingLabel: 'mock',
+            durationMin: 180,
+            marks: Marks.standard,
+            questions: <PaperQuestion>[
+              PaperQuestion(
+                correctKey: 1,
+                syllabusItemId: 'ch-1',
+                stemText: 'Q1',
+                options: const <String>['a', 'b', 'c', 'd'],
+                marks: const Marks(correct: 2, wrong: 0, unattempted: 0),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   });
 
   test('a draft belongs only to the exact paper content it was saved for', () {
@@ -210,6 +263,28 @@ void main() {
     expect(decoded[0]!.selectedOptions, <int>{2});
     expect(decoded[1]!.isMarkedForReview, isTrue);
     expect(decoded[1]!.option, 3);
+  });
+
+  test('a negative numeric answer keeps its type across a draft', () {
+    final encoded = AttemptDraft.encodeAnswers(<int, Answer>{
+      0: const Answer.numeric(-5),
+      1: const Answer.markedForReview(option: -2),
+    });
+    final draft = AttemptDraft(
+      paperId: 'paper-1',
+      index: 0,
+      startedAt: DateTime.utc(2026, 1, 2, 10),
+      savedAt: DateTime.utc(2026, 1, 2, 10, 5),
+      remainingMs: 60000,
+      answers: encoded,
+    );
+
+    final decoded = draft.decodeAnswers(2);
+
+    // Never an option bubble: a negative int is a numeric entry.
+    expect(decoded[0], const Answer.numeric(-5));
+    expect(decoded[1]!.option, -2);
+    expect(decoded[1]!.isMarkedForReview, isTrue);
   });
 
   test('a stored answer row with wrong field types is skipped', () {

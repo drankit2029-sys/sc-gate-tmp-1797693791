@@ -93,12 +93,21 @@ class AttemptTimerHeader extends StatelessWidget {
             children: [
               Icon(Icons.timer_outlined, size: 20, color: foreground),
               const SizedBox(width: FeatureMetrics.controlGap),
-              Text(
-                timer.remainingFormatted,
-                key: clockKey,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: foreground,
+              // The quick-test timer exposes label and value; this one
+              // read as a bare clock to a screen reader (r105 panel). Not a
+              // live region: it changes every second.
+              Semantics(
+                label: 'Time remaining',
+                value: timer.remainingFormatted,
+                child: ExcludeSemantics(
+                  child: Text(
+                    timer.remainingFormatted,
+                    key: clockKey,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: foreground,
+                    ),
+                  ),
                 ),
               ),
               // Trailing labels are the flexible part: at large text scales

@@ -329,15 +329,24 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       }
       final now = _now();
       final day = DateTime(now.year, now.month, now.day);
-      final introduced = await widget.cards.introducedSince(day);
+      // The allowance is decoration next to the plan: a failed count keeps
+      // the last shown value instead of blanking the whole planner (r105
+      // panel; the minute refresh already treated it as non-fatal).
+      int? newLeft;
+      try {
+        final introduced = await widget.cards.introducedSince(day);
+        newLeft = (CardRepository.dailyNewCardLimit - introduced).clamp(
+          0,
+          CardRepository.dailyNewCardLimit,
+        );
+      } catch (_) {
+        newLeft = null;
+      }
       if (!mounted) return;
       setState(() {
         _cards = cards;
         _allowanceDay = day;
-        _newLeftToday = (CardRepository.dailyNewCardLimit - introduced).clamp(
-          0,
-          CardRepository.dailyNewCardLimit,
-        );
+        if (newLeft != null) _newLeftToday = newLeft;
         _seed = seed;
         _decks = decks;
         _loading = false;
@@ -518,7 +527,13 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
     setState(() => _importingDeck = deck.id);
     try {
       final added = await importMemoryDeck(deck, widget.cards);
-      await _load();
+      // The import already committed: a refresh failure from here on must
+      // not be reported as a failed import (r105 panel).
+      try {
+        await _load();
+      } catch (_) {
+        // _load keeps its own error state.
+      }
       if (!mounted) return;
       final total = deck.cards.length;
       ScaffoldMessenger.of(context).showSnackBar(

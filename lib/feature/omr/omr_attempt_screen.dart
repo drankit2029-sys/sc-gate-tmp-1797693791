@@ -501,6 +501,9 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
   void _reattempt() {
     setState(() {
+      // The previous attempt's numeric entry must not survive into the new
+      // one (the JEE shell already reset it - r105 panel).
+      _numeric.resetAll();
       // The controller clears the run, re-stamps the start and rebuilds the
       // clock.
       _controller.reattempt(hasQuestions: _questions.isNotEmpty);

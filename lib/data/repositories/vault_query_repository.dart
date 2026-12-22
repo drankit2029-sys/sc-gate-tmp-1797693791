@@ -85,13 +85,17 @@ extension DueQueueQueries on CardRepository {
     return query.map((row) => row.read(count) ?? 0).watchSingle();
   }
 
-  /// Earliest due time strictly after [now], or null.
+  /// Earliest due time at or after [now], or null.
+  ///
+  /// Inclusive like the due queue: with a strict `>` a card due exactly now
+  /// was not the "next card" hint, so the empty state could say "No cards are
+  /// scheduled yet" while a card was due (r105 panel).
   Stream<DateTime?> watchNextDue(DateTime now) =>
       _watchTicking(now, (effectiveNow) async {
         final earliest = _db.cards.dueAt.min();
         final query = _db.selectOnly(_db.cards)
           ..addColumns([earliest])
-          ..where(_db.cards.dueAt.isBiggerThanValue(effectiveNow));
+          ..where(_db.cards.dueAt.isBiggerOrEqualValue(effectiveNow));
         return (await query.getSingle()).read(earliest);
       });
 }

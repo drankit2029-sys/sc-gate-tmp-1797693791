@@ -155,6 +155,11 @@ class _ReviewScreenState extends State<ReviewScreen>
   /// What each grade would schedule for the revealed card, e.g. `10m`.
   Map<Rating, String> _intervalLabels = const {};
 
+  /// Clears the labels once the reveal is past [kRevealValidity]: from then
+  /// on a tap re-times at the tap instant, so the shown intervals are no
+  /// longer what it would commit (r105 panel).
+  Timer? _revealValidity;
+
   @override
   void initState() {
     super.initState();
@@ -163,6 +168,7 @@ class _ReviewScreenState extends State<ReviewScreen>
 
   @override
   void dispose() {
+    _revealValidity?.cancel();
     _answerFocus.dispose();
     unawaited(_queueSub?.cancel());
     unawaited(_nextDueSub?.cancel());
@@ -345,7 +351,7 @@ class _ReviewScreenState extends State<ReviewScreen>
       _loading = true;
       _error = null;
       _session = ReviewSession();
-      _reviewedThisSitting = 0;
+      _gradedCounts.clear();
       _plannedRows = const [];
       _plannedLoaded = false;
       _heldQueue = null;
@@ -366,7 +372,12 @@ class _ReviewScreenState extends State<ReviewScreen>
   /// Reviews graded on this screen. ReviewSession resets its counter when a
   /// finished sitting restarts on the next queue emission, so the done
   /// state's summary reads this tally instead (r103 panel).
-  int _reviewedThisSitting = 0;
+  /// Grades per card this sitting. The summary counts CARDS, not grades: a
+  /// card graded Again and later Good is one card, and an undo of the later
+  /// grade must not erase the earlier one (r105 panel).
+  final Map<int, int> _gradedCounts = <int, int>{};
+
+  int get _reviewedThisSitting => _gradedCounts.length;
 
   /// Focus target of the revealed answer: a screen reader must land on the
   /// answer, not stay on the vanished Show answer button (r103 panel).
@@ -383,6 +394,19 @@ class _ReviewScreenState extends State<ReviewScreen>
     await _previewIntervals(item, now);
   }
 
+  /// Arms the reveal-validity timer: after it fires the labels are blank,
+  /// because _grade re-times at tap once the reveal is stale.
+  void _armRevealValidity() {
+    _revealValidity?.cancel();
+    _revealValidity = Timer(kRevealValidity, () {
+      if (!mounted) return;
+      setState(() {
+        _intervalLabels = const {};
+        _revealAt = null;
+      });
+    });
+  }
+
   /// Fetches the interval previews for [item]; the reveal guard makes a
   /// stale result inert if the card changed meanwhile.
   Future<void> _previewIntervals(ReviewItem item, DateTime now) async {
@@ -394,6 +418,7 @@ class _ReviewScreenState extends State<ReviewScreen>
       return;
     }
     if (!mounted || _answerCardId != item.cardId) return;
+    _armRevealValidity();
     setState(() {
       _intervalLabels = {
         for (final entry in schedule.entries)
@@ -438,9 +463,10 @@ class _ReviewScreenState extends State<ReviewScreen>
       if (!mounted) return;
       setState(() {
         _session.grade(rating, item: item, dueAfter: recorded.after.due);
-        _reviewedThisSitting++;
+        _gradedCounts.update(item.cardId, (n) => n + 1, ifAbsent: () => 1);
         _answerCardId = null;
         _intervalLabels = const {};
+        _revealValidity?.cancel();
         _nextDue = recorded.after.due;
       });
       // One mis-tap used to rewrite months of scheduling with no recovery.
@@ -478,7 +504,12 @@ class _ReviewScreenState extends State<ReviewScreen>
         // The session must roll back too, or the header keeps counting the
         // undone review and the card stays suppressed for the whole sitting.
         _session.unmark(restored);
-        if (_reviewedThisSitting > 0) _reviewedThisSitting--;
+        final grades = _gradedCounts[restored.cardId] ?? 0;
+        if (grades <= 1) {
+          _gradedCounts.remove(restored.cardId);
+        } else {
+          _gradedCounts[restored.cardId] = grades - 1;
+        }
         _nextDue = null;
         // Answering hid the grades. The queue emission that re-adds the card
         // may arrive a frame later, so the reveal is keyed by card id, not by
@@ -570,18 +601,23 @@ class _ReviewScreenState extends State<ReviewScreen>
     final session = _session;
     final item = session.current;
     if (item == null) {
+      // The plan is done but its burst limit still hides the rest of the
+      // queue: offer it instead of silently ending the sitting. What
+      // Continue would actually serve, not the raw queue length: graded and
+      // stale rows are filtered on the next rebuild (r97 panel).
+      final continueRemaining = _planRestricted
+          ? _mergedRows(restricted: false).length
+          : 0;
       return _EmptyReview(
         nextDue: _nextDueHint,
         // The screen's tally, not the session's: the session resets its
         // counter as soon as the finished sitting restarts (r103 panel).
         reviewed: _reviewedThisSitting,
         newWaiting: _newWaiting,
-        // The plan is done but its burst limit still hides the rest of the
-        // queue: offer it instead of silently ending the sitting.
-        // What Continue would actually serve, not the raw queue length:
-        // graded and stale rows are filtered on the next rebuild (r97 panel).
-        remaining: _planRestricted ? _mergedRows(restricted: false).length : 0,
-        onContinue: _planRestricted && _queueRows.isNotEmpty
+        remaining: continueRemaining,
+        // Enabled on what it would serve: a queue whose rows are all
+        // already graded promised "Continue with 0 more cards" (r105 panel).
+        onContinue: continueRemaining > 0
             ? () {
                 setState(() {
                   _planRestricted = false;
