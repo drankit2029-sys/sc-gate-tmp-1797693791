@@ -200,10 +200,7 @@ void main() {
     final zip = await _writePayloadZip(
       dir,
       'legacy2.zip',
-      _payload(
-        cards: [legacyCard],
-        reviews: [legacyReview],
-      ),
+      _payload(cards: [legacyCard], reviews: [legacyReview]),
     );
 
     // One missing key used to reject the WHOLE restore as malformed.
