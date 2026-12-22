@@ -1135,11 +1135,15 @@ class _CoachCardState extends State<_CoachCard> {
                                 child: Text(track.label),
                               ),
                           ],
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 8,
-                              horizontal: 4,
+                          // A 48 dp target: the bare label row measured 44
+                          // (r105 panel).
+                          child: Container(
+                            constraints: const BoxConstraints(
+                              minHeight: 48,
+                              minWidth: 48,
                             ),
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
                             child: Text(
                               profile.track.label,
                               style: theme.textTheme.labelLarge?.copyWith(

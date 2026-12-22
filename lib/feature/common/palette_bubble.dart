@@ -105,6 +105,13 @@ class PaletteBubble extends StatelessWidget {
                 color: background,
                 // The theme's 12 px card step, shared with the option rows.
                 borderRadius: BorderRadius.circular(FeatureMetrics.omrRadius),
+              ),
+              // The border paints OVER the content instead of insetting it:
+              // the visible fill stays 44 px, but the tap target is the full
+              // 48 box the design system promises (r105 panel - the InkWell
+              // inside the border measured 44).
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(FeatureMetrics.omrRadius),
                 border: Border.all(color: scheme.outline, width: 2),
               ),
               clipBehavior: Clip.antiAlias,
@@ -146,8 +153,10 @@ class PaletteBubble extends StatelessWidget {
                         // (not the fill) separates answered from marked.
                         if (state == PaletteState.notAnswered)
                           Positioned(
-                            right: 3,
-                            bottom: 2,
+                            // +2 on both axes: the markers were placed from
+                            // the 44 px inner box, which is now 48.
+                            right: 5,
+                            bottom: 4,
                             child: Icon(
                               Icons.remove,
                               size: 11,
@@ -157,8 +166,8 @@ class PaletteBubble extends StatelessWidget {
                         if (state == PaletteState.answered ||
                             state == PaletteState.answeredAndMarked)
                           Positioned(
-                            right: FeatureMetrics.omrMarkerInset,
-                            bottom: FeatureMetrics.omrMarkerInset,
+                            right: FeatureMetrics.omrMarkerInset + 2,
+                            bottom: FeatureMetrics.omrMarkerInset + 2,
                             child: Icon(
                               Icons.check,
                               size: 13,
@@ -168,8 +177,8 @@ class PaletteBubble extends StatelessWidget {
                         if (state == PaletteState.marked ||
                             state == PaletteState.answeredAndMarked)
                           Positioned(
-                            right: FeatureMetrics.omrMarkerInset,
-                            top: FeatureMetrics.omrMarkerInset,
+                            right: FeatureMetrics.omrMarkerInset + 2,
+                            top: FeatureMetrics.omrMarkerInset + 2,
                             child: Icon(
                               Icons.flag,
                               size: 11,

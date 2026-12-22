@@ -635,6 +635,11 @@ Future<void> _pumpScreen(
 }
 
 Future<void> _expectGolden(WidgetTester tester, String name) async {
+  // Every captured surface, not just shell home: a compact IconButton or an
+  // unlabeled tap target anywhere else was a regression nothing saw
+  // (r105 panel).
+  await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+  await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
   await expectLater(
     find.byType(MaterialApp),
     matchesGoldenFile('golden/$name.png'),

@@ -44,10 +44,6 @@ class FocusScreen extends StatefulWidget {
   /// Earned focus time granted by the "finished reviews" button.
   final Duration unlockMinutes;
 
-  /// Spoken form of an elapsed duration ('12 minutes 5 seconds').
-  String _spokenElapsed(Duration elapsed) =>
-      '${elapsed.inMinutes} minutes ${elapsed.inSeconds % 60} seconds';
-
   /// Refresh interval for the running elapsed timer and the unlock countdown.
   /// Tests pass [Duration.zero] so no periodic timer outlives `pumpAndSettle`.
   final Duration tickInterval;
@@ -164,6 +160,10 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
 
   /// mm:ss, clamped at zero so an expired countdown never shows a minus.
   /// Shared with the OMR timer instead of a third copy.
+  /// Spoken form of an elapsed duration ('12 minutes 5 seconds').
+  String _spokenElapsed(Duration elapsed) =>
+      '${elapsed.inMinutes} minutes ${elapsed.inSeconds % 60} seconds';
+
   String _clock(Duration duration) =>
       formatMmSs(duration.isNegative ? Duration.zero : duration);
 
