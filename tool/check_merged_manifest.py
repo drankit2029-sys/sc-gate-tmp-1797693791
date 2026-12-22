@@ -57,7 +57,10 @@ def main() -> int:
     for path in paths:
         tree = ET.parse(path)
         for element in tree.iter():
-            if element.tag.endswith('uses-permission'):
+            # uses-permission-sdk-23 is a permission too: a plugin that
+            # merges one that way widened the Play permission set while this
+            # check reported "all documented" (r106 critic).
+            if 'uses-permission' in element.tag:
                 found.add(element.get(ANDROID_NAME))
     extra = found - set(EXPECTED)
     missing = set(EXPECTED) - found

@@ -129,21 +129,27 @@ void main() {
 
   test('the layers only depend inward', () {
     final offenders = <String>[];
-    final importPattern = RegExp(
-      r'''^\s*(?:import|export)\s+(?:'|")([^'"]+)(?:'|")''',
-      multiLine: true,
-    );
+    final uri = RegExp(r'''['"]([^'"]+)['"]''');
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final path = entity.path.replaceAll('\\', '/');
       final forbidden = _forbidden[_layerOf(path)];
       if (forbidden == null) continue;
-      for (final match in importPattern.allMatches(entity.readAsStringSync())) {
-        final target = _resolve(match.group(1)!, path);
-        if (target == null) continue;
-        final targetLayer = _layerOf(target);
-        if (forbidden.contains(targetLayer)) {
-          offenders.add('$path -> ${match.group(1)}');
+      for (final line in entity.readAsStringSync().split('\n')) {
+        final trimmed = line.trimLeft();
+        if (!trimmed.startsWith('import ') && !trimmed.startsWith('export ')) {
+          continue;
+        }
+        // Every URI on the directive, not only the first: the platform
+        // branches of a conditional import are imports too, and checking
+        // only the first let a forbidden one through (r106 critic).
+        for (final match in uri.allMatches(line)) {
+          final target = _resolve(match.group(1)!, path);
+          if (target == null) continue;
+          final targetLayer = _layerOf(target);
+          if (forbidden.contains(targetLayer)) {
+            offenders.add('$path -> ${match.group(1)}');
+          }
         }
       }
     }

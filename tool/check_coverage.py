@@ -42,8 +42,9 @@ FLOORS = {
     'lib/main.dart': 54.0,
 }
 
-# The one global floor CI already enforced.
-GLOBAL_FLOOR = 75.0
+# The global floor: one implementation, one number (the inline CI copy was
+# removed - r106 critic). Measured 88.50% on 2026-12-22; one point of slack.
+GLOBAL_FLOOR = 87.0
 
 
 def normalize(path):
@@ -103,12 +104,22 @@ def main():
     total_hit = sum(ok for _, ok in per_module.values())
     overall = 100.0 * total_hit / total_lines if total_lines else 0.0
     failures = []
-    for module in sorted(per_module):
+    # Every module in the report AND every module with a floor: a new feature
+    # directory used to inherit no floor silently, and a removed one kept a
+    # dead entry (r106 critic).
+    for module in sorted(set(per_module) | set(FLOORS)):
+        if module not in per_module:
+            print(f"{module:32s} {'':>7s}  (no lines in the report) MISSING")
+            failures.append(module)
+            continue
         lines, covered = per_module[module]
         percent = 100.0 * covered / lines if lines else 0.0
         floor = FLOORS.get(module)
         mark = "ok"
-        if floor is not None and percent < floor:
+        if floor is None:
+            mark = "NO FLOOR"
+            failures.append(module)
+        elif percent < floor:
             mark = f"BELOW {floor}%"
             failures.append(module)
         print(f"{module:32s} {percent:6.2f}%  ({covered}/{lines}) {mark}")

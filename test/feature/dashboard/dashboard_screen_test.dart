@@ -236,6 +236,17 @@ void main() {
       for (var i = 0; i < 35; i++) {
         expect(find.byKey(ValueKey('consistency-day-$i')), findsOneWidget);
       }
+      // The four fills differ only by colour: the scale is labelled and the
+      // band counts are spoken (r106 critic).
+      expect(find.text('Less'), findsOneWidget);
+      expect(find.text('More'), findsOneWidget);
+      final consistency = tester.widget<Semantics>(
+        find.byKey(const ValueKey('dashboard-consistency')),
+      );
+      expect(
+        consistency.properties.label,
+        contains('2 with 1-2 reviews, 0 with 3-9, 0 with 10 or more'),
+      );
 
       await _unmount(tester);
     });

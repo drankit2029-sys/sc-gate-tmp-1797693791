@@ -802,6 +802,20 @@ class _ConsistencyCard extends StatelessWidget {
           for (var i = 0; i < days; i++)
             if (countAt(i) > 0) i,
         ].length;
+        var light = 0;
+        var medium = 0;
+        var heavy = 0;
+        for (var i = 0; i < days; i++) {
+          final count = countAt(i);
+          if (count <= 0) continue;
+          if (count < 3) {
+            light++;
+          } else if (count < 10) {
+            medium++;
+          } else {
+            heavy++;
+          }
+        }
         Color fill(int count) {
           if (count <= 0) return scheme.surfaceContainerHighest;
           if (count < 3) return scheme.primary.withValues(alpha: 0.35);
@@ -835,9 +849,12 @@ class _ConsistencyCard extends StatelessWidget {
                 const SizedBox(height: 12),
                 Semantics(
                   key: const ValueKey('dashboard-consistency'),
+                  // Bands spoken, not only the total: the squares differ by
+                  // colour alone (r106 critic).
                   label:
-                      '$activeDays study days in the last five weeks, '
-                      'one square per day',
+                      '$activeDays study days in the last five weeks: '
+                      '$light with 1-2 reviews, $medium with 3-9, '
+                      '$heavy with 10 or more',
                   child: ExcludeSemantics(
                     child: Column(
                       children: [
@@ -872,6 +889,28 @@ class _ConsistencyCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                ),
+                const SizedBox(height: 8),
+                // A labelled scale: four fills that differ only by colour
+                // needed a text carrier (r106 critic).
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text('Less', style: theme.textTheme.labelSmall),
+                    const SizedBox(width: 4),
+                    for (final count in <int>[0, 1, 5, 10]) ...[
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: fill(count),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Text('More', style: theme.textTheme.labelSmall),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 Text(
