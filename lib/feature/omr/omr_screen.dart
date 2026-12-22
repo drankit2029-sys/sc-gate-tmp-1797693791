@@ -33,6 +33,7 @@ import '../../core/question/question.dart';
 import '../../data/repositories/question_repository.dart';
 import '../../data/repositories/study_repository.dart';
 import '../common/attempt_nav_bar.dart';
+import '../common/matrix_input.dart';
 import '../common/attempt_option_tile.dart';
 import '../common/attempt_question_card.dart';
 import '../common/feature_colors.dart';

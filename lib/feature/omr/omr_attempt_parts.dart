@@ -5,6 +5,33 @@
 part of 'omr_screen.dart';
 
 extension _OmrAttemptParts on _OmrAttemptViewState {
+  /// The matrix-match grid over the paper's own payload: the same widget
+  /// practice and the JEE shell render.
+  Widget _matrixPanel(BuildContext context) {
+    final question = _questions[_run.index];
+    final columns = question.matrixColumns ?? const <String>[];
+    final options = question.options ?? const <String>[];
+    String labelOf(String key) {
+      final position = key.codeUnitAt(0) - 'A'.codeUnitAt(0);
+      if (key.length != 1 || position < 0 || position >= options.length) {
+        return key;
+      }
+      return '$key. ${options[position]}';
+    }
+
+    return MatrixMatchGrid(
+      keyPrefix: 'omr-matrix',
+      rows: question.matrixRows ?? const <String>[],
+      columnsFor: (row) => [
+        for (final column in columns)
+          if (column != row) column,
+      ],
+      labelOf: labelOf,
+      selected: _matrix[_run.index] ?? const <String, Set<String>>{},
+      onToggle: (row, col) => _toggleMatrix(_run.index, row, col),
+    );
+  }
+
   /// Numeric entry for a question with no options: the shared keypad, the
   /// same one the JEE shell renders.
   Widget _numericPanel(BuildContext context) {
@@ -72,7 +99,9 @@ extension _OmrAttemptParts on _OmrAttemptViewState {
       imageAlt: question.imageAlt,
       diagramKey: const ValueKey('omr-diagram'),
       body: [
-        if (options.isEmpty)
+        if (question.isMatrix)
+          _matrixPanel(context)
+        else if (options.isEmpty)
           _numericPanel(context)
         else
           ...attemptOptionTiles(

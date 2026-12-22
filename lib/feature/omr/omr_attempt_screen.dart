@@ -93,6 +93,10 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   /// question used to be a dead end - r104 panel).
   late final NumericAnswers _numeric;
 
+  /// Matrix-match selections by question index (row key -> column keys).
+  final Map<int, Map<String, Set<String>>> _matrix =
+      <int, Map<String, Set<String>>>{};
+
   /// The shell's wall clock: injected in tests, real otherwise.
   DateTime get _now => widget.clock?.call() ?? DateTime.now();
   late DateTime _lastInteractionAt;
@@ -363,6 +367,28 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     setState(() {});
   }
 
+  /// Toggles one matrix cell and mirrors the whole mapping into the sheet.
+  void _toggleMatrix(int index, String row, String col) {
+    final rows = _matrix.putIfAbsent(index, () => <String, Set<String>>{});
+    final columns = rows.putIfAbsent(row, () => <String>{});
+    if (!columns.remove(col)) columns.add(col);
+    if (columns.isEmpty) rows.remove(row);
+    final marked = _run.answers[index]?.isMarkedForReview ?? false;
+    if (rows.isEmpty) {
+      if (marked) {
+        _run.answers[index] = const Answer.markedForReview();
+      } else {
+        _run.answers.remove(index);
+      }
+    } else {
+      _run.answers[index] = Answer.matrix(<String, List<String>>{
+        for (final entry in rows.entries) entry.key: entry.value.toList(),
+      }, markedForReview: marked);
+    }
+    scheduleDraftSave();
+    setState(() {});
+  }
+
   void _selectOption(int option) {
     setState(
       () => _controller.selectOption(
@@ -374,6 +400,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
   void _clearAnswer() {
     if (_run.answers[_run.index] == null) return;
+    if (_questions[_run.index].isMatrix) _matrix.remove(_run.index);
     if (_isNumeric(_run.index)) _numeric.resetEntry();
     if (!_controller.clearAnswer()) return;
     setState(() {});

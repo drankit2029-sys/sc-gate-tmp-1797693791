@@ -819,6 +819,57 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1));
   });
 
+  testWidgets('a matrix question renders its rows and grades the mapping', (
+    tester,
+  ) async {
+    // 171 NEET-tagged matrix rows exist in the bank: bubbled as plain
+    // options they graded wrong. The shell now renders the real grid.
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final paper = PaperImport(
+      paperId: 'matrix-1',
+      sourceLabel: 'Test',
+      examConfig: ExamConfigs.neet,
+      sittingLabel: 'S1',
+      durationMin: 60,
+      marks: Marks.standard,
+      questions: const [
+        PaperQuestion(
+          stemText: 'Match the columns',
+          options: ['one', 'two', 'three', 'four'],
+          correctKey: -1,
+          correctKeyIsSet: false,
+          matrixRows: ['A', 'B'],
+          matrixColumns: ['A', 'B', 'C', 'D'],
+          matrixMapping: {
+            'A': ['C'],
+            'B': ['D'],
+          },
+          syllabusItemId: 'phy-x',
+        ),
+      ],
+    );
+    await pumpAttempt(tester, paper);
+
+    expect(find.byKey(const ValueKey('omr-matrix-A-C')), findsOneWidget);
+    // A row never matches itself.
+    expect(find.byKey(const ValueKey('omr-matrix-A-A')), findsNothing);
+    await tapKey(tester, const ValueKey('omr-matrix-A-C'));
+    await tapKey(tester, const ValueKey('omr-matrix-B-D'));
+
+    await tester.tap(find.byKey(const ValueKey('omr-submit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('omr-submit-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('4 / 4'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 1));
+  });
+
   testWidgets('a numeric question is answerable with the keypad', (
     tester,
   ) async {
