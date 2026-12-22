@@ -189,7 +189,12 @@ class ReviewSession {
     final wasEver = _gradedEverIds.remove(item.cardId);
     if (!wasSuppressed && !wasEver) return;
     if (_gradedCount > 0) _gradedCount--;
-    final position = _queue.indexWhere((entry) => entry.cardId == item.cardId);
+    // The LAST occurrence: after a card was graded, re-served and graded
+    // again, rewinding to its first entry put every card graded in between
+    // back in front of the cursor and served them twice (r103 panel).
+    final position = _queue.lastIndexWhere(
+      (entry) => entry.cardId == item.cardId,
+    );
     if (position >= 0 && position < _index) {
       _index = position;
       // Drop any later duplicate of the same card (can appear when a card was

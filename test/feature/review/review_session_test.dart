@@ -95,6 +95,25 @@ void main() {
       expect(session.current?.cardId, 1);
     });
 
+    test('undo after a second grading rewinds to the latest entry', () {
+      final session = ReviewSession([_item(1), _item(2)]);
+      session.grade(Rating.again);
+      // Card 1 comes due again and sync appends it after card 2.
+      session.sync([
+        _item(2),
+        _item(1, dueAt: DateTime.utc(2026, 1, 1, 0, 10)),
+      ]);
+      expect(session.queue.map((i) => i.cardId), [1, 2, 1]);
+      session.grade(Rating.good); // card 2
+      final second = session.grade(Rating.good)!; // re-appended card 1
+      session.unmark(second.item);
+
+      // Grading the undone card must finish the sitting, not serve the
+      // already-graded card 2 again (r103 panel).
+      session.grade(Rating.good);
+      expect(session.isFinished, isTrue);
+    });
+
     test('grading every card finishes the session', () {
       final session = ReviewSession([_item(1), _item(2)]);
 

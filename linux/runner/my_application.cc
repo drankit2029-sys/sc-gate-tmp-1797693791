@@ -41,9 +41,15 @@ static void my_application_activate(GApplication* application) {
 
   FlView* view = fl_view_new(project);
   GdkRGBA background_color;
-  // Background defaults to black, override it here if necessary, e.g. #00000000
-  // for transparent.
-  gdk_rgba_parse(&background_color, "#000000");
+  // The view's background shows before the first frame and while resizing:
+  // pure black flashed against a light system theme (r103 panel). Use the
+  // GTK theme's own window colour so it matches whichever theme is active,
+  // with the app's light page tone as the fallback.
+  GtkStyleContext* style = gtk_widget_get_style_context(GTK_WIDGET(window));
+  if (!gtk_style_context_lookup_color(style, "theme_bg_color",
+                                      &background_color)) {
+    gdk_rgba_parse(&background_color, "#CEC9D9");
+  }
   fl_view_set_background_color(view, &background_color);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));

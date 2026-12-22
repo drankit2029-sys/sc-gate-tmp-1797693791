@@ -312,13 +312,19 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
   /// The screen must not keep claiming a healthy block in that state.
   String? get _unenforcedWarning {
     if (!_running) return null;
-    if (_usageAccess != true) {
+    if (_usageAccess == false) {
       return 'The block is running but usage access was revoked, so blocked '
           'apps are not being detected. Grant it again, then restart.';
     }
-    if (_overlayPermission != true) {
+    if (_overlayPermission == false) {
       return 'The block is running but "Display over other apps" was revoked, '
           'so blocked apps are not covered. Grant it again, then restart.';
+    }
+    if (_usageAccess == null || _overlayPermission == null) {
+      // null is a FAILED check, not a revocation: the copy must not assert
+      // something that was never observed (r103 panel).
+      return 'The block is running, but its permissions could not be checked '
+          'just now. Refresh to verify them.';
     }
     return null;
   }
