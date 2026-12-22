@@ -211,6 +211,39 @@ void main() {
       db = AppDatabase(NativeDatabase.memory());
     });
 
+    testWidgets('the consistency strip counts study days over five weeks', (
+      tester,
+    ) async {
+      // Tall surface: the strip sits below the fold on a phone height and a
+      // lazy ListView never builds it then.
+      tester.view.physicalSize = const Size(800, 2000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day, 12);
+      final cardId = await _insertCard(db);
+      await _insertReview(db, cardId, today);
+      await _insertReview(
+        db,
+        cardId,
+        today.subtract(const Duration(days: 1)),
+      );
+      await _pumpDashboard(tester, db);
+
+      expect(
+        find.byKey(const ValueKey('dashboard-consistency')),
+        findsOneWidget,
+      );
+      expect(find.text('2 study days in the last five weeks'), findsOneWidget);
+      // Five weeks, one square per day, all laid out.
+      for (var i = 0; i < 35; i++) {
+        expect(find.byKey(ValueKey('consistency-day-$i')), findsOneWidget);
+      }
+
+      await _unmount(tester);
+    });
+
     testWidgets('a running focus block shows a banner with a Stop route', (
       tester,
     ) async {
@@ -460,9 +493,9 @@ void main() {
 
       final cards = find.byType(Card);
       // Exam target (no date yet), Due today, Today goal, Coach plan,
-      // Streak, Cause breakdown, Syllabus completion.
-      expect(cards, findsNWidgets(7));
-      for (var i = 1; i < 7; i++) {
+      // Streak, consistency strip, Cause breakdown, Syllabus completion.
+      expect(cards, findsNWidgets(8));
+      for (var i = 1; i < 8; i++) {
         final above = tester.getRect(cards.at(i - 1));
         final below = tester.getRect(cards.at(i));
         expect(

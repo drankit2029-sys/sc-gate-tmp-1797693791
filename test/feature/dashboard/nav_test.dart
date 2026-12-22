@@ -137,7 +137,13 @@ void main() {
     expect(find.byType(StudyAdBanner), findsOneWidget);
 
     // The Focus block quick action pushes the blocker screen with the
-    // container's client; no ad may appear on it.
+    // container's client; no ad may appear on it. Scrolled into view first:
+    // as the dashboard grew, the action moved below the fold and an
+    // off-screen tap misses.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('dashboard-action-focus')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('dashboard-action-focus')));
     await tester.pumpAndSettle();
     expect(find.byType(FocusScreen), findsOneWidget);

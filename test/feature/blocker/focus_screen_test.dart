@@ -206,6 +206,21 @@ void main() {
     api.dispose();
   });
 
+  testWidgets('Re-lock ends the earned unlock window early', (tester) async {
+    final api = FakeBlockerApi(running: true)
+      ..unlockAt = DateTime.now().add(const Duration(minutes: 7));
+    await _pumpScreen(tester, api);
+
+    await tester.ensureVisible(find.byKey(const ValueKey('focus-relock')));
+    await tester.tap(find.byKey(const ValueKey('focus-relock')));
+    await tester.pumpAndSettle();
+
+    // Zero duration: the native store's expiry becomes "now", which the
+    // refreshed screen reads back as no unlock.
+    expect(api.grantedUnlock, Duration.zero);
+    api.dispose();
+  });
+
   testWidgets('the unlock countdown is hidden while the blocker is stopped', (
     tester,
   ) async {

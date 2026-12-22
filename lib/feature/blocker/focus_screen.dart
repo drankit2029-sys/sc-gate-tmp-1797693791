@@ -337,7 +337,7 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
       if (choice == null) return;
       askNotification = choice;
     }
-    await _run(
+    final started = await _run(
       () => _client.startBlocker(
         blockedPackages: _selectedPackages,
         unlockMinutes: Duration.zero,
@@ -345,9 +345,15 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
       ),
       failureMessage: 'Grant both permissions before starting.',
     );
-    if (!mounted || !_running) return;
+    if (!mounted || !started) return;
+    // The native read can lose the race against the foreground service's
+    // own onCreate (startBlocker replies before isRunning flips), which
+    // used to leave the screen saying "Blocker stopped" while the block
+    // ran. A successful start is applied optimistically; _refresh and the
+    // periodic re-read reconcile it with the service.
     setState(() {
-      _startedAt = DateTime.now();
+      _running = true;
+      _startedAt ??= DateTime.now();
       _unlockUntil = null;
     });
     _startTicker();
@@ -392,6 +398,15 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
       ),
     );
     return proceed;
+  }
+
+  /// Ends the earned unlock window: grantUnlock(0) stores an expiry of
+  /// "now", which the next refresh normalises to no unlock at all.
+  Future<void> _relock() async {
+    await _run(() async {
+      await _client.grantUnlock(Duration.zero);
+      return true;
+    });
   }
 
   Future<void> _confirmStop() async {
@@ -824,6 +839,24 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
                                         // per docs/UX_DESIGN.md §1.4.
                                         label: Text('Unlock $unlockLabel min'),
                                       ),
+                                      // Ends the earned window early: the
+                                      // student may want the block back
+                                      // (docs/UX_DESIGN.md asks for one -
+                                      // r103 panel). The safest direction
+                                      // needs no confirmation.
+                                      if (_unlockUntil != null)
+                                        TextButton.icon(
+                                          key: const ValueKey('focus-relock'),
+                                          style: TextButton.styleFrom(
+                                            minimumSize: const Size(
+                                              0,
+                                              FeatureMetrics.controlHeight,
+                                            ),
+                                          ),
+                                          onPressed: _busy ? null : _relock,
+                                          icon: const Icon(Icons.lock_clock),
+                                          label: const Text('Re-lock'),
+                                        ),
                                     ],
                                   )
                                 : FilledButton.icon(

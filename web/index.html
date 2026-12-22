@@ -80,16 +80,19 @@
     <div class="hint">Opening your study data…</div>
   </div>
   <script>
-    {{flutter_js}}
-    {{flutter_build_config}}
-    _flutter.loader.load({
-      onEntrypointLoaded: async function (engineInitializer) {
-        const appRunner = await engineInitializer.initializeEngine();
-        await appRunner.runApp();
-        // The first frame is up: the placeholder has done its job.
-        document.getElementById('app-loading').remove();
-      },
-    });
+    // The bootstrap script below is left untouched: inlining its build
+    // config here would put the CanvasKit CDN URL in index.html, which the
+    // web-build check forbids outside engine JS. Flutter adds its view to
+    // the body once the engine runs, so watching for it is enough to drop
+    // the placeholder.
+    new MutationObserver(function (_, observer) {
+      if (document.querySelector('flt-glass-pane, flutter-view')) {
+        var loading = document.getElementById('app-loading');
+        if (loading) loading.remove();
+        observer.disconnect();
+      }
+    }).observe(document.body, { childList: true, subtree: true });
   </script>
+  <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

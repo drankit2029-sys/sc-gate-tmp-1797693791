@@ -469,6 +469,11 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
           const SizedBox(height: FeatureMetrics.pageGap),
           KeyedSubtree(
+            key: const ValueKey('dashboard-consistency-card'),
+            child: _ConsistencyCard(activityDates: _activityStream),
+          ),
+          const SizedBox(height: FeatureMetrics.pageGap),
+          KeyedSubtree(
             key: const ValueKey('dashboard-cause-card'),
             child: _CauseBreakdown(cards: widget.cards, active: tabVisible),
           ),
@@ -756,6 +761,128 @@ class _StreakCardState extends State<_StreakCard> {
           footnote:
               'Consecutive days with study activity (review, practice or '
               'mock), ending today or yesterday.',
+        );
+      },
+    );
+  }
+}
+
+/// Five weeks of study days as one square per day: the streak number says
+/// how long the current run is, the strip shows the whole habit (a broken
+/// streak still had study days around it). Fed by the streak's stream, so no
+/// second query runs.
+class _ConsistencyCard extends StatelessWidget {
+  const _ConsistencyCard({required this.activityDates});
+
+  final Stream<List<ActivityDay>> activityDates;
+
+  static const int days = 35;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return StreamBuilder<List<ActivityDay>>(
+      stream: activityDates,
+      builder: (context, snapshot) {
+        final counts = <DateTime, int>{};
+        for (final entry in snapshot.data ?? const <ActivityDay>[]) {
+          final day = DateTime(entry.day.year, entry.day.month, entry.day.day);
+          counts[day] = (counts[day] ?? 0) + entry.count;
+        }
+        final today = DateTime.now();
+        final start = DateTime(
+          today.year,
+          today.month,
+          today.day - (days - 1),
+        );
+        int countAt(int offset) =>
+            counts[DateTime(start.year, start.month, start.day + offset)] ?? 0;
+        final activeDays = [
+          for (var i = 0; i < days; i++)
+            if (countAt(i) > 0) i,
+        ].length;
+        Color fill(int count) {
+          if (count <= 0) return scheme.surfaceContainerHighest;
+          if (count < 3) return scheme.primary.withValues(alpha: 0.35);
+          if (count < 10) return scheme.primary.withValues(alpha: 0.6);
+          return scheme.primary;
+        }
+
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.calendar_view_week_outlined,
+                      color: scheme.onSurface,
+                    ),
+                    const SizedBox(width: 12),
+                    // Expanded, not Spacer: at 411 px (or 2x text) the two
+                    // texts overflowed the row.
+                    Expanded(
+                      child: Text(
+                        'Last 5 weeks',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Semantics(
+                  key: const ValueKey('dashboard-consistency'),
+                  label:
+                      '$activeDays study days in the last five weeks, '
+                      'one square per day',
+                  child: ExcludeSemantics(
+                    child: Column(
+                      children: [
+                        for (var week = 0; week < days ~/ 7; week++)
+                          Padding(
+                            padding: EdgeInsets.only(top: week == 0 ? 0 : 4),
+                            child: Row(
+                              children: [
+                                for (var weekday = 0; weekday < 7; weekday++)
+                                  Padding(
+                                    padding: EdgeInsets.only(
+                                      left: weekday == 0 ? 0 : 4,
+                                    ),
+                                    child: Container(
+                                      key: ValueKey(
+                                        'consistency-day-'
+                                        '${week * 7 + weekday}',
+                                      ),
+                                      width: 14,
+                                      height: 14,
+                                      decoration: BoxDecoration(
+                                        color: fill(
+                                          countAt(week * 7 + weekday),
+                                        ),
+                                        borderRadius: BorderRadius.circular(3),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '$activeDays study day${activeDays == 1 ? '' : 's'} '
+                  'in the last five weeks',
+                  key: const ValueKey('dashboard-consistency-count'),
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
+            ),
+          ),
         );
       },
     );

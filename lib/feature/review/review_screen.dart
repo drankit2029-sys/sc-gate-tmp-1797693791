@@ -564,6 +564,9 @@ class _ReviewScreenState extends State<ReviewScreen>
     if (item == null) {
       return _EmptyReview(
         nextDue: _nextDueHint,
+        // The sitting's own tally: the progress bar proves it was counted,
+        // this line closes the loop ("did I do anything?" - r103 panel).
+        reviewed: session.completed,
         newWaiting: _newWaiting,
         // The plan is done but its burst limit still hides the rest of the
         // queue: offer it instead of silently ending the sitting.
@@ -1382,12 +1385,16 @@ class _GradeButton extends StatelessWidget {
 class _EmptyReview extends StatelessWidget {
   const _EmptyReview({
     required this.nextDue,
+    this.reviewed = 0,
     this.newWaiting = 0,
     this.remaining = 0,
     this.onContinue,
   });
 
   final DateTime? nextDue;
+
+  /// Cards graded in this sitting before the queue ran out.
+  final int reviewed;
 
   /// New cards held back by the daily allowance.
   final int newWaiting;
@@ -1430,6 +1437,18 @@ class _EmptyReview extends StatelessWidget {
               key: const ValueKey('review-empty'),
               style: theme.textTheme.titleLarge,
             ),
+            if (reviewed > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                'You reviewed $reviewed card${reviewed == 1 ? '' : 's'} '
+                'this sitting.',
+                key: const ValueKey('review-session-summary'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             Text(
               // The Continue button below can serve these cards: do not

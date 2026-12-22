@@ -306,7 +306,10 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection>
             // a local override here would replace that pair with a surface
             // role and drop the track below 3:1.
             secondary: const Icon(Icons.notifications_active_outlined),
-            title: const Text('Daily due reminder'),
+            // Not "due": the alarm repeats daily whatever the due count
+            // (the encoded due count is never consumed), so the old
+            // label promised gating that does not exist (r103 panel).
+            title: const Text('Daily review reminder'),
             subtitle: Text(
               // The switch keeps the saved preference while the OS blocks
               // delivery, so the copy must not promise it fires (round 35
