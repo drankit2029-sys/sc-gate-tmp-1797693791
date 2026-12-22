@@ -106,6 +106,7 @@ class _Results extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final raw = results.fold<int>(0, (sum, r) => sum + r.marks);
+    final maxScore = maxMarksFor(results.map((r) => r.question));
     final correct = results.where((r) => r.grade.correct).length;
     // The same buckets the rows show: an unanswered partial is "skipped",
     // not "partial" (the summary used to disagree with the row - r96 panel).
@@ -136,7 +137,7 @@ class _Results extends StatelessWidget {
           child: Row(
             children: [
               Text(
-                '$raw',
+                '$raw / $maxScore',
                 key: const ValueKey('quick-test-score'),
                 style: theme.textTheme.headlineMedium?.copyWith(
                   color: raw >= 0 ? scheme.onSurface : errorTextOn(theme),

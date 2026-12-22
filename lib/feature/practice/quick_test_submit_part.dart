@@ -72,15 +72,7 @@ extension _QuickTestSubmit on _QuickTestScreenState {
     }
     // The maximum is the sum of each question's own maximum, not +4 each:
     // an Advanced single MCQ is worth 3.
-    final maxScore = _session.fold<int>(
-      0,
-      (sum, question) =>
-          sum +
-          baseMarksFor(
-            question.answer,
-            advanced: question.exam == 'JEE_ADV',
-          ).correct,
-    );
+    final maxScore = maxMarksFor(_session);
     _update(() => _results = results);
     try {
       await widget.questions.markSessionSubmitted(

@@ -61,16 +61,16 @@ void main() {
     expect(controller.run.answers[0]?.option, 2);
     expect(mutated, 1);
 
-    controller.toggleMark();
-    expect(controller.run.answers[0]?.isMarkedForReview, isTrue);
-    expect(mutated, 2);
-
     expect(controller.clearAnswer(), isTrue);
     expect(controller.run.answers[0], isNull);
-    expect(mutated, 3);
+    expect(mutated, 2);
 
     // Clearing an empty answer is a no-op, not a mutation.
     expect(controller.clearAnswer(), isFalse);
+    expect(mutated, 2);
+
+    controller.toggleMark();
+    expect(controller.run.answers[0]?.isMarkedForReview, isTrue);
     expect(mutated, 3);
   });
 

@@ -31,3 +31,13 @@ import 'question.dart';
     _ => (correct: 4, wrong: -1),
   };
 }
+
+/// The maximum marks of a whole sitting: each question's own correct marks.
+///
+/// The quick test's result card showed the raw score alone while the session
+/// row stored a per-question maximum (r103 panel).
+int maxMarksFor(Iterable<Question> questions) => questions.fold(
+  0,
+  (sum, q) =>
+      sum + baseMarksFor(q.answer, advanced: q.exam == 'JEE_ADV').correct,
+);

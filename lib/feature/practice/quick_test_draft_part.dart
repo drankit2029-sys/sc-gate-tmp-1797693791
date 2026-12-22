@@ -67,7 +67,20 @@ extension _QuickTestDraft on _QuickTestScreenState {
     }
     if (draft == null) return null;
     if (draft.isExpired) {
+      // The sitting's clock ran out while it was closed and its answers
+      // were never graded: delete the draft but say so instead of silently
+      // dropping the student's work (r103 panel).
       await _removeDraft();
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'The unfinished test ran out of time: its answers are gone '
+              'and a new test starts.',
+            ),
+          ),
+        );
+      }
       return null;
     }
     return draft;

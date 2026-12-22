@@ -612,6 +612,9 @@ void main() {
     expect(find.text('+0 · partial'), findsOneWidget);
     // The row reads back what the student chose, not only the key (r102).
     expect(find.textContaining('Your answer:'), findsOneWidget);
+    // The headline is the raw score over the sitting's real maximum, not a
+    // bare number (r103 panel).
+    expect(find.text('0 / 4'), findsOneWidget);
     final session = await db.select(db.testSessions).get();
     expect(session.single.scoreRaw, 0);
     final attempts = await db.select(db.questionAttempts).get();
