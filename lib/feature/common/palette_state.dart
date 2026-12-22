@@ -10,6 +10,8 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'feature_colors.dart';
+
 /// How one question bubble in an attempt palette is shown.
 enum PaletteState {
   notVisited,
@@ -70,6 +72,46 @@ extension PaletteStateLabels on PaletteState {
     PaletteState.answered => const <IconData>[Icons.check],
     PaletteState.marked => const <IconData>[Icons.flag],
     PaletteState.answeredAndMarked => const <IconData>[Icons.check, Icons.flag],
+  };
+}
+
+/// The one state -> colour mapping both palettes draw.
+///
+/// The NEET card used secondary/tertiary/neutral while the JEE card used
+/// primary/tertiary/error, so the same state looked different in the two
+/// shells (r103 panel). The JEE set follows the NTA convention: red not
+/// answered, green answered, purple marked, and every pair is a container
+/// with its own on-colour (the old green/purple/red fills put white 12 px
+/// labels below AA).
+({Color background, Color foreground}) paletteStateColors(
+  ThemeData theme,
+  PaletteState state,
+) {
+  final scheme = theme.colorScheme;
+  return switch (state) {
+    // Not visited is the only state drawn on the nested tone; onSurface is
+    // 9.43:1 there in dark mode, so the brightness-aware foreground keeps
+    // the maximum headroom.
+    PaletteState.notVisited => (
+      background: scheme.surfaceContainerHighest,
+      foreground: foregroundOnSurfaceHighest(theme),
+    ),
+    PaletteState.notAnswered => (
+      background: scheme.errorContainer,
+      foreground: scheme.onErrorContainer,
+    ),
+    PaletteState.answered => (
+      background: scheme.primaryContainer,
+      foreground: scheme.onPrimaryContainer,
+    ),
+    PaletteState.marked => (
+      background: scheme.tertiaryContainer,
+      foreground: scheme.onTertiaryContainer,
+    ),
+    PaletteState.answeredAndMarked => (
+      background: scheme.secondaryContainer,
+      foreground: scheme.onSecondaryContainer,
+    ),
   };
 }
 

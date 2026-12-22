@@ -7,7 +7,6 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/import/paper_import.dart';
-import '../common/feature_colors.dart';
 import '../common/palette_state.dart';
 import '../common/feature_metrics.dart';
 import '../common/palette_bubble.dart';
@@ -56,13 +55,11 @@ class AttemptPaletteCard extends StatelessWidget {
                 // legend draws: a NEET student saw the dash and the
                 // check+flag bubble with no legend entry (r93 panel).
                 for (final state in PaletteState.values)
-                  paletteLegend(theme, state, switch (state) {
-                    PaletteState.answered => scheme.secondaryContainer,
-                    PaletteState.marked ||
-                    PaletteState.answeredAndMarked => scheme.tertiaryContainer,
-                    PaletteState.notVisited ||
-                    PaletteState.notAnswered => scheme.surfaceContainerHighest,
-                  }),
+                  paletteLegend(
+                    theme,
+                    state,
+                    paletteStateColors(theme, state).background,
+                  ),
               ],
             ),
             const SizedBox(height: FeatureMetrics.controlGap),
@@ -175,7 +172,6 @@ class AttemptPaletteCard extends StatelessWidget {
 
   Widget _paletteBubble(BuildContext context, int index) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final answer = answers[index];
     final answered = answer?.isAnswered ?? false;
     final marked = answer?.isMarkedForReview ?? false;
@@ -189,20 +185,9 @@ class AttemptPaletteCard extends StatelessWidget {
       visited: visited.contains(index),
       current: current,
     );
-    final background = switch (state) {
-      PaletteState.answered => scheme.secondaryContainer,
-      PaletteState.marked ||
-      PaletteState.answeredAndMarked => scheme.tertiaryContainer,
-      PaletteState.notVisited ||
-      PaletteState.notAnswered => scheme.surfaceContainerHighest,
-    };
-    final foreground = switch (state) {
-      PaletteState.answered => scheme.onSecondaryContainer,
-      PaletteState.marked ||
-      PaletteState.answeredAndMarked => scheme.onTertiaryContainer,
-      PaletteState.notVisited ||
-      PaletteState.notAnswered => foregroundOnSurfaceHighest(theme),
-    };
+    final colors = paletteStateColors(theme, state);
+    final background = colors.background;
+    final foreground = colors.foreground;
     return PaletteBubble(
       // The attempt scrolls the palette to this key when the question
       // changes; the bubble must carry it (r93 regression).

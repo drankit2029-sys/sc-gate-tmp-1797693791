@@ -8,7 +8,6 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/import/paper_import.dart';
-import '../common/feature_colors.dart';
 import '../common/feature_metrics.dart';
 import '../common/palette_bubble.dart';
 import '../common/palette_state.dart';
@@ -141,34 +140,9 @@ class JeePaletteCard extends StatelessWidget {
   }
 
   (Color, Color) _paletteColors(ThemeData theme, PaletteState state) {
-    final scheme = theme.colorScheme;
-    return switch (state) {
-      // Not visited is the only state drawn on the nested tone; onSurface is
-      // 9.43:1 there in dark mode, so the brightness-aware foreground keeps
-      // the maximum headroom.
-      PaletteState.notVisited => (
-        scheme.surfaceContainerHighest,
-        foregroundOnSurfaceHighest(theme),
-      ),
-      // Every other state pairs a container with its own on-colour: the old
-      // green/purple/red fills put white 12px labels below AA.
-      PaletteState.notAnswered => (
-        scheme.errorContainer,
-        scheme.onErrorContainer,
-      ),
-      PaletteState.answered => (
-        scheme.primaryContainer,
-        scheme.onPrimaryContainer,
-      ),
-      PaletteState.marked => (
-        scheme.tertiaryContainer,
-        scheme.onTertiaryContainer,
-      ),
-      PaletteState.answeredAndMarked => (
-        scheme.secondaryContainer,
-        scheme.onSecondaryContainer,
-      ),
-    };
+    // One mapping for both shells (r103 panel).
+    final colors = paletteStateColors(theme, state);
+    return (colors.background, colors.foreground);
   }
 
   Widget _paletteBubble(BuildContext context, int index) {
