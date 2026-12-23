@@ -24,31 +24,43 @@ void main() {
     expect(topics.chapters.keys.toSet(), seedIds);
   });
 
-  test('counts are locked at 119 chapters / 2,181 existing / 755 added', () {
+  test('counts are locked at 119 chapters / 2,936 existing / 0 added', () {
+    // The bundled bank now covers every official topic; the counts come from
+    // `tool/regenerate_syllabus_topics.py`, which CI re-checks.
     expect(topics.chapters.length, 119);
-    expect(topics.existingCount, 2181);
-    expect(topics.addedCount, 755);
+    expect(topics.existingCount, 2936);
+    expect(topics.addedCount, 0);
   });
 
-  test('a known chapter carries its covered and missing topics', () {
+  test('a known chapter carries its covered topics with real counts', () {
     final kinematics = topics.forChapter('phy-02-motion-in-a-straight-line');
     expect(kinematics, isNotNull);
     expect(kinematics!.officialIds, contains('kinematics'));
-    // Existing topics carry their bundled counts, added ones exam tags.
+    // A topic is existing only with questions, and never listed twice.
     expect(
       kinematics.existing.every((t) => t.questions > 0),
       isTrue,
       reason: 'an existing topic with zero questions belongs in added',
     );
-    expect(kinematics.added, isNotEmpty);
-    expect(kinematics.added.every((t) => t.exams.isNotEmpty), isTrue);
+    expect(
+      kinematics.existing.map((t) => t.id).toSet(),
+      hasLength(kinematics.existing.length),
+    );
+    expect(
+      kinematics.added.every((t) => t.exams.isNotEmpty),
+      isTrue,
+      reason: 'an added topic carries its exam membership',
+    );
   });
 
-  test('a chapter without a bundled bank still lists its official topics', () {
-    final pBlock = topics.forChapter('chem-20-p-block-elements');
-    expect(pBlock, isNotNull);
-    expect(pBlock!.existing, isEmpty);
-    expect(pBlock.added, isNotEmpty);
+  test('every chapter keeps at least one official topic', () {
+    for (final entry in topics.chapters.entries) {
+      expect(entry.value.officialIds, isNotEmpty, reason: entry.key);
+      final existing = entry.value.existing.map((t) => t.id).toSet();
+      for (final added in entry.value.added) {
+        expect(existing, isNot(contains(added.id)), reason: entry.key);
+      }
+    }
   });
 
   test('malformed entries throw FormatException, not TypeError', () {
