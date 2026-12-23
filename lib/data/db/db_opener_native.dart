@@ -84,6 +84,24 @@ Future<int> clearQuarantinedDatabases() async {
   return failed;
 }
 
+/// Whether a quarantined database copy is waiting on disk.
+///
+/// Its cards still reference capture photos, so the startup capture sweep
+/// must not run while it exists: it would delete the photos of the very data
+/// the reset promised to keep for recovery (r106 critic).
+Future<bool> hasQuarantinedDatabases() async {
+  final supportDir = await getApplicationSupportDirectory();
+  if (!await supportDir.exists()) return false;
+  await for (final entity in supportDir.list()) {
+    if (entity.uri.pathSegments.last.startsWith(
+      'study_companion.sqlite.corrupt-',
+    )) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /// Whether this platform has POSIX permissions to harden.
 ///
 /// Mobile sandboxes already isolate the app's files; Windows has no chmod.

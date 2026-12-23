@@ -221,7 +221,9 @@ extension BackupApply on BackupService {
     // deletes the newly written images the committed rows reference
     // (round 31 panel: a sweep error reported failure and left the DB
     // replaced with dangling image paths).
+    String? leftoverWarning;
     if (preExistingFiles.isNotEmpty) {
+      var undeleted = 0;
       try {
         final referenced = <String>{
           for (final row in await (_db.select(
@@ -233,11 +235,20 @@ extension BackupApply on BackupService {
           try {
             await File(path).delete();
           } catch (_) {
-            // Best effort.
+            undeleted++;
           }
         }
       } catch (_) {
-        // Best effort: the import itself succeeded.
+        // The rows could not even be read: every file may be left.
+        undeleted = preExistingFiles.length;
+      }
+      // Reported, not swallowed: the import dialog says the device was
+      // replaced, so the old profile's photos must not linger silently
+      // (r106 critic).
+      if (undeleted > 0) {
+        leftoverWarning =
+            '$undeleted old image file${undeleted == 1 ? '' : 's'} could '
+            'not be deleted';
       }
     }
 
@@ -270,7 +281,8 @@ extension BackupApply on BackupService {
         // The import itself succeeded; a stuck pragma is not its failure.
       }
     }
-    return warning;
+    if (leftoverWarning == null) return warning;
+    return warning == null ? leftoverWarning : '$warning; $leftoverWarning';
   }
 
   /// Replaces every table with the backup's rows and remaps the references.

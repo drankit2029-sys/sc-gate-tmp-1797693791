@@ -75,24 +75,6 @@ class CardRepository {
 
   /// Front texts of the cards filed from one attempt.
   ///
-  /// The result screen's "add wrong answers" action used to insert one card per
-  /// question on every tap: a second tap filed the same mistakes again (r96
-  /// panel). The front text is the deterministic per-question identity
-  /// (`OMR Q<n>: ...`).
-  /// Whether any card already carries exactly [front].
-  ///
-  /// Filing the same mistake from two sittings used to insert a second card
-  /// (the in-run guard only covered one sitting - r103 panel).
-  Future<bool> hasCardWithFront(String front) async {
-    final row =
-        await (_db.selectOnly(_db.cards)
-              ..addColumns([_db.cards.id])
-              ..where(_db.cards.front.equals(front))
-              ..limit(1))
-            .getSingleOrNull();
-    return row != null;
-  }
-
   Future<List<String>> cardFrontsForAttempt(int attemptId) async {
     final q = _db.selectOnly(_db.cards)
       ..addColumns([_db.cards.front])

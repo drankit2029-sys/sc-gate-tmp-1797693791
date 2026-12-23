@@ -651,7 +651,10 @@ class Scheduler {
         // A reviewed new card that does not graduate is now learning
         // (py-fsrs: New cards are Learning from the start).
         if (phase == CardPhase.newCard) phase = CardPhase.learning;
-        if (stability == null || difficulty == null) {
+        // No lastReview means no memory state to update from, whatever
+        // stability/difficulty a restored row carries: retrievability would
+        // read 0 and over-inflate the next stability (r106 critic).
+        if (stability == null || difficulty == null || last == null) {
           stability = initialStabilityFor(rating);
           difficulty = initialDifficultyFor(rating);
         } else if (daysSince != null && daysSince < 1) {

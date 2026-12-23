@@ -19,6 +19,9 @@ import 'web_storage_status.dart';
 Future<String?> quarantineLocalDatabase() async => null;
 
 /// No local database files on the web (see [quarantineLocalDatabase]).
+/// No local database files exist for this platform.
+Future<bool> hasQuarantinedDatabases() async => false;
+
 Future<int> clearQuarantinedDatabases() async => 0;
 
 Future<AppDatabaseOpenResult> openAppDatabase() async {

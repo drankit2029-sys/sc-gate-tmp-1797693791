@@ -339,15 +339,17 @@ void main() {
       );
     await _pumpScreen(tester, api);
 
-    // The failed check stays unknown (no invented value, no Open action)...
-    expect(find.text('Usage access: Checking…'), findsOneWidget);
+    // The failed check stays unknown (no invented value)...
+    expect(find.text('Usage access: Could not check'), findsOneWidget);
     final usageTile = find.ancestor(
-      of: find.text('Usage access: Checking…'),
+      of: find.text('Usage access: Could not check'),
       matching: find.byType(ListTile),
     );
+    // ...but it keeps its Open action: with the answer unknown that is the
+    // only route to grant it (r106 critic).
     expect(
       find.descendant(of: usageTile, matching: find.text('Open')),
-      findsNothing,
+      findsOneWidget,
     );
     // ...while the other checks still resolve.
     expect(find.text('Display over other apps: Granted'), findsOneWidget);

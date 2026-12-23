@@ -120,19 +120,23 @@ void main() {
     // serve it (a bitwise AND could not). Asserted on the COUNT: the ordered
     // slice may legitimately keep the order-by index on a small table.
     await questions.sampleQuestions(limit: 1, exams: {'JEE_MAIN'});
-    expect(
-      await plan(
-        capture.selects.lastWhere(
-          (statement) =>
-              statement.sql.contains('exam_mask') &&
-              statement.sql.contains('COUNT'),
-        ),
+    final examPlan = await plan(
+      capture.selects.lastWhere(
+        (statement) =>
+            statement.sql.contains('exam_mask') &&
+            statement.sql.contains('COUNT'),
       ),
-      // Either mask-leading covering index serves it; what matters is that
-      // the filter never falls back to a full bank scan (r98 panel: the
-      // new combined index is chosen first on some planners).
-      contains('idx_questions_status_exam'),
     );
+    // Either mask-leading covering index serves it; what matters is that
+    // the filter never falls back to a full bank scan (r98 panel: the new
+    // combined index is chosen first on some planners). Parsed from the
+    // plan, not substring-matched: contains('idx_questions_status_exam')
+    // also passed for idx_questions_status_exam_type (r106 critic).
+    final examIndex = RegExp(r'USING (?:COVERING )?INDEX (\w+)')
+        .firstMatch(examPlan)
+        ?.group(1);
+    expect(examIndex, startsWith('idx_questions_status_exam'));
+    expect(examPlan, isNot(contains('SCAN questions')));
   });
 
   test('the subject/type tally stays inside its covering index', () async {

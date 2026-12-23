@@ -102,6 +102,17 @@ void main() {
     expect(memory.map((c) => c.front), ['deck card']);
   });
 
+  test('overlapping filings insert one card', () async {
+    // Check-then-insert across two calls let both see "absent" (r106
+    // critic); the repository now does it in one transaction.
+    final ids = await Future.wait(<Future<int?>>[
+      cards.insertCardIfAbsent(front: 'same', back: 'a'),
+      cards.insertCardIfAbsent(front: 'same', back: 'b'),
+    ]);
+    expect(ids.whereType<int>(), hasLength(1));
+    expect(await db.select(db.cards).get(), hasLength(1));
+  });
+
   test('memory deck cards are removable as a unit', () async {
     await insert(front: 'Newton law', cardType: 'memory');
     await insert(front: 'Newton law');

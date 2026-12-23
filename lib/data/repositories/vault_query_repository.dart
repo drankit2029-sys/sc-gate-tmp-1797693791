@@ -155,6 +155,31 @@ extension CardWriteQueries on CardRepository {
         );
   }
 
+  /// Inserts a mistake card only when no card shares its front.
+  ///
+  /// One transaction: a read-then-insert across two calls let two overlapping
+  /// filings both see "absent" and duplicate the card (r106 critic). Returns
+  /// the new id, or null when the front already existed.
+  Future<int?> insertCardIfAbsent({
+    required String front,
+    required String back,
+    String? syllabusItemId,
+    List<String> tags = const <String>[],
+  }) => _db.transaction(() async {
+    final existing =
+        await (_db.select(_db.cards)
+              ..where((t) => t.front.equals(front))
+              ..limit(1))
+            .getSingleOrNull();
+    if (existing != null) return null;
+    return insertCard(
+      front: front,
+      back: back,
+      syllabusItemId: syllabusItemId,
+      tags: tags,
+    );
+  });
+
   /// Inserts Anki-style memory cards in one transaction; returns how many
   /// were added.
   ///

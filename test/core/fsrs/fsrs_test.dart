@@ -751,6 +751,27 @@ void main() {
       );
     });
 
+    test('seeded memory without a last review starts from the rating', () {
+      final scheduler = Scheduler();
+      final at = DateTime.utc(2026, 5, 1, 10);
+      final plain = CardState(cardId: 1);
+      final seeded = CardState(
+        cardId: 1,
+        phase: CardPhase.newCard,
+        stability: 30,
+        difficulty: 8,
+        due: at.subtract(const Duration(days: 1)),
+      );
+      // A restored new card can carry memory state and no lastReview: the
+      // retrievability would read 0 and over-inflate the next stability, so
+      // the first review must initialise exactly like a fresh card.
+      final fresh = scheduler.reviewCard(plain, Rating.good, at);
+      final restored = scheduler.reviewCard(seeded, Rating.good, at);
+      expect(restored.stability, fresh.stability);
+      expect(restored.difficulty, fresh.difficulty);
+      expect(restored.due, fresh.due);
+    });
+
     test('unknown counts and non-finite weights are rejected', () {
       expect(FsrsParameterSet.parse(List<Object?>.filled(20, 1)), isNull);
       expect(FsrsParameterSet.parse(<Object?>[1, double.nan]), isNull);

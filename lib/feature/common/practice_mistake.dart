@@ -41,9 +41,9 @@ Future<void> filePracticeMistake(
             '${question.imageAlt == null ? '' : ' - ${question.imageAlt}'}]';
   final front = '${question.stem}$options$diagram';
   // One card per mistake: the same wrong question from a later sitting
-  // would otherwise file a duplicate (r103 panel).
-  if (await cards.hasCardWithFront(front)) return;
-  await cards.insertCard(
+  // would otherwise file a duplicate (r103 panel). Atomic, so two overlapping
+  // filings cannot both insert (r106 critic).
+  await cards.insertCardIfAbsent(
     front: front,
     back: back.isEmpty ? 'Practised as ${question.id}' : back,
     syllabusItemId: question.chapterId,

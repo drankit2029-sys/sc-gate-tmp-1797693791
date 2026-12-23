@@ -84,6 +84,22 @@ class _HomeShellState extends State<_HomeShell> with WidgetsBindingObserver {
   final GlobalKey<VaultListScreenState> _vaultKey =
       GlobalKey<VaultListScreenState>();
 
+  /// Keeps the tab stack's state when the layout crosses the rail breakpoint
+  /// (a phone rotation): without it the whole subtree is deactivated and
+  /// rebuilt, discarding every kept-alive tab (r106 critic).
+  final GlobalKey _contentKey = GlobalKey(debugLabel: 'shell-content');
+
+  @override
+  void didUpdateWidget(_HomeShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.themeMode != widget.themeMode) {
+      // A cached tab widget keeps its constructor props: without this the
+      // Settings selector still highlighted the old mode and the segment it
+      // showed as selected could not be tapped back (r106 critic).
+      _renewProfileTabs();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -221,13 +237,16 @@ class _HomeShellState extends State<_HomeShell> with WidgetsBindingObserver {
         // startup renewal re-schedules only what the imported settings ask
         // for - checkOnly, never a prompt.
         onImported: () async {
+          // Two steps, two guards: a failing disable used to skip the
+          // renewal, so the imported schedule was never applied (r106
+          // critic). Reminders are optional; a plugin failure must not fail
+          // the import, which already succeeded.
           try {
             await container.reminders.disable();
+          } catch (_) {}
+          try {
             await container.initializeReminders();
-          } catch (_) {
-            // Reminders are optional; a plugin failure must not fail the
-            // import, which already succeeded.
-          }
+          } catch (_) {}
           // A quarantined database copy is kept: startup promises the
           // unopenable database was moved aside, not deleted, and it can
           // be the only copy of data newer than the backup just imported
@@ -325,36 +344,39 @@ class _HomeShellState extends State<_HomeShell> with WidgetsBindingObserver {
       builder: _screenFor,
     );
 
-    final content = Column(
-      children: [
-        if (showStorageWarning)
-          _StorageWarningBanner(
-            status: widget.storageStatus,
-            onOpenSettings: () => _select(_settingsIndex),
-          ),
-        Expanded(
-          child: Column(
-            children: [
-              Expanded(child: animatedContent),
-              // One banner, mounted for the shell's lifetime: only its
-              // visibility flips. Removing it on non-ad tabs disposed the
-              // State and discarded the loaded ad, re-initialising the SDK
-              // on every return (round 37 panel); building it above the
-              // keep-alive stack also rebuilt every tab's State on an
-              // ad/non-ad switch (round 36 panel).
-              // The wide layout has no bottom navigation bar to absorb the
-              // gesture inset, so the banner pads itself there (r95 panel).
-              SafeArea(
-                top: false,
-                child: StudyAdBanner(
-                  visible: _isAdSurface(_index),
-                  debugConsent: widget.debugAdsConsent,
+    final content = KeyedSubtree(
+      key: _contentKey,
+      child: Column(
+        children: [
+          if (showStorageWarning)
+            _StorageWarningBanner(
+              status: widget.storageStatus,
+              onOpenSettings: () => _select(_settingsIndex),
+            ),
+          Expanded(
+            child: Column(
+              children: [
+                Expanded(child: animatedContent),
+                // One banner, mounted for the shell's lifetime: only its
+                // visibility flips. Removing it on non-ad tabs disposed the
+                // State and discarded the loaded ad, re-initialising the SDK
+                // on every return (round 37 panel); building it above the
+                // keep-alive stack also rebuilt every tab's State on an
+                // ad/non-ad switch (round 36 panel).
+                // The wide layout has no bottom navigation bar to absorb the
+                // gesture inset, so the banner pads itself there (r95 panel).
+                SafeArea(
+                  top: false,
+                  child: StudyAdBanner(
+                    visible: _isAdSurface(_index),
+                    debugConsent: widget.debugAdsConsent,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
     // A tablet or a desktop window is not a stretched phone: above this
     // width the destinations move to a side rail and the content keeps its

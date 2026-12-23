@@ -245,7 +245,7 @@ void main() {
       );
       expect(
         consistency.properties.label,
-        contains('2 with 1-2 reviews, 0 with 3-9, 0 with 10 or more'),
+        contains('2 with 1-2 activities, 0 with 3-9, 0 with 10 or more'),
       );
 
       await _unmount(tester);
@@ -284,6 +284,33 @@ void main() {
     });
 
     tearDown(() => db.close());
+
+    testWidgets('a block stopped outside the app clears on resume', (
+      tester,
+    ) async {
+      final blocker = _FakeBlocker(
+        running: true,
+        startedAt: DateTime.now().subtract(const Duration(minutes: 5)),
+      );
+      await _pumpDashboard(tester, db, blocker: blocker);
+      expect(
+        find.byKey(const ValueKey('dashboard-focus-running')),
+        findsOneWidget,
+      );
+
+      // Stopped from the notification shade: the native side emits no
+      // event, so only a resume re-read can notice (r106 critic).
+      blocker.running = false;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('dashboard-focus-running')),
+        findsNothing,
+      );
+      await _unmount(tester);
+      blocker.dispose();
+    });
 
     testWidgets('never-reviewed cards are named under the due count', (
       tester,

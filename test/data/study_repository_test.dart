@@ -202,7 +202,10 @@ void main() {
   );
 
   test('the daily new-card cap counts cards introduced today', () async {
-    final now = DateTime.utc(2026, 5, 1, 10);
+    // Local time: the production day start is LOCAL midnight, so UTC seeds
+    // made this test fail in IST (a 20:00 UTC review is 01:30 next day
+    // there) - r106 critic.
+    final now = DateTime(2026, 5, 1, 10);
     final cards = CardRepository(db);
     // A card introduced this morning already used one slot.
     final introduced = await _insertCard(
@@ -216,7 +219,7 @@ void main() {
         .insert(
           ReviewsCompanion.insert(
             cardId: introduced,
-            reviewedAt: DateTime.utc(2026, 5, 1, 8),
+            reviewedAt: DateTime(2026, 5, 1, 8),
             rating: 3,
             elapsedDays: 0,
             scheduledDaysBefore: 0,
@@ -237,7 +240,7 @@ void main() {
         .insert(
           ReviewsCompanion.insert(
             cardId: yesterday,
-            reviewedAt: DateTime.utc(2026, 4, 30, 20),
+            reviewedAt: DateTime(2026, 4, 30, 20),
             rating: 3,
             elapsedDays: 0,
             scheduledDaysBefore: 0,

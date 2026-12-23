@@ -98,17 +98,16 @@ void main() {
   ) async {
     var resets = 0;
     var fail = true;
-    // The reset path opens a dialog, which needs MaterialLocalizations.
+    // No outer MaterialApp: in production this widget IS the root, and the
+    // dialog must find the navigator it builds itself (r106 critic).
     await tester.pumpWidget(
-      MaterialApp(
-        home: StartupFailureApp(
-          error: StateError('database is corrupt'),
-          onRetry: () async {},
-          onReset: () async {
-            resets++;
-            if (fail) throw StateError('disk full');
-          },
-        ),
+      StartupFailureApp(
+        error: StateError('database is corrupt'),
+        onRetry: () async {},
+        onReset: () async {
+          resets++;
+          if (fail) throw StateError('disk full');
+        },
       ),
     );
 

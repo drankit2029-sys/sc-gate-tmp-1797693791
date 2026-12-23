@@ -113,7 +113,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen>
-    with TabVisibilityAware<DashboardScreen> {
+    with TabVisibilityAware<DashboardScreen>, WidgetsBindingObserver {
   late final Future<SyllabusSeed> _seedFuture;
 
   /// The tab's streams while it is on screen; null while it is hidden, so no
@@ -149,6 +149,11 @@ class _DashboardScreenState extends State<DashboardScreen>
         .asBroadcastStream(onCancel: (subscription) => subscription.cancel());
   }
 
+  /// Bumped on every return to the tab: the coach card's weak-chapter
+  /// suggestion is a one-shot future that used to keep naming the same
+  /// chapter after the student had practised it (r106 critic).
+  int _coachTick = 0;
+
   @override
   void onTabVisibilityChanged(bool visible) {
     // Coming back to the tab: the block may have started or stopped from the
@@ -157,6 +162,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     setState(() {
       if (visible) {
         _subscribe();
+        _coachTick++;
       } else {
         _activityDates = null;
         _dueCount = null;
@@ -179,10 +185,20 @@ class _DashboardScreenState extends State<DashboardScreen>
     _subscribe();
     unawaited(_loadExamProfile());
     _listenToFocus();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  /// The shade stop or an OEM kill emits no blocker event: the banner would
+  /// keep claiming a running block, so the state is re-read on resume
+  /// (r106 critic).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) unawaited(_refreshFocus());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _focusTicker?.cancel();
     unawaited(_focusEvents?.cancel());
     super.dispose();
@@ -455,6 +471,7 @@ class _DashboardScreenState extends State<DashboardScreen>
               seedFuture: _seedFuture,
               dueCount: _dueStream,
               activityDates: _activityStream,
+              refreshTick: _coachTick,
               onStartReview: widget.onStartReview,
               onOpenMock: _openOmr,
               onOpenPractice: widget.questions == null
@@ -852,8 +869,11 @@ class _ConsistencyCard extends StatelessWidget {
                   // Bands spoken, not only the total: the squares differ by
                   // colour alone (r106 critic).
                   label:
+                      // "Study activities", not "reviews": a day counts
+                      // reviews, practice questions and finished mocks
+                      // (r106 critic - the unit was wrong).
                       '$activeDays study days in the last five weeks: '
-                      '$light with 1-2 reviews, $medium with 3-9, '
+                      '$light with 1-2 activities, $medium with 3-9, '
                       '$heavy with 10 or more',
                   child: ExcludeSemantics(
                     child: Column(
@@ -943,6 +963,7 @@ class _CoachCard extends StatefulWidget {
     required this.seedFuture,
     required this.dueCount,
     required this.activityDates,
+    this.refreshTick = 0,
     this.onStartReview,
     this.onOpenMock,
     this.onOpenPractice,
@@ -965,6 +986,9 @@ class _CoachCard extends StatefulWidget {
 
   /// Shared with the streak card; one query instead of two.
   final Stream<List<ActivityDay>> activityDates;
+
+  /// Changes whenever the tab is shown again: re-reads the weak chapter.
+  final int refreshTick;
   final VoidCallback? onStartReview;
   final VoidCallback? onOpenMock;
   final void Function(String chapterId, String chapterTitle)? onOpenPractice;
@@ -986,15 +1010,16 @@ class _CoachCardState extends State<_CoachCard> {
     if (external != null && !identical(external, oldWidget.externalProfile)) {
       setState(() => _profile = external);
     }
+    if (oldWidget.refreshTick != widget.refreshTick) {
+      unawaited(_refreshWeak());
+    }
   }
 
-  /// The chapter losing the most marks in recent attempts, named - the
-  /// plan's targeted-practice action. Null when there is no history.
-  late final Future<({String id, String title, String reason})?> _weakChapter =
-      _loadWeakChapter();
-
-  /// Last resolved weak chapter (the future feeds it through setState).
+  /// Last resolved weak chapter, refreshed on every return to the tab.
   ({String id, String title, String reason})? _weak;
+
+  /// Drops an out-of-order result when two refreshes overlap.
+  int _weakGeneration = 0;
 
   @override
   void initState() {
@@ -1002,10 +1027,15 @@ class _CoachCardState extends State<_CoachCard> {
     loadExamProfile(widget.settings).then((profile) {
       if (mounted) setState(() => _profile = profile);
     });
-    _weakChapter.then((weak) {
-      if (!mounted || weak == _weak) return;
-      setState(() => _weak = weak);
-    });
+    unawaited(_refreshWeak());
+  }
+
+  Future<void> _refreshWeak() async {
+    final generation = ++_weakGeneration;
+    final weak = await _loadWeakChapter();
+    if (!mounted || generation != _weakGeneration) return;
+    if (weak == _weak) return;
+    setState(() => _weak = weak);
   }
 
   Future<({String id, String title, String reason})?> _loadWeakChapter() async {

@@ -77,11 +77,21 @@ class _StartupFailureAppState extends State<StartupFailureApp> {
   final GlobalKey<ScaffoldMessengerState> _messengerKey =
       GlobalKey<ScaffoldMessengerState>();
 
+  /// The navigator of the app THIS widget builds.
+  ///
+  /// The state's own context is above our MaterialApp, so `showDialog` from
+  /// it found no Navigator in the real tree (the test supplied one) and the
+  /// only recovery from an unopenable database threw instead of asking
+  /// (r106 critic).
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
   Future<void> _confirmReset() async {
     final onReset = widget.onReset;
     if (onReset == null || _retrying) return;
+    final navigatorContext = _navigatorKey.currentContext;
+    if (navigatorContext == null) return;
     final confirmed = await showDialog<bool>(
-      context: context,
+      context: navigatorContext,
       builder: (context) => AlertDialog(
         title: const Text('Start with a fresh database?'),
         content: const Text(
@@ -146,6 +156,7 @@ class _StartupFailureAppState extends State<StartupFailureApp> {
       title: 'Study Companion',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _messengerKey,
+      navigatorKey: _navigatorKey,
       theme: appLightTheme(),
       darkTheme: appDarkTheme(),
       themeMode: ThemeMode.system,
@@ -232,6 +243,10 @@ class _StartupFailureAppState extends State<StartupFailureApp> {
 /// Deletes capture images nothing references (best effort, never blocks).
 Future<void> _sweepAbandonedCaptures(AppDatabase db) async {
   try {
+    // A quarantined database still references its photos: sweeping now would
+    // delete them even though the reset promised the old data is kept for
+    // recovery (r106 critic).
+    if (await hasQuarantinedDatabases()) return;
     await _rewriteMigratedCapturePaths(db);
     await _rebaseStaleCapturePaths(db);
     final images = await CardRepository(db).imagePaths();

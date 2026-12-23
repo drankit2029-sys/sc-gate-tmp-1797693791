@@ -79,6 +79,10 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
 
   bool? _usageAccess;
   bool? _overlayPermission;
+
+  /// Whether the last permission read failed (null values then mean
+  /// "could not check", not "still checking").
+  bool _permissionCheckFailed = false;
   bool? _notificationPermission;
   bool _running = false;
   bool _busy = false;
@@ -236,6 +240,7 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
       // A failed check keeps its last known value instead of inventing one.
       _usageAccess = results[0] ?? _usageAccess;
       _overlayPermission = results[1] ?? _overlayPermission;
+      _permissionCheckFailed = results[0] == null || results[1] == null;
       _notificationPermission = results[2] ?? _notificationPermission;
       _running = results[3] ?? _running;
       _startedAt = _running ? (sessionStarted ?? _startedAt) : null;
@@ -304,7 +309,14 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
     if (missingPermissions && noApps) {
       return 'Grant both permissions and choose at least one app to start.';
     }
-    if (missingPermissions) return 'Grant both permissions to start.';
+    if (missingPermissions) {
+      // null is a FAILED check: do not assert a denial that was never
+      // observed - offer the refresh instead (r106 critic).
+      if (_usageAccess == null || _overlayPermission == null) {
+        return 'Permissions could not be checked - refresh to try again.';
+      }
+      return 'Grant both permissions to start.';
+    }
     if (noApps) return 'Choose at least one app to block.';
     return '';
   }
@@ -603,6 +615,7 @@ class _FocusScreenState extends State<FocusScreen> with WidgetsBindingObserver {
                 const SizedBox(height: FeatureMetrics.pageGap),
                 _PermissionSection(
                   usageAccess: _usageAccess,
+                  checkFailed: _permissionCheckFailed,
                   notificationPermission: _notificationPermission,
                   overlayAccess: _overlayPermission,
                   onOpenUsageSettings: _busy
@@ -933,10 +946,14 @@ class _PermissionTile extends StatelessWidget {
     required this.granted,
     required this.explanation,
     required this.onOpenSettings,
+    this.checkFailed = false,
   });
 
   final String title;
   final bool? granted;
+
+  /// A null [granted] after a failed read is not "still checking".
+  final bool checkFailed;
   final String explanation;
   final VoidCallback? onOpenSettings;
 
@@ -944,7 +961,7 @@ class _PermissionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final stateText = granted == null
-        ? 'Checking…'
+        ? (checkFailed ? 'Could not check' : 'Checking…')
         : granted!
         ? 'Granted'
         : 'Not granted';
@@ -964,8 +981,9 @@ class _PermissionTile extends StatelessWidget {
           ),
         ),
         // While the answer is unknown there is nothing to open: an active
-        // "Open" next to "Checking…" is a misleading action.
-        trailing: granted == false
+        // "Open" next to "Checking…" is a misleading action. After a FAILED
+        // check it is the only way forward (r106 critic).
+        trailing: granted == false || (granted == null && checkFailed)
             ? TextButton(onPressed: onOpenSettings, child: const Text('Open'))
             : null,
       ),
@@ -1214,9 +1232,13 @@ class _PermissionSection extends StatelessWidget {
     required this.onOpenUsageSettings,
     required this.onOpenNotificationSettings,
     required this.onOpenOverlaySettings,
+    this.checkFailed = false,
   });
 
   final bool? usageAccess;
+
+  /// The last read failed: a null permission is unknown, not pending.
+  final bool checkFailed;
   final bool? notificationPermission;
   final bool? overlayAccess;
   final VoidCallback? onOpenUsageSettings;
@@ -1231,6 +1253,7 @@ class _PermissionSection extends StatelessWidget {
         _PermissionTile(
           title: 'Usage access',
           granted: usageAccess,
+          checkFailed: checkFailed,
           explanation:
               'Needed to see which app is in the foreground. Android grants '
               'this in Settings, not with a runtime dialog.',
@@ -1263,6 +1286,7 @@ class _PermissionSection extends StatelessWidget {
         _PermissionTile(
           title: 'Display over other apps',
           granted: overlayAccess,
+          checkFailed: checkFailed,
           explanation:
               'Needed to cover a blocked app. Without it the blocker can '
               'run but cannot enforce anything.',

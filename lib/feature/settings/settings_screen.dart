@@ -973,6 +973,7 @@ class _ModelOptOutTile extends StatefulWidget {
 
 class _ModelOptOutTileState extends State<_ModelOptOutTile> {
   bool? _enabled;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -986,11 +987,14 @@ class _ModelOptOutTileState extends State<_ModelOptOutTile> {
       if (!mounted) return;
       setState(() => _enabled = enabled);
     } catch (_) {
-      // A settings read failure must not break the screen.
+      // A settings read failure must not break the screen - but the tile
+      // says so instead of pretending the setting is on.
+      if (mounted) setState(() => _loadFailed = true);
     }
   }
 
   Future<void> _save(bool value) async {
+    final previous = _enabled;
     setState(() => _enabled = value);
     try {
       await widget.repository.setJson(
@@ -998,13 +1002,35 @@ class _ModelOptOutTileState extends State<_ModelOptOutTile> {
         jsonEncode(value),
       );
     } catch (_) {
-      // Best effort: the switch keeps the shown value.
+      // Revert: the switch must not show a value the database rejected.
+      if (mounted) setState(() => _enabled = previous);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final enabled = _enabled;
+    if (enabled == null) {
+      // Unknown is not ON: the old value:true painted the switch on even
+      // when the stored setting could not be read (r106 critic).
+      return ListTile(
+        key: const ValueKey('settings-revision-model'),
+        title: const Text('Personalised revision order'),
+        subtitle: Text(
+          _loadFailed ? 'Could not read this setting.' : 'Loading…',
+        ),
+        trailing: _loadFailed
+            ? TextButton(
+                key: const ValueKey('settings-revision-model-retry'),
+                onPressed: () {
+                  setState(() => _loadFailed = false);
+                  unawaited(_load());
+                },
+                child: const Text('Retry'),
+              )
+            : null,
+      );
+    }
     return SwitchListTile(
       key: const ValueKey('settings-revision-model'),
       title: const Text('Personalised revision order'),
@@ -1012,8 +1038,8 @@ class _ModelOptOutTileState extends State<_ModelOptOutTile> {
         'Ranks the plan by your own lapse pattern, learned on this device. '
         'Off falls back to the FSRS forgetting curve.',
       ),
-      value: enabled ?? true,
-      onChanged: enabled == null ? null : _save,
+      value: enabled,
+      onChanged: _save,
     );
   }
 }
@@ -1029,6 +1055,10 @@ class _RetentionTile extends StatefulWidget {
 
 class _RetentionTileState extends State<_RetentionTile> {
   double? _value;
+
+  /// The last value the database confirmed: a failed write puts the slider
+  /// back instead of showing a setting the scheduler never got.
+  double? _savedValue;
   FsrsParameterSet? _preset;
   bool _saving = false;
 
@@ -1046,6 +1076,7 @@ class _RetentionTileState extends State<_RetentionTile> {
       if (!mounted) return;
       setState(() {
         _value = value;
+        _savedValue = value;
         _preset = preset;
       });
     } catch (_) {
@@ -1057,8 +1088,10 @@ class _RetentionTileState extends State<_RetentionTile> {
     setState(() => _saving = true);
     try {
       await widget.repository.setDesiredRetention(value);
+      _savedValue = value;
     } catch (_) {
-      // Best effort: the slider keeps the shown value.
+      // The write failed: show what is actually stored, not the drag.
+      if (mounted) setState(() => _value = _savedValue);
     }
     if (!mounted) return;
     setState(() => _saving = false);
