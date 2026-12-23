@@ -47,13 +47,15 @@ flutter analyze
 flutter test
 ```
 
-Widget and data-layer tests run against an in-memory SQLite database, so they
-need no device or emulator.
+Tests need no device or emulator: data-layer tests run against an in-memory
+SQLite database, and widget tests use fakes (or the same in-memory database
+when they actually touch storage).
 
 ## Where your data lives
 
 The SQLite database lives in the app's private support directory and mistake
-images in its documents directory (both app-private). Backups are
+images in its captures folder (the app documents directory on mobile, the
+private support directory on desktop; both app-private). Backups are
 user-initiated zip exports on native builds (the web build has none).
 Uninstalling the app (or clearing its data) deletes the app's own copy -
 but a device backup (iCloud on iOS) may keep one, and the install record

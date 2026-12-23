@@ -29,7 +29,7 @@ packs, so it cannot be met in a mock until one is authored (r100 panel).
 
 ## Formats by mechanism
 
-- OPTION (30): MCQ_SINGLE, MCQ_MULTI, ASSERTION_REASON,
+- OPTION (31): MCQ_SINGLE, MCQ_MULTI, ASSERTION_REASON,
   STATEMENT_COMBINATION, TRUE_FALSE_SINGLE, ODD_ONE_OUT, BEST_MATCH,
   CAUSE_EFFECT, DIAGRAM_BASED, DATA_INTERPRETATION, GRAPH_READING,
   EXPERIMENT_BASED, REACTION_PRODUCT, SEQUENCE_NEXT, DEFINITION_PICK,
@@ -64,6 +64,6 @@ packs, so it cannot be met in a mock until one is authored (r100 panel).
    column v15) and validate it (the parser rejects an unknown code or one
    whose mechanism does not fit the stored type; the pack validator checks
    the shape). The audit still reports per-format coverage.
-3. ORDERING mechanism end to end (closest to OPTION: reuse option UI with an
-   ordered selection), then STATEMENT_GRID, then TEXT.
+3. (done) ORDERING, STATEMENT_GRID and TEXT mechanisms end to end (grader,
+   input, validator rule and tests each - see the shipped table above).
 4. Author formats per chapter alongside the per-type coverage work.

@@ -95,12 +95,12 @@ Outcomes:
 | no `StorageManager` API | false | null | yes (durability unknown) |
 | `persist()` never resolves (timeout) | true | null | yes (durability unknown) |
 
-`persist()` itself is bounded by a 250 ms timeout (the surrounding storage
-probe adds its own small budget). A permission prompt
-(or a headless browser) can leave `persist()` pending forever; startup must
-not depend on it, so a timeout is reported as "unknown" and the backend-based
-trigger still decides. A real browser that answers normally records the
-grant/deny answer.
+The whole probe (`persisted()` → `persist()` → `persisted()`) is bounded by a
+3 s timeout, and the `persist()` prompt inside it gets a tighter 250 ms
+budget. A permission prompt (or a headless browser) can leave `persist()`
+pending forever; startup must not depend on it, so a timeout is reported as
+"unknown" and the backend-based trigger still decides. A real browser that
+answers normally records the grant/deny answer.
 
 The answer is computed by `WebStorageStatus` in
 `lib/data/db/web_storage_status.dart` and is unit-tested on the VM for every

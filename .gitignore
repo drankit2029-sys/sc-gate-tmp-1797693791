@@ -54,4 +54,8 @@ keystore/
 *.keystore
 android/key.properties
 android/keystore.properties
+# Local environment/tooling secrets (AdMob ids, signing env, API keys).
+.env
+.env.*
+!.env.example
 test/goldens/failures/

@@ -59,9 +59,31 @@ OWNER_REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || 
 OWNER="${OWNER_REPO%%/*}"
 STAMP=$(date +%Y%m%d-%H%M%S)
 REPO="$OWNER/sc-qgen-tmp-$STAMP"
+REPO_CREATED=0
+
+# The temp repo is public: delete it on every exit path, not only success.
+cleanup() {
+  local rc=$?
+  trap - EXIT
+  set +e
+  if ((REPO_CREATED)); then
+    echo "==> deleting temp repo $REPO"
+    gh repo delete "$REPO" --yes
+    if gh repo view "$REPO" >/dev/null 2>&1; then
+      echo "ERROR: $REPO still exists after delete" >&2
+      ((rc == 0)) && rc=1
+    else
+      echo "==> verified: $REPO is gone"
+    fi
+  fi
+  exit "$rc"
+}
+trap cleanup EXIT
+
 echo "==> creating temp public repo $REPO"
 gh repo create "$REPO" --public --confirm >/tmp/opencode/gh_qgen_create.txt 2>&1
 tail -1 /tmp/opencode/gh_qgen_create.txt
+REPO_CREATED=1
 
 BUNDLE=/tmp/opencode/qgen-bundle
 rm -rf "$BUNDLE"
@@ -151,8 +173,4 @@ RUN_ID=$(gh run list --repo "$REPO" --limit 1 --json databaseId -q '.[0].databas
 echo "run=$RUN_ID"
 gh run watch "$RUN_ID" --repo "$REPO" --exit-status || true
 gh run view "$RUN_ID" --repo "$REPO" --json conclusion,url -q '"conclusion="+.conclusion+" url="+.url'
-echo "==> deleting temp repo $REPO"
-gh repo delete "$REPO" --yes
-echo "==> verified: $REPO deleted"
-if gh repo view "$REPO" >/dev/null 2>&1; then echo "ERROR: repo still exists"; exit 1; fi
-echo "==> gone"
+# The EXIT trap deletes and verifies the temp repo here (and on failure).

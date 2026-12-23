@@ -45,10 +45,11 @@ Evidence from the v1 tree before deletion (9,522 LOC Kotlin, 52 files):
   later re-scoped: Android builds show non-personalised AdMob ads after UMP
   consent, and an optional one-time unlock exists behind `PREMIUM_ENABLED` -
   see FEATURE_SET §6.)
-- Feature set (same as v1 spec): Mistake Vault (capture/crop/search), FSRS-5 review
+- Feature set (same as v1 spec): Mistake Vault (capture/crop/search), FSRS-6 review
   queue, solve-to-unlock blocker (mechanism per platform, above), Digital OMR
-  (NEET 180Q / JEE 75Q / custom, +4/−1), syllabus checklist (174 NCERT chapters,
-  6 stages), formula deck import (JSON/CSV), widget + reminders, backup/restore.
+  (NEET 180Q / JEE 75Q / custom, +4/−1), syllabus checklist (119 seed chapters,
+  app-internal stage labels), formula deck import (JSON/CSV), reminders,
+  backup/restore. Home-screen widgets are a fast-follow, not v1.
 - Deferred (same as v1): camera OMR scanner, Strict Mode/DeviceAdmin, exam simulator,
   cloud sync, AI hints, billing/ads.
 
@@ -56,8 +57,8 @@ Evidence from the v1 tree before deletion (9,522 LOC Kotlin, 52 files):
 
 | Need | v2 approach |
 |---|---|
-| FSRS-5 scheduling | Reimplement from the public FSRS algorithm spec as pure Dart (no Flutter imports); validate with reference-vector tests |
-| Syllabus seed (174 chapters) | Rebuild from public NCERT NEET/JEE chapter lists as a versioned JSON asset; count-checked by test |
+| FSRS-6 scheduling | Reimplement from the public FSRS algorithm spec as pure Dart (no Flutter imports); validate with reference-vector tests |
+| Syllabus seed (119 chapters) | Rebuild from public NCERT NEET/JEE chapter lists as a versioned JSON asset; count-checked by test |
 | Data model / schema | Designed fresh: Drift (SQLite) for Android/iOS/desktop; Drift web backend (IndexedDB/WASM SQLite) for web |
 | Backup format | Designed fresh in v2. v1-backup compatibility is dropped — v1 was never released |
 | Image warp/cleanup | Deferred to the Vault milestone; pure-Dart where possible (`image` package) |
@@ -75,8 +76,8 @@ Evidence from the v1 tree before deletion (9,522 LOC Kotlin, 52 files):
   with pushed routes. Revisit only if navigation outgrows it.
 - **Platform plugins (only where the feature needs them):** `camera` +
   `image_picker` (Vault capture), `permission_handler`, `flutter_local_notifications`
-  (reminders), `home_widget` (Android/iOS home-screen widget; desktop/web get
-  in-app dashboards instead), Android platform channel for the blocker
+  (reminders; home-screen widgets are a fast-follow and no widget plugin is
+  adopted - desktop/web get in-app dashboards), Android platform channel for the blocker
   (UsageStatsManager) behind a Dart interface so other platforms stub it.
 - Toolchain: Flutter **stable** pinned at M0 to whatever installs cleanly on the
   VM; versions recorded in this plan, not chased weekly.

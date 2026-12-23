@@ -70,9 +70,10 @@ project (gitignored).
 
 - **18-shard code/policy panel** (canonical tracker: `PROGRESS.md`): every
   scorer must exceed 9.5; no averaging, no dropping the lowest; a round is
-  invalid until all 18 shards report. Latest valid: cycle 40 (subagent panel
-  r88), avg 8.00 - the >9.5 bar is not met yet. CI panel quota-blocked;
-  critics run as subagents per the owner directive.
+  invalid until all 18 shards report. Latest full panel: r101, avg 8.93 -
+  the >9.5 bar is not met yet (r105 was parked; a parked cycle is never
+  retried to raise a score, a new cycle runs only on a changed snapshot).
+  CI panel quota-blocked; critics run as subagents per the owner directive.
 - **UI Loop B critics** (dark/light pixel critics on the golden set):
   blind, brutally honest, PIL/numpy measurements only — **never view image
   batches** (context overflow kills sessions). Scores plateaued at dark

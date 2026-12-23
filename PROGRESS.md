@@ -1,6 +1,6 @@
 # Progress — Study Companion v2
 
-Updated: 2026-12-11 (orchestrator log; newest first within sections)
+Updated: 2026-12-23 (orchestrator log; newest first within sections)
 
 ## Critique-loop scores (pass bar: EVERY independent scorer > 9.5)
 
@@ -76,7 +76,10 @@ Android/web, iOS monetization on standby.
 - Hardening (settings/premium/backup UI, leak fix, integration tests): done, VM-gated (192 tests)
 - M5b JEE CBT numeric mode: done (JEE Main/CBT, drafts and key editing ship)
 - M7a Android blocker attempt (FGS/overlay/usage-stats): in progress
-- M3.5 real-user pilot, M8a reminders/release: pending
+- M8a reminders: done, VM-gated (hour-level inexact on Android by design -
+  exact alarms are never requested; iOS rolling window)
+- M3.5 real-user pilot, M8a signed release + reliability-budget measurement:
+  pending (release build needs the Android release AOT that the VM lacks)
 
 ## VM hygiene (recorded 2026-12-11)
 
@@ -143,7 +146,8 @@ BIOLOGY->BOTANY/ZOOLOGY rule; a rejected privacy-options future no longer hangs
 the tap; only card-referenced backup images are written; the attempt shells share
 AttemptTicker, AttemptRun and one reattempt reset; the policy names exported
 backups as the user's to delete. CI also fails on Drift codegen drift and when a
-library is absent from lcov, and the coverage floor is 75 (measured 75.96).
+library is absent from lcov, and the coverage floor is 75 (measured 75.96;
+raised since - the live floor is GLOBAL_FLOOR = 87.0 in tool/check_coverage.py).
 
 Known open items: the attempt-shell controller's remaining members (timer
 construction, draft apply, submit epilogue), FSRS-7/17/19-param *reading* compat

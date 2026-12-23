@@ -20,7 +20,10 @@ SEED = os.path.join(ROOT, 'assets', 'syllabus_seed.json')
 
 def main(argv):
     write = '--write' in argv
-    paths = [a for a in argv if a != '--write']
+    paths = [arg for arg in argv if not arg.startswith('--')]
+    if not paths:
+        print(__doc__.strip())
+        return 64
     seed = json.load(open(SEED, encoding='utf-8'))
     chapters = {item['id'] for item in seed['items']}
     pack = json.load(open(PACK, encoding='utf-8'))
