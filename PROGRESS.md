@@ -51,7 +51,9 @@ Monetization / Product.
 | 40 (subagents) | master tree (snap-r88) | 8·9·8.5 / 7·8.5·7 / 7.5·8.5·9 / 9·8·6.5 / 8·7.5·8.5 / 9·6.5·8 | 8.00 (18/18 subagent cycle r88 - +0.24 vs 39; best 9 (backup-erase, monetization, permissions, tests); weakest 6.5 code-structure (duplicated OMR/JEE attempt shells, BackupService god method) and product-completeness (bank far below the million floor, no teaching surface, no JEE Advanced test path); findings being landed as gated batches) |
 | Loop B dark | v1 6.0 (1.05:1 elevation) → v3 6.0 (2.59:1 overshot, on-card text 1.31–3.07:1) | rebalance round launched |
 
-No domain has passed yet (needs every scorer > 9.5). Panel infra:
+No domain has passed yet (needs every scorer > 9.5). The table stops at
+cycle 40; every later round is in the dated sections further down (r91 to
+r106) - the latest full panel is r105, average 8.12. Panel infra:
 20-way GitHub Actions matrix on `study-companion-ci-temp`, multi-session
 per worker via chunks; muse-ember-1.1-free primary, SubQ Savant Free
 fallback when muse quota binds. Retries only for infrastructure failure,
@@ -188,3 +190,24 @@ Known open items: the remaining attempt-shell state split, FSRS-7/17/19-param
 TEST_HOST (Apple build), desktop file-permission hardening, CHECK constraints,
 per-area coverage floors, engagement/teaching depth, and the owner-side
 content scale and difficulty spread.
+
+## Panel round 104 (2026-12-22) - valid 18/18, bar not met
+
+18 shard reports (subagent critics on a frozen snapshot; S9 stalled once and
+was respawned as an infrastructure retry). Average 8.10: weakest 6.5
+(question-bank content - owner-side), best 9.0 (database). Pass bar is EVERY
+scorer > 9.5: not met, so the cycle is parked and never retried to raise a
+score. Its findings fed the fix queue; the fixed ones landed in the gated
+batches of the day (numeric keypad, Advanced shape marks, exam-scoped
+syllabus progress, capture-migration strictness, backup barrier, Again-card
+rejoin, per-module coverage floors, matrix-match in the attempt shells).
+
+## Panel round 105 (2026-12-22) - valid 18/18, bar not met
+
+All 18 reports present. Scores: S1 8.0, S2 8.0, S3 8.5, S4 7.8, S5 8.2,
+S6 8.0, S7 7.0, S8 7.5, S9 9.0, S10 8.7, S11 8.8, S12 7.5, S13 8.0, S14 8.0,
+S15 8.5, S16 8.0, S17 8.2, S18 8.4 - average 8.12, best 9.0, weakest 7.0.
+Pass bar is EVERY scorer > 9.5: not met, parked, no retry. Its HIGH/MED
+findings were fixed in the gated batch dede6b1 and the follow-ups; the
+matrix-match attempt family, the a11y/resilience slice and the blocker
+session clock were part of it.

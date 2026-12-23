@@ -76,7 +76,8 @@ Evidence from the v1 tree before deletion (9,522 LOC Kotlin, 52 files):
   with pushed routes. Revisit only if navigation outgrows it.
 - **Platform plugins (only where the feature needs them):** `camera` +
   `image_picker` (Vault capture), `permission_handler`, `flutter_local_notifications`
-  (reminders; home-screen widgets are a fast-follow and no widget plugin is
+  and `flutter_timezone` (reminders: the real device zone, not an offset
+  guess; home-screen widgets are a fast-follow and no widget plugin is
   adopted - desktop/web get in-app dashboards), Android platform channel for the blocker
   (UsageStatsManager) behind a Dart interface so other platforms stub it.
 - Toolchain: Flutter **stable** pinned at M0 to whatever installs cleanly on the
