@@ -294,7 +294,10 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
                       padding: const EdgeInsets.only(
                         top: FeatureMetrics.pageGap,
                       ),
-                      child: MasteryHeatmap(cells: cells),
+                      child: MasteryHeatmap(
+                        cells: cells,
+                        onPractise: widget.onPractise,
+                      ),
                     );
                   },
                 ),

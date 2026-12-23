@@ -108,10 +108,17 @@ Color _readable(
 
 /// A wrapped grid of chapter cells plus its legend.
 class MasteryHeatmap extends StatelessWidget {
-  const MasteryHeatmap({super.key, required this.cells});
+  const MasteryHeatmap({super.key, required this.cells, this.onPractise});
 
   /// Chapters with evidence; the widget sorts them weakest first.
   final List<MasteryCell> cells;
+
+  /// Opens practice for a chapter; null keeps the map read-only.
+  ///
+  /// The cells themselves stay 18 px data marks (a 48 dp target per cell would
+  /// triple the map's height), so the action is one full-size button naming
+  /// the weakest chapter.
+  final void Function(String chapterId, String title)? onPractise;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +135,23 @@ class MasteryHeatmap extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Chapter mastery', style: theme.textTheme.titleMedium),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Chapter mastery',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                if (onPractise != null && sorted.isNotEmpty)
+                  TextButton(
+                    key: const ValueKey('heatmap-practise'),
+                    onPressed: () =>
+                        onPractise!(sorted.first.chapterId, sorted.first.title),
+                    child: const Text('Practise weakest'),
+                  ),
+              ],
+            ),
             const SizedBox(height: 4),
             Text(
               'Every chapter you have practised, weakest first.',

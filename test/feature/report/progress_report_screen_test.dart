@@ -307,6 +307,43 @@ void main() {
     await _unmount(tester);
   });
 
+  testWidgets('the heatmap practises its weakest chapter', (tester) async {
+    // Tall surface: the heatmap sits at the end of the lazy list.
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    const chapterId = 'phy-02-motion-in-a-straight-line';
+    await _seedQuestionAttempt(
+      db,
+      exam: 'NEET',
+      chapterId: chapterId,
+      correct: false,
+    );
+    // The heatmap reads topic mastery, not raw attempt rows.
+    await db
+        .into(db.topicStats)
+        .insert(
+          TopicStatsCompanion.insert(
+            topicId: chapterId,
+            mastery: const Value(0.2),
+            attemptsCount: const Value(2),
+            updatedAt: DateTime.now(),
+          ),
+        );
+    String? tappedId;
+    await _pumpReport(tester, db, onPractise: (id, _) => tappedId = id);
+
+    final button = find.byKey(const ValueKey('heatmap-practise'));
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+
+    expect(tappedId, chapterId);
+    await _unmount(tester);
+  });
+
   testWidgets('an unscored mock is counted but never shown as best', (
     tester,
   ) async {
