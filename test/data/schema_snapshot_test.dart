@@ -15,7 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:study_companion/data/db/app_database.dart';
 
 /// Bump together with `schemaVersion` and a migration step.
-const int _version = 18;
+const int _version = 19;
 
 const Map<String, Map<String, String>> _columnShape = {
   'attempts': <String, String>{

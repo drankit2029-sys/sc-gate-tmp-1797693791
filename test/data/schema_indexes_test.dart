@@ -47,6 +47,9 @@ const Set<String> _expected = {
   'idx_questions_status_exam_type',
   // v16: the subject/type tally's covering index (r100 panel).
   'idx_questions_status_subject_type',
+  // v19: the new-card queue and the dashboard cause tally.
+  'idx_cards_new_queue',
+  'idx_cards_cause',
 };
 
 /// The columns each hot index actually covers.
@@ -55,6 +58,8 @@ const Set<String> _expected = {
 /// columns - the v9 -> v10 step exists solely to add `id` to two of these,
 /// and reverting it must fail a test (r94 panel).
 const Map<String, List<String>> _expectedColumns = {
+  'idx_cards_new_queue': ['due_at', 'created_at'],
+  'idx_cards_cause': ['cause'],
   'idx_questions_status_subject': ['status', 'subject', 'random_key', 'id'],
   'idx_questions_status_exam': ['status', 'exam', 'random_key', 'id'],
   'idx_questions_status_random_key_id': ['status', 'random_key', 'id'],

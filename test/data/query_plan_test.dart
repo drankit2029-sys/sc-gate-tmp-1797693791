@@ -172,4 +172,59 @@ void main() {
       expect(planText, contains('idx_reviews_card_reviewed'), reason: planText);
     },
   );
+
+  test('the new-card queue and cause tally use their v19 indexes', () async {
+    final cards = CardRepository(db);
+    // A realistic table: mostly scheduled cards. The queue must read the
+    // due_at IS NULL group in created_at order from the index instead of
+    // walking every older scheduled card and sorting what it finds.
+    await db.batch((batch) {
+      batch.insertAll(db.cards, [
+        for (var i = 0; i < 300; i++)
+          CardsCompanion.insert(
+            front: 'scheduled $i',
+            back: 'b',
+            cardType: 'mistake',
+            cause: const Value('R'),
+            dueAt: Value(DateTime(2026, 1, 1).add(Duration(days: i))),
+            createdAt: DateTime(2025, 1, 1).add(Duration(hours: i)),
+            updatedAt: DateTime(2025, 1, 1),
+          ),
+      ]);
+    });
+    for (var i = 0; i < 3; i++) {
+      await cards.insertCard(front: 'f$i', back: 'b', cause: 'R');
+    }
+
+    await cards.watchReviewQueue(DateTime.now()).first;
+    // Matched by shape: drift quotes the column, so 'due_at IS NULL' is
+    // '"due_at" IS NULL' in the emitted SQL.
+    final newCardStatement = capture.selects.lastWhere(
+      (statement) =>
+          !statement.sql.trimLeft().startsWith('EXPLAIN') &&
+          statement.sql.contains('due_at') &&
+          statement.sql.contains('IS NULL') &&
+          statement.sql.contains('created_at'),
+    );
+    final newCardPlan = await plan(newCardStatement);
+    expect(newCardPlan, contains('idx_cards_new_queue'), reason: newCardPlan);
+    // The index exists to drop the sort: due_at IS NULL is an equality on the
+    // leading column and created_at follows in order.
+    expect(
+      newCardPlan,
+      isNot(contains('TEMP B-TREE FOR ORDER BY')),
+      reason: newCardPlan,
+    );
+
+    await cards.watchCauseCounts().first;
+    final causeStatement = capture.selects.lastWhere(
+      (statement) =>
+          !statement.sql.trimLeft().startsWith('EXPLAIN') &&
+          statement.sql.contains('GROUP BY') &&
+          statement.sql.contains('cause'),
+    );
+    final causePlan = await plan(causeStatement);
+    // A covering scan of the cause index is the point: no table walk.
+    expect(causePlan, contains('idx_cards_cause'));
+  });
 }

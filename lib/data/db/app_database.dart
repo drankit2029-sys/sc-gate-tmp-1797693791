@@ -331,7 +331,7 @@ class AppDatabase extends _$AppDatabase {
       AppDatabase(openDatabaseFile(file));
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   /// Indexes for the queries every screen runs (review queue, Vault,
   /// attempt history, mastery, bank filtering).
@@ -429,6 +429,19 @@ class AppDatabase extends _$AppDatabase {
       // 7.8 s at 1M rows, 1.3 s with this covering index).
       'CREATE INDEX IF NOT EXISTS idx_questions_status_subject_type '
           'ON questions (status, subject, type)',
+      // v19: the new-card queue is WHERE due_at IS NULL ORDER BY created_at.
+      // Leading with due_at lets SQLite treat IS NULL as an equality and read
+      // the created_at order straight off the index; a partial index on
+      // created_at alone is never chosen (the planner estimates the due_at
+      // equality at a handful of rows and sorts them), so it would only add
+      // write cost. Neither existing card index serves both columns, and the
+      // created_at plan walks every older scheduled card first (r106 critic).
+      'CREATE INDEX IF NOT EXISTS idx_cards_new_queue '
+          'ON cards (due_at, created_at)',
+      // v19: the dashboard's cause tally groups cards by cause on every
+      // card write; without an index it rescans the whole table.
+      'CREATE INDEX IF NOT EXISTS idx_cards_cause '
+          'ON cards (cause) WHERE cause IS NOT NULL',
     ];
     for (final statement in statements) {
       await customStatement(statement);
@@ -684,6 +697,13 @@ class AppDatabase extends _$AppDatabase {
         // v17 -> v18: the card vocabulary CHECKs; the pre-pass above already
         // mapped every legacy value.
         await m.alterTable(TableMigration(cards));
+      }
+      if (from < 19) {
+        // v18 -> v19: the new-card queue and cause-tally indexes. LAST:
+        // _createIndexes touches columns that the steps above add, so it
+        // cannot run against an old schema (a v1 database failed on it).
+        // Idempotent like every earlier index step.
+        await _createIndexes();
       }
     },
     beforeOpen: (details) async {
