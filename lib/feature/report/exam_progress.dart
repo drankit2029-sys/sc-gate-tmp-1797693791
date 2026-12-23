@@ -10,6 +10,7 @@
 /// null averages instead of an invented value.
 library;
 
+import '../../core/engagement/weekly_digest.dart';
 import '../../core/report/history_rows.dart';
 
 /// The exam an attempt was preparing for, in report order.
@@ -102,9 +103,14 @@ final class ExamProgress {
   /// their score but must not mark a chapter as weak (r95 panel).
   final int partial;
 
-  /// [correct] / [attempted], or null with no practice attempts (0/0 is not
-  /// 0% - there is no accuracy to report yet).
-  double? get accuracy => attempted == 0 ? null : correct / attempted;
+  /// Accuracy under the shared policy ([accuracyWithPartial]): correct
+  /// counts 1, a partial answer 0.5, over [attempted]. Null with no practice
+  /// attempts (0/0 is not 0% - there is no accuracy to report yet).
+  double? get accuracy => accuracyWithPartial(
+    correct: correct,
+    partial: partial,
+    attempted: attempted,
+  );
 
   /// Mean recorded time per practice question, or null when no row recorded
   /// a positive time.

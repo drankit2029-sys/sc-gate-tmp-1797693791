@@ -163,6 +163,11 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection>
         outcome is ReminderPermissionDenied ||
         outcome is ReminderPermanentlyDenied;
     final scheduled = outcome is ScheduledExact || outcome is ScheduledInexact;
+    // A scheduling error is transient, not a decision: the switch keeps its
+    // state and the next renewal retries. Persisting enabled=false used to
+    // stop the startup renewal while a partially scheduled iOS window kept
+    // firing (round-4 critic; the scheduler now cancels that window).
+    final failed = outcome is ReminderScheduleError;
     setState(() {
       _busy = false;
       _outcome = outcome;
@@ -170,7 +175,7 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection>
       // revocation would otherwise persist enabled=false and the next launch
       // would never renew, even after the student re-grants (round 34 panel).
       // Only an explicit ask that fails turns the toggle off.
-      if (scheduled || !checkOnly) _enabled = scheduled;
+      if (!failed && (scheduled || !checkOnly)) _enabled = scheduled;
       // Remember a refusal only from an actual ask: a background check can
       // report denied without any OS prompt (iOS reports notDetermined as
       // denied), and persisting that would burn the one-time dialog forever
@@ -180,6 +185,7 @@ class _ReminderSettingsSectionState extends State<ReminderSettingsSection>
       }
     });
     widget.onChanged?.call(_enabled, _hour);
+    if (failed) return; // keep the saved preference; retry on the next renewal
     await _persist(
       enabled: checkOnly && !scheduled ? null : _enabled,
       deniedBefore: denied && !checkOnly ? true : null,

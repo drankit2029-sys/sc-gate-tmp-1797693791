@@ -69,14 +69,23 @@ class TopicPriority {
   const TopicPriority({
     required this.topicId,
     required this.score,
+    required this.rankScore,
     required this.reason,
     required this.parts,
   });
 
   final String topicId;
 
-  /// 0..100.
+  /// 0..100, clamped for display.
   final double score;
+
+  /// The unclamped value ranking uses.
+  ///
+  /// The documented formula can exceed 100 (the top inputs sum to 106) and
+  /// the recency penalty can push it below 0. Ranking on the clamped value
+  /// made every saturated topic tie and fall back to id order, erasing both
+  /// the differences above 100 and the recency penalty (round-4 critic).
+  final double rankScore;
 
   /// Short student-facing reason for the top driver.
   final String reason;
@@ -141,9 +150,11 @@ TopicPriority topicPriority(TopicPriorityInput input) {
     'recency': -12 * recencyPenalty,
     'examBoost': examBoost,
   };
-  var score = parts.values.fold<double>(0, (sum, value) => sum + value);
-  if (input.overridden) score *= 0.5;
-  score = score.clamp(0.0, 100.0);
+  var raw = parts.values.fold<double>(0, (sum, value) => sum + value);
+  if (input.overridden) raw *= 0.5;
+  // Rank on the real value; clamp only what is shown.
+  final rankScore = raw;
+  final score = raw.clamp(0.0, 100.0);
 
   // The reason names the largest positive part: the honest explanation of
   // why this topic won.
@@ -167,6 +178,7 @@ TopicPriority topicPriority(TopicPriorityInput input) {
   return TopicPriority(
     topicId: input.topicId,
     score: score,
+    rankScore: rankScore,
     reason: reason,
     parts: Map<String, double>.unmodifiable(parts),
   );
@@ -178,7 +190,7 @@ List<TopicPriority> rankTopics(Iterable<TopicPriorityInput> topics) {
   // List.sort is not stable: tie-break on the id so the coach never flips
   // between two equal topics from one rebuild to the next.
   scored.sort((a, b) {
-    final byScore = b.score.compareTo(a.score);
+    final byScore = b.rankScore.compareTo(a.rankScore);
     return byScore != 0 ? byScore : a.topicId.compareTo(b.topicId);
   });
   return scored;

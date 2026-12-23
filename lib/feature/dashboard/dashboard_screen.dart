@@ -301,10 +301,14 @@ class _DashboardScreenState extends State<DashboardScreen>
 
   /// Opens Practice filtered to the chapter the coach named: the weak-topic
   /// action must land on that chapter, not on a generic session (r92 panel).
-  void _openPracticeFor(String chapterId, String chapterTitle) {
+  ///
+  /// Awaiting the route and bumping the coach tick re-reads the weak chapter:
+  /// a push alone does not change tab visibility, so the card kept naming
+  /// the chapter just practised (round-4 critic).
+  Future<void> _openPracticeFor(String chapterId, String chapterTitle) async {
     final questions = widget.questions;
     if (questions == null) return;
-    Navigator.of(context).push<void>(
+    await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (context) => PracticeScreen(
           questions: questions,
@@ -315,6 +319,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
       ),
     );
+    if (!mounted) return;
+    setState(() => _coachTick++);
   }
 
   /// A wrong practice answer becomes a Vault card, so the mistake enters the
@@ -344,6 +350,7 @@ class _DashboardScreenState extends State<DashboardScreen>
           questions: questions,
           attempts: widget.attempts,
           reviews: widget.reviews,
+          onPractise: _openPracticeFor,
         ),
       ),
     );
@@ -477,6 +484,10 @@ class _DashboardScreenState extends State<DashboardScreen>
               onOpenPractice: widget.questions == null
                   ? null
                   : _openPracticeFor,
+              // Edits go through the dashboard's one profile copy: the
+              // Today ring, the syllabus card and the setup card all read
+              // it, and a card-local save left them stale (round-4 critic).
+              onProfileChanged: _saveExamProfile,
             ),
           ),
           // Card rhythm is [FeatureMetrics.pageGap] (round-46 exact page bands
@@ -967,6 +978,7 @@ class _CoachCard extends StatefulWidget {
     this.onStartReview,
     this.onOpenMock,
     this.onOpenPractice,
+    this.onProfileChanged,
   });
 
   final SettingsRepository settings;
@@ -992,6 +1004,10 @@ class _CoachCard extends StatefulWidget {
   final VoidCallback? onStartReview;
   final VoidCallback? onOpenMock;
   final void Function(String chapterId, String chapterTitle)? onOpenPractice;
+
+  /// Saves an edit through the dashboard so every card sees the new
+  /// profile; null keeps the card self-contained (tests, other hosts).
+  final Future<void> Function(ExamProfile profile)? onProfileChanged;
 
   @override
   State<_CoachCard> createState() => _CoachCardState();
@@ -1115,8 +1131,15 @@ class _CoachCardState extends State<_CoachCard> {
   }
 
   Future<void> _save(ExamProfile profile) async {
-    await saveExamProfile(widget.settings, profile);
+    final onChanged = widget.onProfileChanged;
+    if (onChanged != null) {
+      await onChanged(profile);
+    } else {
+      await saveExamProfile(widget.settings, profile);
+    }
     if (!mounted) return;
+    // The parent hands the saved profile back through externalProfile, but
+    // the local copy keeps the menu responsive before that arrives.
     setState(() => _profile = profile);
   }
 

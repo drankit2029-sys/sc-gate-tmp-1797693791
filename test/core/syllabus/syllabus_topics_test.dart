@@ -50,4 +50,38 @@ void main() {
     expect(pBlock!.existing, isEmpty);
     expect(pBlock.added, isNotEmpty);
   });
+
+  test('malformed entries throw FormatException, not TypeError', () {
+    // The parser documents FormatException: a caller with a fallback must
+    // not get a cast error instead (round-4 critic).
+    expect(
+      () => SyllabusTopics.parse('{"chapters": {"P-1": []}}'),
+      throwsFormatException,
+    );
+    expect(
+      () => SyllabusTopics.parse('{"chapters": {"P-1": {"existing": 1}}}'),
+      throwsFormatException,
+    );
+    expect(
+      () => SyllabusTopics.parse('{"chapters": {"P-1": {"existing": [1]}}}'),
+      throwsFormatException,
+    );
+    expect(
+      () =>
+          SyllabusTopics.parse('{"chapters": {"P-1": {"added": [{"id": 5}]}}}'),
+      throwsFormatException,
+    );
+    expect(
+      () => SyllabusTopics.parse(
+        '{"chapters": {"P-1": {"added": [{"id": "t", "exams": "NEET"}]}}}',
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => SyllabusTopics.parse(
+        '{"chapters": {"P-1": {"added": [{"id": "t", "count": "many"}]}}}',
+      ),
+      throwsFormatException,
+    );
+  });
 }

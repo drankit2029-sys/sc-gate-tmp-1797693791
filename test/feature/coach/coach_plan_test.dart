@@ -32,6 +32,18 @@ void main() {
       streak: 1,
     );
     expect(today.first.title, 'NEET is today');
+    // Exam day is a rest day: no timed mock or practice target contradicts
+    // the countdown's advice.
+    expect(kinds(today), isNot(contains(CoachActionKind.mock)));
+    expect(kinds(today), isNot(contains(CoachActionKind.practice)));
+    final todayWithDue = buildCoachPlan(
+      now: now,
+      profile: ExamProfile(examDate: DateTime(2026, 9, 1)),
+      dueReviews: 4,
+      streak: 1,
+    );
+    expect(kinds(todayWithDue), contains(CoachActionKind.review));
+    expect(todayWithDue[1].detail, contains('Light revision only'));
     final past = buildCoachPlan(
       now: now,
       profile: ExamProfile(examDate: DateTime(2026, 8, 1)),

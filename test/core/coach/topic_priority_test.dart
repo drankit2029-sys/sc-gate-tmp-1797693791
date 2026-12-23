@@ -114,6 +114,37 @@ void main() {
     );
   });
 
+  test('ranking keeps the differences above the display clamp', () {
+    TopicPriorityInput saturated({required String id, required int days}) =>
+        topic(
+          id: id,
+          dueCount: 20,
+          forgettingRisk: 1,
+          confidence: 1,
+          errorRate: 1,
+          examWeight: 1,
+          daysToExam: days,
+        );
+    final near = topicPriority(saturated(id: 'near', days: 7));
+    final far = topicPriority(saturated(id: 'far', days: 60));
+    // Both display as 100, but the documented formula differs (106 vs 103):
+    // ranking on the clamped value tied them and fell back to id order.
+    expect(near.score, 100);
+    expect(far.score, 100);
+    expect(near.rankScore, greaterThan(far.rankScore));
+    expect(
+      rankTopics([saturated(id: 'far', days: 60)]).first.rankScore,
+      far.rankScore,
+    );
+    expect(
+      rankTopics([
+        saturated(id: 'far', days: 60),
+        saturated(id: 'near', days: 7),
+      ]).first.topicId,
+      'near',
+    );
+  });
+
   test('a non-finite stored value cannot poison the score', () {
     // The scorer itself clamps, so a NaN risk cannot poison the score.
     expect(

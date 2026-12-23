@@ -15,6 +15,7 @@ Future<void> _pumpReport(
   WidgetTester tester,
   AppDatabase db, {
   double textScale = 1,
+  void Function(String chapterId, String title)? onPractise,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -25,6 +26,7 @@ Future<void> _pumpReport(
           questions: QuestionRepository(db),
           attempts: AttemptRepository(db),
           reviews: ReviewRepository(db, SettingsRepository(db)),
+          onPractise: onPractise,
         ),
       ),
     ),
@@ -101,7 +103,7 @@ void main() {
     await _pumpReport(tester, db);
 
     expect(find.byKey(const ValueKey('progress-report-empty')), findsOneWidget);
-    expect(find.text('No progress recorded yet'), findsOneWidget);
+    expect(find.text('No exam stats yet'), findsOneWidget);
     // No exam card is invented for an exam with no attempt.
     for (final id in <String>['neet', 'jeeMain', 'jeeAdvanced', 'other']) {
       expect(
@@ -269,6 +271,38 @@ void main() {
       '1 review · 1 practice question · active on 2 of 7 days',
     );
     expect(find.text('PHYSICS: 100% of 1'), findsOneWidget);
+
+    await _unmount(tester);
+  });
+
+  testWidgets('a weakest chapter row opens practice for it', (tester) async {
+    const chapterId = 'phy-02-motion-in-a-straight-line';
+    await _seedQuestionAttempt(
+      db,
+      exam: 'NEET',
+      chapterId: chapterId,
+      correct: false,
+    );
+    String? tappedId;
+    String? tappedTitle;
+    await _pumpReport(
+      tester,
+      db,
+      onPractise: (chapterId, title) {
+        tappedId = chapterId;
+        tappedTitle = title;
+      },
+    );
+
+    final row = find.byKey(const ValueKey('progress-practise-neet-$chapterId'));
+    await tester.scrollUntilVisible(row, 200);
+    await tester.tap(row);
+    await tester.pumpAndSettle();
+
+    expect(tappedId, chapterId);
+    // The title comes from the seed load, which may still be in flight in a
+    // widget test; the id fallback is the documented honest behaviour.
+    expect(tappedTitle, isNotNull);
 
     await _unmount(tester);
   });

@@ -86,6 +86,12 @@ class _SyllabusScreenState extends State<SyllabusScreen>
   /// Selected exam filter (`NEET`/`JEE`); null means both.
   String? _examFilter;
 
+  /// The student touched the exam chips: the saved track must not overwrite
+  /// their choice when [_loadExamFilter] resolves late. "All exams" stores
+  /// null, the same value as "not chosen yet", so the value alone cannot
+  /// tell the two apart (round-4 critic).
+  bool _examFilterTouched = false;
+
   /// Item ids whose stage checkboxes are expanded.
   final Set<String> _expanded = <String>{};
 
@@ -105,7 +111,7 @@ class _SyllabusScreenState extends State<SyllabusScreen>
     final settings = widget.settings;
     if (settings == null) return;
     final profile = await loadExamProfile(settings);
-    if (!mounted || _examFilter != null) return;
+    if (!mounted || _examFilterTouched || _examFilter != null) return;
     setState(() => _examFilter = profile.track.syllabusExam);
   }
 
@@ -219,23 +225,32 @@ class _SyllabusScreenState extends State<SyllabusScreen>
     }
   }
 
-  /// Row tap: advance one stage, wrapping back to "not started" after the
-  /// last one. Offers an Undo - a row tap used to rewrite persisted progress
-  /// with no way back.
+  /// Row tap: advance one stage, stopping at the last one. Offers an Undo -
+  /// a row tap used to rewrite persisted progress with no way back.
+  ///
+  /// A finished row used to wrap to 0 on tap, erasing six persisted stages
+  /// by accident; resetting now goes through the long-press stage sheet
+  /// (round-4 critic).
   Future<void> _advance(String itemId) async {
     final current = _stageFor(itemId);
-    final next = current >= syllabusStageCount ? 0 : current + 1;
+    if (current >= syllabusStageCount) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Chapter complete - long press to change the stage'),
+          ),
+        );
+      return;
+    }
+    final next = current + 1;
     await _setStage(itemId, next);
     if (!mounted || _stageFor(itemId) != next) return; // the save failed
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(
-            next == 0
-                ? 'Marked not started'
-                : 'Stage $next of $syllabusStageCount marked',
-          ),
+          content: Text('Stage $next of $syllabusStageCount marked'),
           action: SnackBarAction(
             label: 'Undo',
             onPressed: () => unawaited(_setStage(itemId, current)),
@@ -453,7 +468,10 @@ class _SyllabusScreenState extends State<SyllabusScreen>
               key: const ValueKey('syllabus-exam-all'),
               label: 'All exams',
               selected: _examFilter == null,
-              onSelected: (_) => setState(() => _examFilter = null),
+              onSelected: (_) => setState(() {
+                _examFilter = null;
+                _examFilterTouched = true;
+              }),
             ),
             for (final exam in syllabusExams)
               Padding(
@@ -464,8 +482,10 @@ class _SyllabusScreenState extends State<SyllabusScreen>
                   key: ValueKey('syllabus-exam-$exam'),
                   label: '$exam only',
                   selected: _examFilter == exam,
-                  onSelected: (selected) =>
-                      setState(() => _examFilter = selected ? exam : null),
+                  onSelected: (selected) => setState(() {
+                    _examFilter = selected ? exam : null;
+                    _examFilterTouched = true;
+                  }),
                 ),
               ),
           ],

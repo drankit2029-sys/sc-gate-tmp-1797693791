@@ -48,8 +48,14 @@ SELECT day, SUM(n) AS n, SUM(q) AS q FROM (
   UNION ALL
   SELECT date(finished_at, 'unixepoch', ?) AS day, COUNT(*) AS n,
     SUM(CASE
+      -- OmrResult.toJson stores per_question, and a skipped question is
+      -- not an answered one: count correct/wrong/partial, never the paper
+      -- length. A NULL key used to cast to int and error the whole stream
+      -- on a mock-only day (round-4 critic).
       WHEN results_json IS NOT NULL
-        THEN json_array_length(results_json, '\$.questions')
+        THEN COALESCE(json_extract(results_json, '\$.correct'), 0)
+           + COALESCE(json_extract(results_json, '\$.wrong'), 0)
+           + COALESCE(json_extract(results_json, '\$.partial'), 0)
       WHEN summary_json IS NOT NULL
         THEN COALESCE((SELECT SUM(json_extract(value, '\$.attempted'))
           FROM json_each(summary_json, '\$.rows')), 0)

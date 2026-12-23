@@ -544,23 +544,31 @@ class ReminderScheduler {
       // pending requests, so refresh a bounded one-shot window instead.
       final days = math.max(0, math.min(iosRollingWindowDays, iosPendingCap));
       var scheduled = 0;
-      for (var i = 0; i < days; i++) {
-        final day = DateTime(first.year, first.month, first.day + i, hour);
-        // `first` is the NEXT occurrence: when the hour already passed today,
-        // i=0 is a past date and the iOS plugin rejects the whole schedule
-        // (validateDateIsInTheFuture), leaving no reminders at all - the
-        // window used to start there (round 26 panel).
-        if (day.isBefore(first)) continue;
-        await _notifier.schedule(
-          id: notificationIdBase + i,
-          scheduledAt: day,
-          title: title,
-          body: body,
-          payload: payload,
-          precision: precision,
-          repeatDaily: false,
-        );
-        scheduled++;
+      try {
+        for (var i = 0; i < days; i++) {
+          final day = DateTime(first.year, first.month, first.day + i, hour);
+          // `first` is the NEXT occurrence: when the hour already passed
+          // today, i=0 is a past date and the iOS plugin rejects the whole
+          // schedule (validateDateIsInTheFuture), leaving no reminders at all
+          // - the window used to start there (round 26 panel).
+          if (day.isBefore(first)) continue;
+          await _notifier.schedule(
+            id: notificationIdBase + i,
+            scheduledAt: day,
+            title: title,
+            body: body,
+            payload: payload,
+            precision: precision,
+            repeatDaily: false,
+          );
+          scheduled++;
+        }
+      } catch (_) {
+        // A half-scheduled window must not keep firing while the UI reports
+        // the failure and the switch is off: cancel it, then let the caller
+        // report the error (round-4 critic).
+        await _notifier.cancelAll();
+        rethrow;
       }
       // The today slot can be skipped (hour passed): count real requests.
       return scheduled;

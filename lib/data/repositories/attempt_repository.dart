@@ -179,6 +179,26 @@ class AttemptRepository {
     );
   }
 
+  /// Finished full mocks: in-app mock sittings with a real paper's worth of
+  /// questions.
+  ///
+  /// A quick log and a short OMR drill also carry a raw score, so "has a
+  /// score" counted them as a full mock (round-4 critic). The paper length is
+  /// read in SQL (the JSON blob never reaches Dart) and 50 is the floor below
+  /// every real paper (JEE Advanced is the shortest).
+  Future<int> countFullMocks() {
+    return _db
+        .customSelect(
+          "SELECT COUNT(*) AS n FROM attempts "
+          "WHERE finished_at IS NOT NULL AND kind = 'mock' "
+          "AND COALESCE(json_array_length(results_json, '\$.per_question'), 0) "
+          '>= 50',
+          readsFrom: {_db.attempts},
+        )
+        .getSingle()
+        .then((row) => row.read<int>('n'));
+  }
+
   /// Removes one saved attempt; the history is the student's to delete.
   ///
   /// Vault cards created from the attempt keep their content but lose the

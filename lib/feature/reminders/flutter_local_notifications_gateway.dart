@@ -21,6 +21,7 @@ library;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:permission_handler/permission_handler.dart';
 // ignore: depend_on_referenced_packages
 import 'package:timezone/data/latest_all.dart' as tzdata;
@@ -55,19 +56,38 @@ class FlutterLocalNotificationsReminderNotifier implements ReminderNotifier {
 
   bool _initialized = false;
   tz.Location? _location;
+  int? _locationOffsetSeconds;
 
-  /// The device timezone, resolved on first use.
+  /// The device timezone, resolved from the OS and refreshed whenever the
+  /// UTC offset changes (travel, DST).
   ///
-  /// The tzdata load and the 600-location scan are synchronous and used to run
-  /// on EVERY launch inside initialize(), even with no reminder enabled
-  /// (r95 panel). timezone's `tz.local` is UTC unless the host app sets it, so
-  /// the zone is resolved from the current offset/abbreviation; callers can
-  /// inject an exact Location.
-  tz.Location get _resolvedLocation {
+  /// The tzdata load and the scan are expensive and used to run on EVERY
+  /// launch even with no reminder enabled (r95 panel). timezone's `tz.local`
+  /// is UTC unless the host app sets it, and picking a location by current
+  /// offset alone can choose a zone with the same offset now but different
+  /// DST rules - the repeat then fires at the wrong wall clock after the next
+  /// change (round-4 critic). [FlutterTimezone] returns the real IANA name;
+  /// the offset scan stays as the fallback when the plugin is absent (tests)
+  /// or names a zone tzdata does not know. Callers can inject an exact
+  /// Location.
+  Future<tz.Location> _resolveLocation() async {
+    final injected = _localLocation;
+    if (injected != null) return injected;
+    final now = DateTime.now();
+    final offset = now.timeZoneOffset.inSeconds;
     final cached = _location;
-    if (cached != null) return cached;
+    if (cached != null && _locationOffsetSeconds == offset) return cached;
     tzdata.initializeTimeZones();
-    return _location = _localLocation ?? _resolveLocalLocation(DateTime.now());
+    tz.Location? resolved;
+    try {
+      final info = await FlutterTimezone.getLocalTimezone();
+      resolved = tz.getLocation(info.identifier);
+    } catch (_) {
+      // Missing plugin (unit tests) or an unknown zone name: guess instead.
+      resolved = null;
+    }
+    _locationOffsetSeconds = offset;
+    return _location = resolved ?? _resolveLocalLocation(now);
   }
 
   bool get _isWeb => _debugIsWeb ?? kIsWeb;
@@ -163,9 +183,12 @@ class FlutterLocalNotificationsReminderNotifier implements ReminderNotifier {
       'exact alarms are never scheduled on Android: SCHEDULE_EXACT_ALARM is '
       'not declared',
     );
+    // Resolved here, not cached forever: a zone change must reach the next
+    // (re)schedule, and the resume renewal replaces the pending request.
+    final location = await _resolveLocation();
     await _plugin.zonedSchedule(
       id: id,
-      scheduledDate: tz.TZDateTime.from(scheduledAt, _resolvedLocation),
+      scheduledDate: tz.TZDateTime.from(scheduledAt, location),
       notificationDetails: details,
       // Inexact on Android whatever the caller asks: the exact-alarm
       // permission is deliberately never declared, so exactAllowWhileIdle

@@ -181,6 +181,23 @@ void main() {
     await _unmount(tester);
   });
 
+  testWidgets('tapping a completed row never wipes its stages', (tester) async {
+    await ProgressRepository(db).setStage('phy-01-units-and-measurements', 6);
+    await _pumpSyllabus(tester, db);
+    const itemId = 'phy-01-units-and-measurements';
+    expect(_stageText(tester, itemId), '6/6');
+
+    await tester.tap(find.byKey(ValueKey('syllabus-item-$itemId')));
+    await tester.pumpAndSettle();
+
+    // The tap used to wrap to 0, erasing six persisted stages by accident.
+    expect(_stageText(tester, itemId), '6/6');
+    expect((await db.select(db.progress).getSingle()).stageIndex, 6);
+    expect(find.textContaining('long press to change'), findsOneWidget);
+
+    await _unmount(tester);
+  });
+
   testWidgets('subject and exam filters narrow the list', (tester) async {
     await _pumpSyllabus(tester, db);
 

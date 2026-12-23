@@ -5,6 +5,21 @@
 /// Pure Dart so the wording and the threshold rules are unit-testable.
 library;
 
+/// The one accuracy policy shared by the report and the digest: a correct
+/// answer counts 1, a partial one 0.5 (it earned some credit), anything else
+/// 0, over the attempted total. Null without evidence - never a made-up 0.
+///
+/// Two different formulas over the same rows used to disagree on one screen
+/// (a partial was 0% in one card and 50% in another - round-4 critic).
+double? accuracyWithPartial({
+  required int correct,
+  required int partial,
+  required int attempted,
+}) {
+  if (attempted <= 0) return null;
+  return (correct + 0.5 * partial) / attempted;
+}
+
 /// One subject's slice of the week.
 class SubjectDigest {
   const SubjectDigest({
@@ -22,10 +37,11 @@ class SubjectDigest {
   final int partial;
 
   /// 0..1, or null without evidence (never a made-up 0%).
-  double? get accuracy {
-    if (attempted <= 0) return null;
-    return (correct + 0.5 * partial) / attempted;
-  }
+  double? get accuracy => accuracyWithPartial(
+    correct: correct,
+    partial: partial,
+    attempted: attempted,
+  );
 }
 
 /// Seven days of real study, ready to render.
@@ -60,7 +76,10 @@ class WeeklyDigest {
   final String? nextBestAction;
 
   /// Nothing happened: the card says so instead of a wall of zeros.
-  bool get isEmpty => reviews == 0 && attempts == 0;
+  ///
+  /// Mock sittings contribute only to [activeDays], so ignoring it told a
+  /// mock-only week that nothing was recorded (round-4 critic).
+  bool get isEmpty => reviews == 0 && attempts == 0 && activeDays == 0;
 }
 
 /// Builds the digest from counts and aggregated attempt rows.

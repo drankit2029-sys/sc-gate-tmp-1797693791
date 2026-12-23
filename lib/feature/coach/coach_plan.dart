@@ -43,6 +43,10 @@ List<CoachAction> buildCoachPlan({
 }) {
   final actions = <CoachAction>[];
   final daysLeft = profile.daysLeft(now);
+  // Exam day is a rest day: the countdown says so, so the plan must not
+  // contradict it with a timed mock or a fresh practice target (round-4
+  // critic).
+  final examDay = daysLeft == 0;
   if (daysLeft != null && daysLeft >= 0) {
     actions.add(
       CoachAction(
@@ -62,12 +66,14 @@ List<CoachAction> buildCoachPlan({
       CoachAction(
         kind: CoachActionKind.review,
         title: 'Clear $dueReviews due review${dueReviews == 1 ? '' : 's'}',
-        detail: 'The FSRS queue decays fastest when a day is skipped.',
+        detail: examDay
+            ? 'Light revision only - stop early and rest before the paper.'
+            : 'The FSRS queue decays fastest when a day is skipped.',
       ),
     );
   }
   final weak = weakChapterTitle;
-  if (dueReviews == 0 && weak != null && weak.isNotEmpty) {
+  if (!examDay && dueReviews == 0 && weak != null && weak.isNotEmpty) {
     actions.add(
       CoachAction(
         kind: CoachActionKind.practice,
@@ -79,7 +85,7 @@ List<CoachAction> buildCoachPlan({
             : 'Top priority: $weakChapterReason.',
       ),
     );
-  } else if (dueReviews == 0 && (weak == null || weak.isEmpty)) {
+  } else if (!examDay && dueReviews == 0 && (weak == null || weak.isEmpty)) {
     actions.add(
       const CoachAction(
         kind: CoachActionKind.mock,

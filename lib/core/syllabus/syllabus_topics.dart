@@ -20,14 +20,32 @@ final class SyllabusTopicEntry {
     Map<String, dynamic> json, {
     required bool added,
   }) {
+    final id = json['id'];
+    if (id is! String || id.isEmpty) {
+      throw const FormatException('topic id must be a non-empty string');
+    }
+    final count = json['count'];
+    if (count != null && count is! num) {
+      throw FormatException('topic $id: count is not a number');
+    }
     final exams = json['exams'];
+    final examNames = <String>[];
+    if (added && exams != null) {
+      if (exams is! List) {
+        throw FormatException('topic $id: exams is not a list');
+      }
+      for (final exam in exams) {
+        if (exam is! String) {
+          throw FormatException('topic $id: exams must be strings');
+        }
+        examNames.add(exam);
+      }
+    }
     return SyllabusTopicEntry(
-      id: json['id']! as String,
-      exams: added && exams is List
-          ? List<String>.unmodifiable(exams.cast<String>())
-          : const <String>[],
+      id: id,
+      exams: List<String>.unmodifiable(examNames),
       added: added,
-      questions: (json['count'] as num?)?.toInt() ?? 0,
+      questions: (count as num?)?.toInt() ?? 0,
     );
   }
 
@@ -57,12 +75,23 @@ final class SyllabusChapterTopics {
     String chapterId,
     Map<String, dynamic> json,
   ) {
-    List<SyllabusTopicEntry> entries(String key, {required bool added}) =>
-        List<SyllabusTopicEntry>.unmodifiable(
-          (json[key] as List? ?? const []).cast<Map<String, dynamic>>().map(
-            (e) => SyllabusTopicEntry.fromJson(e, added: added),
-          ),
-        );
+    List<SyllabusTopicEntry> entries(String key, {required bool added}) {
+      final raw = json[key];
+      if (raw == null) return const <SyllabusTopicEntry>[];
+      if (raw is! List) {
+        throw FormatException('$chapterId: $key is not a list');
+      }
+      final out = <SyllabusTopicEntry>[];
+      for (var index = 0; index < raw.length; index++) {
+        final item = raw[index];
+        if (item is! Map<String, dynamic>) {
+          throw FormatException('$chapterId: $key[$index] is not an object');
+        }
+        out.add(SyllabusTopicEntry.fromJson(item, added: added));
+      }
+      return List<SyllabusTopicEntry>.unmodifiable(out);
+    }
+
     return SyllabusChapterTopics(
       chapterId: chapterId,
       existing: entries('existing', added: false),
@@ -104,10 +133,11 @@ final class SyllabusTopics {
     }
     final chapters = <String, SyllabusChapterTopics>{};
     for (final entry in raw.entries) {
-      chapters[entry.key] = SyllabusChapterTopics.fromJson(
-        entry.key,
-        entry.value as Map<String, dynamic>,
-      );
+      final value = entry.value;
+      if (value is! Map<String, dynamic>) {
+        throw FormatException('chapter ${entry.key} is not an object');
+      }
+      chapters[entry.key] = SyllabusChapterTopics.fromJson(entry.key, value);
     }
     return SyllabusTopics(
       chapters: Map<String, SyllabusChapterTopics>.unmodifiable(chapters),

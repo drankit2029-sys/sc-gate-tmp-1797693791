@@ -13,6 +13,7 @@ import 'package:study_companion/data/db/app_database.dart';
 import 'package:study_companion/data/repositories/card_state_mapper.dart';
 import 'package:study_companion/data/repositories/question_repository.dart';
 import 'package:study_companion/data/repositories/study_repository.dart';
+import 'package:study_companion/feature/omr/omr_engine.dart';
 
 Future<CardRow?> _card(AppDatabase db, int id) =>
     (db.select(db.cards)..where((t) => t.id.equals(id))).getSingleOrNull();
@@ -450,14 +451,40 @@ void main() {
       finishedAt: now.add(const Duration(minutes: 2)),
       maxScore: 720,
       rawScore: 500,
-      // The results carry the paper's questions: a 180-question mock must
-      // move the Today goal, not add zero (r105 panel).
-      resultsJson: jsonEncode({
-        'questions': [
-          {'index': 0},
-          {'index': 1},
-        ],
-      }),
+      // The real serializer's shape (never hand-written JSON: a made-up key
+      // both hid the Today-goal bug and crashed the stream - r105, round-4
+      // critic). A mock moves the goal by its answered questions.
+      resultsJson: jsonEncode(
+        const OmrResult(
+          rawScore: 8,
+          maxScore: 8,
+          correct: 1,
+          wrong: 1,
+          unattempted: 0,
+          droppedAwarded: 0,
+          perQuestion: [
+            QuestionResult(
+              index: 0,
+              correct: true,
+              given: 1,
+              expected: 1,
+              dropped: false,
+              marks: 4,
+              syllabusItemId: 'P-11-02',
+            ),
+            QuestionResult(
+              index: 1,
+              correct: false,
+              given: 2,
+              expected: 1,
+              dropped: false,
+              marks: 4,
+              syllabusItemId: 'P-11-02',
+            ),
+          ],
+          chapterBreakdown: {},
+        ).toJson(),
+      ),
       createdAt: now,
     );
     // A quick-log carries its answered counts per row instead.
@@ -499,9 +526,54 @@ void main() {
     final local = now.toLocal();
     expect(dates.single.day, DateTime(local.year, local.month, local.day));
     expect(dates.single.count, 4);
-    // Two question-level rows, plus the mock's 2 paper questions and the
+    // Two question-level rows, plus the mock's 2 answered questions and the
     // quick-log's 5 attempted rows.
     expect(dates.single.questionCount, 9);
+  });
+
+  test('a mock-only day reports its answered questions', () async {
+    final now = DateTime.utc(2026, 5, 2, 10);
+    await AttemptRepository(db).insertAttempt(
+      examConfig: 'neet-2025/26',
+      sourceLabel: 'Mock',
+      sittingLabel: 'S1',
+      kind: 'mock',
+      durationMin: 180,
+      startedAt: now,
+      finishedAt: now.add(const Duration(minutes: 2)),
+      maxScore: 720,
+      rawScore: 500,
+      resultsJson: jsonEncode(
+        const OmrResult(
+          rawScore: 0,
+          maxScore: 4,
+          correct: 0,
+          wrong: 1,
+          unattempted: 0,
+          droppedAwarded: 0,
+          perQuestion: [
+            QuestionResult(
+              index: 0,
+              correct: false,
+              given: 2,
+              expected: 1,
+              dropped: false,
+              marks: 4,
+              syllabusItemId: 'P-11-02',
+            ),
+          ],
+          chapterBreakdown: {},
+        ).toJson(),
+      ),
+      createdAt: now,
+    );
+
+    // No review or practice row shares the day: the mock arm is the only
+    // source of the question count. It must not cast a NULL SUM to int.
+    final dates = await ProgressRepository(db).watchActivityDates().first;
+    expect(dates, hasLength(1));
+    expect(dates.single.count, 1);
+    expect(dates.single.questionCount, 1);
   });
 
   test(

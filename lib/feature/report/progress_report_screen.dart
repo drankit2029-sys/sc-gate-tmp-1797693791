@@ -32,7 +32,11 @@ class ProgressReportScreen extends StatefulWidget {
     required this.questions,
     required this.attempts,
     required this.reviews,
+    this.onPractise,
   });
+
+  /// Opens practice for a named chapter; null leaves the rows read-only.
+  final void Function(String chapterId, String title)? onPractise;
 
   /// Practice-attempt source (question-level rows).
   final QuestionRepository questions;
@@ -56,10 +60,19 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
 
   /// The last seven days of activity; its own future so a failure only
   /// hides the digest card.
-  late Future<WeeklyDigest> _digest;
+  ///
+  /// The next-action chapter travels as an id and is named in `build`: the
+  /// titles load in parallel, and resolving it inside the future froze a raw
+  /// id forever when the database read won the race (round-4 critic).
+  late Future<({WeeklyDigest digest, String? chapterId, int wrong})> _digest;
 
-  /// Milestones reached for the first time (each is persisted as shown).
+  /// Milestones reached for the first time; persisted only once the chip is
+  /// actually built (a persisted-but-unshown milestone was lost forever -
+  /// round-4 critic).
   late Future<List<Milestone>> _milestones;
+
+  /// The milestone chip persisted this load already (it builds repeatedly).
+  bool _milestonesPersisted = false;
 
   /// One read of each history per load cycle, shared by the report and the
   /// digest: each used to start its own full-table scan at the same moment
@@ -88,18 +101,19 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
 
   /// Real thresholds over the whole history, each celebrated once.
   ///
-  /// The reached set is persisted right away: the card shows only the new
-  /// ones, so reopening the report never repeats a milestone.
+  /// Returns the reached set not shown yet; [_persistMilestones] writes it
+  /// only after the chip has actually been built, so a milestone hidden by an
+  /// empty report or a failed digest is celebrated next time instead of
+  /// being lost.
   Future<List<Milestone>> _loadMilestones() async {
     final settings = widget.reviews.settings;
     const key = 'engagement.milestonesShown';
     try {
       final practice = await _practiceHistory;
-      final mocks = await _mockHistory;
       final reviews = await widget.reviews.allReviews();
       final reached = reachedMilestones(
         totalReviews: reviews.length,
-        fullMocks: mocks.where((mock) => mock.rawScore != null).length,
+        fullMocks: await widget.attempts.countFullMocks(),
         chaptersPracticed: practice.map((row) => row.chapterId).toSet().length,
       );
       final raw = await settings.getJson(key);
@@ -107,26 +121,49 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
       final shown = decoded is List
           ? decoded.whereType<String>().toSet()
           : <String>{};
-      final fresh = newMilestones(reached: reached, shown: shown);
-      if (fresh.isNotEmpty) {
-        await settings.setJson(
-          key,
-          jsonEncode(<String>[
-            for (final m in [...shown, ...fresh.map((m) => m.name)]) m,
-          ]),
-        );
-      }
-      return fresh;
+      return newMilestones(reached: reached, shown: shown);
     } catch (_) {
       // An unreadable store just means no celebration; the digest stands.
       return const <Milestone>[];
     }
   }
 
+  /// Records [milestones] as shown, merging with whatever is stored now.
+  Future<void> _persistMilestones(List<Milestone> milestones) async {
+    final settings = widget.reviews.settings;
+    const key = 'engagement.milestonesShown';
+    try {
+      final raw = await settings.getJson(key);
+      final decoded = raw == null ? null : jsonDecode(raw);
+      final shown = decoded is List
+          ? decoded.whereType<String>().toSet()
+          : <String>{};
+      await settings.setJson(
+        key,
+        jsonEncode(<String>[
+          for (final name in {...shown, ...milestones.map((m) => m.name)}) name,
+        ]),
+      );
+    } catch (_) {
+      // The chip was shown; a failed write only means it may repeat once.
+    }
+  }
+
+  /// The chip is on screen: now it may be marked as shown (once per load).
+  void _onMilestonesShown(List<Milestone> milestones) {
+    if (_milestonesPersisted || milestones.isEmpty) return;
+    _milestonesPersisted = true;
+    unawaited(_persistMilestones(milestones));
+  }
+
   Future<void> _loadChapterTitles() async {
-    final titles = await loadChapterTitles(loadSyllabusSeed);
-    if (!mounted || titles.isEmpty) return;
-    setState(() => _chapterTitles = titles);
+    try {
+      final titles = await loadChapterTitles(loadSyllabusSeed);
+      if (!mounted || titles.isEmpty) return;
+      setState(() => _chapterTitles = titles);
+    } catch (_) {
+      // Ids stay the fallback.
+    }
   }
 
   Future<ExamProgressReport> _load() async {
@@ -141,7 +178,8 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
   /// Reviews, practice and mocks count once each into the activity days;
   /// per-subject accuracy comes from the practice rows only (a mock's
   /// per-question rows are not in this store).
-  Future<WeeklyDigest> _loadDigest() async {
+  Future<({WeeklyDigest digest, String? chapterId, int wrong})>
+  _loadDigest() async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final from = today.subtract(const Duration(days: 6));
@@ -169,29 +207,32 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
         final byCount = b.value.compareTo(a.value);
         return byCount != 0 ? byCount : a.key.compareTo(b.key);
       });
-    final nextBestAction = misses.isEmpty
-        ? null
-        : 'Practise ${_chapterTitles[misses.first.key] ?? misses.first.key} '
-              'next: ${misses.first.value} wrong this week.';
-    return buildWeeklyDigest(
-      now: now,
-      reviews: reviews.length,
-      attemptRows: [
-        for (final attempt in practice)
-          if (!attempt.createdAt.isBefore(from))
-            (
-              subject: attempt.subject,
-              correct: attempt.correct,
-              partial: attempt.partialCredit,
-            ),
-      ],
-      activeDays: days.length,
-      nextBestAction: nextBestAction,
+    return (
+      digest: buildWeeklyDigest(
+        now: now,
+        reviews: reviews.length,
+        attemptRows: [
+          for (final attempt in practice)
+            if (!attempt.createdAt.isBefore(from))
+              (
+                subject: attempt.subject,
+                correct: attempt.correct,
+                partial: attempt.partialCredit,
+              ),
+        ],
+        activeDays: days.length,
+      ),
+      // Named in build, where the titles are known.
+      chapterId: misses.isEmpty ? null : misses.first.key,
+      wrong: misses.isEmpty ? 0 : misses.first.value,
     );
   }
 
   void _retry() {
-    setState(_startLoads);
+    setState(() {
+      _milestonesPersisted = false;
+      _startLoads();
+    });
   }
 
   @override
@@ -209,9 +250,6 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
             if (report == null) {
               return const Center(child: CircularProgressIndicator());
             }
-            if (report.isEmpty) {
-              return const _EmptyState();
-            }
             final recorded = report.recorded.toList(growable: false);
             return ListView(
               padding: const EdgeInsets.fromLTRB(
@@ -221,13 +259,21 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
                 FeatureMetrics.listBottom,
               ),
               children: [
-                for (var index = 0; index < recorded.length; index++) ...[
-                  if (index > 0) const SizedBox(height: FeatureMetrics.pageGap),
-                  _ExamProgressCard(
-                    progress: recorded[index],
-                    chapterTitles: _chapterTitles,
-                  ),
-                ],
+                // No practice or mock yet is not "nothing happened": the
+                // digest below still shows a review-only student their week
+                // (round-4 critic).
+                if (recorded.isEmpty)
+                  const _EmptyState()
+                else
+                  for (var index = 0; index < recorded.length; index++) ...[
+                    if (index > 0)
+                      const SizedBox(height: FeatureMetrics.pageGap),
+                    _ExamProgressCard(
+                      progress: recorded[index],
+                      chapterTitles: _chapterTitles,
+                      onPractise: widget.onPractise,
+                    ),
+                  ],
                 FutureBuilder<Map<String, MasteryState>>(
                   future: _mastery,
                   builder: (context, snapshot) {
@@ -252,23 +298,31 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
                     );
                   },
                 ),
-                FutureBuilder<WeeklyDigest>(
+                FutureBuilder<
+                  ({WeeklyDigest digest, String? chapterId, int wrong})
+                >(
                   future: _digest,
                   builder: (context, digestSnapshot) {
-                    final digest = digestSnapshot.data;
-                    if (digest == null) return const SizedBox.shrink();
+                    final data = digestSnapshot.data;
+                    if (data == null) return const SizedBox.shrink();
+                    final chapterId = data.chapterId;
                     return Padding(
                       padding: const EdgeInsets.only(
                         top: FeatureMetrics.pageGap,
                       ),
                       child: FutureBuilder<List<Milestone>>(
                         future: _milestones,
-                        builder: (context, milestoneSnapshot) =>
-                            _WeeklyDigestCard(
-                              digest: digest,
-                              milestones:
-                                  milestoneSnapshot.data ?? const <Milestone>[],
-                            ),
+                        builder: (context, milestoneSnapshot) => _WeeklyDigestCard(
+                          digest: data.digest,
+                          nextBestAction: chapterId == null
+                              ? null
+                              : 'Practise '
+                                    '${_chapterTitles[chapterId] ?? chapterId} '
+                                    'next: ${data.wrong} wrong this week.',
+                          milestones:
+                              milestoneSnapshot.data ?? const <Milestone>[],
+                          onMilestonesShown: _onMilestonesShown,
+                        ),
                       ),
                     );
                   },
@@ -285,12 +339,22 @@ class _ProgressReportScreenState extends State<ProgressReportScreen> {
 /// The last seven days in one honest card: real counts, per-subject
 /// accuracy and nothing that manufactures urgency (engagement brief §2).
 class _WeeklyDigestCard extends StatelessWidget {
-  const _WeeklyDigestCard({required this.digest, required this.milestones});
+  const _WeeklyDigestCard({
+    required this.digest,
+    required this.milestones,
+    required this.onMilestonesShown,
+    this.nextBestAction,
+  });
 
   final WeeklyDigest digest;
 
-  /// Milestones reached for the first time; already persisted as shown.
+  /// Resolved chapter title for the next-action line; null hides it.
+  final String? nextBestAction;
+
+  /// Milestones reached for the first time; persisted once the chip builds.
   final List<Milestone> milestones;
+
+  final void Function(List<Milestone> milestones) onMilestonesShown;
 
   @override
   Widget build(BuildContext context) {
@@ -339,7 +403,7 @@ class _WeeklyDigestCard extends StatelessWidget {
                   ),
                 ),
             ],
-            if (digest.nextBestAction case final action?)
+            if (nextBestAction case final action?)
               Padding(
                 padding: const EdgeInsets.only(top: FeatureMetrics.controlGap),
                 child: Text(
@@ -351,24 +415,14 @@ class _WeeklyDigestCard extends StatelessWidget {
                 ),
               ),
             // Real thresholds, celebrated once - no confetti economy
-            // (engagement brief §2). Persisted by the parent on load.
+            // (engagement brief §2). The shown set is persisted only after
+            // this widget actually builds the chips.
             if (milestones.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: FeatureMetrics.controlGap),
-                child: Wrap(
-                  key: const ValueKey('progress-milestones'),
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    for (final milestone in milestones)
-                      Chip(
-                        avatar: const Icon(
-                          Icons.emoji_events_outlined,
-                          size: 16,
-                        ),
-                        label: Text(milestone.label),
-                      ),
-                  ],
+                child: _MilestoneChips(
+                  milestones: milestones,
+                  onShown: onMilestonesShown,
                 ),
               ),
           ],
@@ -378,14 +432,64 @@ class _WeeklyDigestCard extends StatelessWidget {
   }
 }
 
+/// The milestone chips; reports the first build so the parent can persist
+/// them as shown (a milestone marked shown without being seen is lost).
+class _MilestoneChips extends StatefulWidget {
+  const _MilestoneChips({required this.milestones, required this.onShown});
+
+  final List<Milestone> milestones;
+  final void Function(List<Milestone> milestones) onShown;
+
+  @override
+  State<_MilestoneChips> createState() => _MilestoneChipsState();
+}
+
+class _MilestoneChipsState extends State<_MilestoneChips> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onShown(widget.milestones);
+  }
+
+  @override
+  void didUpdateWidget(covariant _MilestoneChips oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A Retry reloads the list in place: the new set must be persisted too.
+    if (!identical(oldWidget.milestones, widget.milestones) &&
+        widget.milestones.isNotEmpty) {
+      widget.onShown(widget.milestones);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      key: const ValueKey('progress-milestones'),
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        for (final milestone in widget.milestones)
+          Chip(
+            avatar: const Icon(Icons.emoji_events_outlined, size: 16),
+            label: Text(milestone.label),
+          ),
+      ],
+    );
+  }
+}
+
 /// One exam track's recorded stats.
 class _ExamProgressCard extends StatelessWidget {
   const _ExamProgressCard({
     required this.progress,
     required this.chapterTitles,
+    this.onPractise,
   });
 
   final ExamProgress progress;
+
+  /// Opens practice for a weak chapter; null keeps the list read-only.
+  final void Function(String chapterId, String title)? onPractise;
 
   /// Syllabus id -> chapter title (empty falls back to the id).
   final Map<String, String> chapterTitles;
@@ -475,41 +579,13 @@ class _ExamProgressCard extends StatelessWidget {
               if (progress.weakestChapters.isNotEmpty) ...[
                 const SizedBox(height: FeatureMetrics.pageGap),
                 const _BlockHeading('Weakest chapters'),
-                Column(
+                _WeakestChapters(
                   key: ValueKey('progress-report-weakest-$_bucketId'),
-                  children: [
-                    for (final entry in progress.weakestChapters.entries.take(
-                      3,
-                    ))
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              // A title, not the raw syllabus id.
-                              chapterTitles[entry.key] ?? entry.key,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: FeatureMetrics.controlGap),
-                          Text(
-                            '${entry.value} wrong',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                  ],
+                  bucketId: _bucketId,
+                  chapters: progress.weakestChapters,
+                  chapterTitles: chapterTitles,
+                  onPractise: onPractise,
                 ),
-                if (progress.weakestChapters.length > 3)
-                  Text(
-                    'Top 3 of ${progress.weakestChapters.length} chapters '
-                    'with wrong answers.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
               ],
             ],
             if (progress.mockCount > 0) ...[
@@ -550,6 +626,98 @@ class _ExamProgressCard extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The weakest chapters, three at a time; each row practises that chapter.
+///
+/// The list used to be static text, so the report named a problem it could
+/// not act on (round-4 critic).
+class _WeakestChapters extends StatefulWidget {
+  const _WeakestChapters({
+    super.key,
+    required this.bucketId,
+    required this.chapters,
+    required this.chapterTitles,
+    this.onPractise,
+  });
+
+  /// Exam bucket name, only to keep widget keys unique across cards.
+  final String bucketId;
+
+  /// Chapter id -> wrong answers, weakest first.
+  final Map<String, int> chapters;
+
+  /// Syllabus id -> chapter title (empty falls back to the id).
+  final Map<String, String> chapterTitles;
+
+  /// Opens practice for a chapter; null keeps the rows read-only.
+  final void Function(String chapterId, String title)? onPractise;
+
+  @override
+  State<_WeakestChapters> createState() => _WeakestChaptersState();
+}
+
+class _WeakestChaptersState extends State<_WeakestChapters> {
+  static const int _collapsed = 3;
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final entries = widget.chapters.entries.toList(growable: false);
+    final visible = _expanded
+        ? entries
+        : entries.take(_collapsed).toList(growable: false);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final entry in visible)
+          _row(theme, scheme, entry.key, entry.value),
+        if (entries.length > _collapsed)
+          TextButton(
+            key: const ValueKey('progress-weakest-more'),
+            onPressed: () => setState(() => _expanded = !_expanded),
+            child: Text(
+              _expanded ? 'Show fewer' : 'Show all ${entries.length}',
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _row(ThemeData theme, ColorScheme scheme, String id, int wrong) {
+    final title = widget.chapterTitles[id] ?? id;
+    final onPractise = widget.onPractise;
+    final row = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          const SizedBox(width: FeatureMetrics.controlGap),
+          Text(
+            '$wrong wrong',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+          if (onPractise != null)
+            Icon(Icons.chevron_right, size: 18, color: scheme.onSurfaceVariant),
+        ],
+      ),
+    );
+    if (onPractise == null) return row;
+    return InkWell(
+      key: ValueKey('progress-practise-${widget.bucketId}-$id'),
+      onTap: () => onPractise(id, title),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: row,
       ),
     );
   }
@@ -658,15 +826,15 @@ class _EmptyState extends StatelessWidget {
             Icon(Icons.insights_outlined, color: scheme.onSurfaceVariant),
             const SizedBox(height: FeatureMetrics.controlGap),
             Text(
-              'No progress recorded yet',
+              'No exam stats yet',
               key: const ValueKey('progress-report-empty'),
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: FeatureMetrics.controlGap),
             Text(
-              'Stats appear here once you practise questions or finish a '
-              'mock.',
+              'Practise questions or finish a mock and the exam cards appear '
+              'here; this week of reviews is below.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: scheme.onSurfaceVariant,
