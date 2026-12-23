@@ -30,6 +30,15 @@ Future<void> _pump(
 }
 
 void main() {
+  test('the test banner is never requested by a release build', () {
+    expect(usesTestAdUnit(release: true, unitId: kTestBannerAdUnitId), isTrue);
+    expect(
+      usesTestAdUnit(release: false, unitId: kTestBannerAdUnitId),
+      isFalse,
+    );
+    expect(usesTestAdUnit(release: true, unitId: 'ca-app-pub-1/2'), isFalse);
+  });
+
   test('the ad request caps content at PG and stays non-personalised', () {
     // The privacy-critical request settings were only comments (r102).
     final config = buildAdRequestConfiguration();

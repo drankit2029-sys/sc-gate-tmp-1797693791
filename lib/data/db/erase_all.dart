@@ -9,6 +9,8 @@
 /// question bank itself is content, not user data, so it stays.
 library;
 
+import 'package:drift/drift.dart';
+
 import 'app_database.dart';
 import 'capture_store.dart';
 
@@ -45,7 +47,14 @@ Future<String?> eraseAllUserData(
       await db.delete(db.questionAttempts).go();
       await db.delete(db.testSessions).go();
       await db.delete(db.topicStats).go();
-      await db.delete(db.settings).go();
+      // The question bank survives the wipe (it is app content, not the
+      // student's), so its metadata does too: deleting the pack stamps and
+      // the imported-pack ledger re-parsed every pack next launch and let
+      // the reconciliation retire the imported packs' questions while
+      // pack_questions was kept (r106 critic).
+      await (db.delete(
+        db.settings,
+      )..where((t) => t.key.like('bank.%').not())).go();
       // AUTOINCREMENT counters are metadata the VACUUM keeps: the highest id
       // ever used would survive "Delete all my data" without this (r96 panel).
       await db.customStatement('DELETE FROM sqlite_sequence');

@@ -19,6 +19,9 @@ import 'package:material_ui/material_ui.dart';
 import '../common/motion.dart';
 import 'consent.dart';
 
+/// Google's public test banner unit.
+const String kTestBannerAdUnitId = 'ca-app-pub-3940256099942544/6300978111';
+
 /// AdMob banner unit id.
 ///
 /// Defaults to Google's public test banner unit so debug builds never serve
@@ -26,8 +29,17 @@ import 'consent.dart';
 /// `--dart-define=ADMOB_BANNER_ID=ca-app-pub-.../...`.
 const String kDefaultBannerAdUnitId = String.fromEnvironment(
   'ADMOB_BANNER_ID',
-  defaultValue: 'ca-app-pub-3940256099942544/6300978111',
+  defaultValue: kTestBannerAdUnitId,
 );
+
+/// Whether [unitId] is the test banner while running a release build.
+///
+/// Pure so both cases are unit-tested: a release that was built without a
+/// real id must not request the test banner - it earns nothing and looks
+/// like a real ad to the student (r106 critic).
+@visibleForTesting
+bool usesTestAdUnit({required bool release, required String unitId}) =>
+    release && unitId == kTestBannerAdUnitId;
 
 /// Request configuration for a 13+ student audience.
 ///
@@ -212,6 +224,10 @@ class _StudyAdBannerState extends State<StudyAdBanner> {
     // on top (round 36 panel).
     final route = ModalRoute.of(context);
     if (_loadStarted || !widget.visible || route == null || !route.isCurrent) {
+      return;
+    }
+    // The test banner is never requested by a release build.
+    if (usesTestAdUnit(release: kReleaseMode, unitId: kDefaultBannerAdUnitId)) {
       return;
     }
     final retryAt = _retryAt;

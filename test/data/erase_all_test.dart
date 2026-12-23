@@ -133,6 +133,19 @@ void main() {
               updatedAt: now,
             ),
           );
+      // Bank metadata (pack stamps, the imported-pack ledger) belongs to the
+      // question bank, which erase keeps: it must survive too (r106 critic).
+      for (final key in <String>['bank.pack.seed', 'bank.filePacks']) {
+        await db
+            .into(db.settings)
+            .insert(
+              SettingsCompanion.insert(
+                key: key,
+                valueJson: '"kept"',
+                updatedAt: now,
+              ),
+            );
+      }
       // Seeded so the "kept" classification below is exercised, not
       // skipped on an empty table (r102 panel).
       await db
@@ -195,11 +208,21 @@ void main() {
       expect(await db.select(db.reviews).get(), isEmpty);
       expect(await db.select(db.progress).get(), isEmpty);
       expect(await db.select(db.attempts).get(), isEmpty);
-      expect(await db.select(db.settings).get(), isEmpty);
+      // Every personal setting goes; the bank's own metadata stays.
+      expect(
+        (await db.select(db.settings).get()).map((row) => row.key).toSet(),
+        <String>{'bank.pack.seed', 'bank.filePacks'},
+      );
       // Generic over every table: a table added later must be classified -
       // user content (erased) or deliberately kept - instead of silently
       // surviving erase-all (r95 panel).
-      const kept = <String>{'questions', 'pack_questions', 'entitlement'};
+      const kept = <String>{
+        'questions',
+        'pack_questions',
+        'entitlement',
+        // Classified by the settings assertion above.
+        'settings',
+      };
       for (final table in db.allTables) {
         final name = table.entityName;
         if (kept.contains(name)) continue;
