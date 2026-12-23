@@ -645,6 +645,9 @@ void main() {
       await tester.pump();
 
       expect(find.text('Daily goal: 30 questions'), findsOneWidget);
+      // The Today ring reads the same profile copy: a card-local save left
+      // its denominator at the old goal (round-4 critic).
+      expect(find.text('0 / 30 questions'), findsOneWidget);
       expect(
         (await loadExamProfile(SettingsRepository(db))).dailyQuestionGoal,
         30,

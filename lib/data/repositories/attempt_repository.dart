@@ -183,14 +183,16 @@ class AttemptRepository {
   /// questions.
   ///
   /// A quick log and a short OMR drill also carry a raw score, so "has a
-  /// score" counted them as a full mock (round-4 critic). The paper length is
-  /// read in SQL (the JSON blob never reaches Dart) and 50 is the floor below
-  /// every real paper (JEE Advanced is the shortest).
+  /// score" counted them as a full mock (round-4 critic). In-app paper
+  /// sittings are stored as `in-app` (not `mock`), so only the quick-log
+  /// tally is excluded; the paper length is read in SQL (the JSON blob never
+  /// reaches Dart) and 50 is the floor below every real paper (JEE Advanced
+  /// is the shortest).
   Future<int> countFullMocks() {
     return _db
         .customSelect(
           "SELECT COUNT(*) AS n FROM attempts "
-          "WHERE finished_at IS NOT NULL AND kind = 'mock' "
+          "WHERE finished_at IS NOT NULL AND kind != 'quick-log' "
           "AND COALESCE(json_array_length(results_json, '\$.per_question'), 0) "
           '>= 50',
           readsFrom: {_db.attempts},

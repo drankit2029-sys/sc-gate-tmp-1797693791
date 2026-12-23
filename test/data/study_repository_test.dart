@@ -845,6 +845,55 @@ void _attemptHistoryTests() {
 
       expect(rows.map((row) => row.sourceLabel), ['a2', 'a1']);
     });
+
+    test('only a finished full paper counts as a full mock', () async {
+      Future<void> add({
+        required String kind,
+        required int questions,
+        bool finished = true,
+      }) => repo.insertAttempt(
+        examConfig: 'neet',
+        sourceLabel: 'x',
+        sittingLabel: 'S',
+        kind: kind,
+        durationMin: 1,
+        startedAt: t,
+        finishedAt: finished ? t : null,
+        maxScore: 720,
+        rawScore: 0,
+        resultsJson: jsonEncode(
+          OmrResult(
+            rawScore: 0,
+            maxScore: questions * 4,
+            correct: 0,
+            wrong: 0,
+            unattempted: questions,
+            droppedAwarded: 0,
+            perQuestion: [
+              for (var i = 0; i < questions; i++)
+                QuestionResult(
+                  index: i,
+                  correct: null,
+                  given: null,
+                  expected: 1,
+                  dropped: false,
+                  marks: 0,
+                  syllabusItemId: 'x',
+                ),
+            ],
+            chapterBreakdown: const {},
+          ).toJson(),
+        ),
+        createdAt: t,
+      );
+
+      await add(kind: 'in-app', questions: 180); // a real paper
+      await add(kind: 'in-app', questions: 10); // a drill, not a paper
+      await add(kind: 'quick-log', questions: 180); // tallies, not a paper
+      await add(kind: 'in-app', questions: 180, finished: false);
+
+      expect(await repo.countFullMocks(), 1);
+    });
   });
 }
 
