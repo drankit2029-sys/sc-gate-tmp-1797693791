@@ -61,11 +61,16 @@ class _FakePurchaseStore implements PurchaseStore {
 
   Object? restoreFailure;
 
+  /// When set, the restore answer waits on it (a slow store query).
+  Completer<void>? restoreGate;
+
   @override
   Future<void> restorePurchases() async {
     restoreCalls++;
     final failure = restoreFailure;
     if (failure != null) throw failure;
+    final gate = restoreGate;
+    if (gate != null) await gate.future;
     // The real plugin always delivers the query's answer, empty included.
     final purchase = restorePurchase;
     _purchases.add(purchase == null ? const <StorePurchase>[] : [purchase]);
@@ -385,6 +390,43 @@ void main() {
     expect((await _entitlement(db)).oneTimeUnlockOwned, isTrue);
     expect(owner.currentState, isA<PurchaseOwned>());
     await owner.dispose();
+  });
+
+  test('a billing error ahead of the restore answer does not latch', () async {
+    // The Android plugin can emit an empty-product-id error BEFORE the
+    // restore query answers. That batch is not the answer: consuming it
+    // cancelled the timeout and left the UI in PurchaseRestoring forever
+    // (round-4 panel).
+    store.restoreGate = Completer<void>();
+    final restoring = PurchaseService(
+      entitlementWriter: EntitlementWriter(db),
+      store: store,
+      premiumEnabled: true,
+      isSupportedPlatform: () => true,
+      restoreTimeout: const Duration(seconds: 5),
+    );
+    await restoring.init();
+    final restoreFuture = restoring.restore();
+    await _settle();
+    expect(restoring.currentState, isA<PurchaseRestoring>());
+
+    store.emitAll(const <StorePurchase>[
+      StorePurchase(
+        productId: '',
+        status: StorePurchaseStatus.error,
+        errorMessage: 'Billing unavailable',
+      ),
+    ]);
+    await _settle();
+    // Still waiting for the real answer - not latched, not resolved early.
+    expect(restoring.currentState, isA<PurchaseRestoring>());
+
+    store.restoreGate!.complete();
+    await restoreFuture;
+    await _settle();
+
+    expect(restoring.currentState, isA<PurchaseAvailable>());
+    await restoring.dispose();
   });
 
   test('a non-owner restore resolves on the answer, not the timeout', () async {

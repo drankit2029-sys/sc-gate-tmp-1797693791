@@ -642,7 +642,10 @@ class PurchaseService implements PurchaseController {
     // Only a batch during the restore UI can be the answer; anything later
     // must not revoke (round 31 panel).
     final restoring = _restoreAwaitingAnswer && _current is PurchaseRestoring;
-    _restoreAwaitingAnswer = false;
+    // The awaiting flag is cleared only when this batch actually answers
+    // (see the tail): a non-answer batch (an empty-product-id error ahead
+    // of the store's answer) must leave the timeout armed, or the UI latches
+    // in PurchaseRestoring with no timer and no action (round-4 panel).
     // Only an owned-list answer - empty, or entries the store considers
     // purchased - proves what the account owns. A cancel/error/pending event
     // is not a revocation: it must also cancel a revoke confirmation armed
@@ -657,6 +660,7 @@ class PurchaseService implements PurchaseController {
       _revokeConfirm = null;
     }
     var deliveredOurSku = false;
+    var resolvedOurSku = false;
     for (final purchase in purchases) {
       final ours = purchase.productId == _productId;
       // A user cancel or a billing error can arrive with an EMPTY product id
@@ -671,6 +675,7 @@ class PurchaseService implements PurchaseController {
               purchase.status == StorePurchaseStatus.error);
       // Never grant a different SKU than the one this service manages.
       if (!ours && !resolvesInFlight) continue;
+      resolvedOurSku = true;
       // The store answered: the purchase watchdog is moot.
       _clearPurchaseTimer();
       if (ours) deliveredOurSku = true;
@@ -715,8 +720,10 @@ class PurchaseService implements PurchaseController {
           break;
       }
     }
-    if (restoring) {
-      // The store answered: the outer "no answer" timeout is moot.
+    if (restoring && (answeredOwnedList || resolvedOurSku)) {
+      // The store answered (an owned-list batch, or one that resolved our
+      // SKU): the outer "no answer" timeout is moot. A batch that did
+      // neither keeps the timer armed so the timeout resolves the restore.
       _restoreTimer?.cancel();
       _restoreTimer = null;
       _restoreAwaitingAnswer = false;
