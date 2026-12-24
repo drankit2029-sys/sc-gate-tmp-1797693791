@@ -426,6 +426,29 @@ void main() {
     expect(byQuestion['q2']!.score, 0);
   });
 
+  test('v14 -> v15 adds the questions format_code column', () async {
+    // The guarded ALTER branch: the v1-chain fixture creates questions with
+    // the current definition (column already present), so only a v14-shaped
+    // file exercises the ADD COLUMN (round-4 panel).
+    final file = File('${tempDir.path}/v14.sqlite');
+    final seeded = AppDatabase(NativeDatabase(file));
+    await seeded.customSelect('SELECT 1').get();
+    await seeded.customStatement(
+      'ALTER TABLE questions DROP COLUMN format_code',
+    );
+    await seeded.customStatement('PRAGMA user_version = 14');
+    await seeded.close();
+
+    final upgraded = AppDatabase(NativeDatabase(file));
+    addTearDown(upgraded.close);
+
+    final info = await upgraded
+        .customSelect('PRAGMA table_info(questions)')
+        .get();
+    final names = {for (final row in info) row.read<String>('name')};
+    expect(names, contains('format_code'));
+  });
+
   test('v6 -> v7 adds the bank sampling indexes', () async {
     final file = File('${tempDir.path}/v6.sqlite');
     final seeded = AppDatabase(NativeDatabase(file));

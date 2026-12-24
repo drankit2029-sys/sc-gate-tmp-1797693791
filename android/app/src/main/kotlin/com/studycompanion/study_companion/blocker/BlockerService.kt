@@ -74,6 +74,12 @@ class BlockerService : Service() {
     private var overlayPackage: String? = null
     private var blockedPackages: Set<String> = emptySet()
     private var foregroundPackage: String? = null
+
+    /// Whether [foregroundPackage] came from the aggregated-stats fallback
+    /// rather than a resume event. A fallback pick is tentative: the sliding
+    /// event window may never correct it while the student stays in one app,
+    /// so it is re-derived every tick instead of sticking (round-4 panel).
+    private var foregroundFromFallback = false
     private var lastQueryEnd = 0L
     private var screenInteractive = true
     private var stopped = false
@@ -276,6 +282,7 @@ class BlockerService : Service() {
         }
 
         var latest = foregroundPackage
+        var fromFallback = foregroundFromFallback
         var latestStamp = 0L
         // ACTIVITY_RESUMED (API 29+) is documented as the same event value as
         // the older MOVE_TO_FOREGROUND, so one constant works on every API.
@@ -290,6 +297,7 @@ class BlockerService : Service() {
                         if (event.timeStamp >= latestStamp) {
                             latestStamp = event.timeStamp
                             latest = event.packageName
+                            fromFallback = false
                         }
                     }
                     UsageEvents.Event.SCREEN_NON_INTERACTIVE,
@@ -303,16 +311,26 @@ class BlockerService : Service() {
         }
         lastQueryEnd = end
 
-        if (latest == null) {
+        if (latest == null || fromFallback) {
             // No resume event in the lookback window (e.g. the blocked app was
             // already open when the service started): fall back to the most
-            // recently used package from the aggregated stats.
-            latest = manager.queryUsageStats(
+            // recently used package from the aggregated stats. Re-derived
+            // every tick while it stays a fallback, and restricted to uses
+            // inside the lookback: a stale cached pick could otherwise keep
+            // the overlay over the wrong (unblocked) app indefinitely while
+            // the student sits in it (round-4 panel).
+            val candidate = manager.queryUsageStats(
                 UsageStatsManager.INTERVAL_DAILY,
                 end - INITIAL_LOOKBACK_MS,
                 end,
-            )?.maxByOrNull { it.lastTimeUsed }?.packageName
+            )?.filter { it.lastTimeUsed >= begin }
+                ?.maxByOrNull { it.lastTimeUsed }
+            if (candidate != null) {
+                latest = candidate.packageName
+                fromFallback = true
+            }
         }
+        foregroundFromFallback = fromFallback
         return latest
     }
 
