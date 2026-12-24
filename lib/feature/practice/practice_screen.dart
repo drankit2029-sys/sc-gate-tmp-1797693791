@@ -277,18 +277,20 @@ class _PracticeScreenState extends State<PracticeScreen>
     );
   }
 
-  /// Imports a question pack the student picked from storage.
+  /// Imports question packs the student picked from storage.
   ///
-  /// The bundled bank stays untouched: the pack is additive and remembered
-  /// by the loader, so the next reconciliation keeps it. This is how a bank
-  /// larger than the APK reaches the app.
+  /// The bundled bank stays untouched: packs are additive and remembered
+  /// by the loader, so the next reconciliation keeps them. This is how a
+  /// bank larger than the APK reaches the app: the full ~2M-question bank
+  /// arrives as per-chapter packs (tool/split_pack_by_chapter.py) and is
+  /// imported in as many picks as the student wants to make.
   Future<void> _importPack() async {
     final List<PlatformFile> picked;
     try {
       picked = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: const <String>['json'],
-        dialogTitle: 'Choose a question pack',
+        dialogTitle: 'Choose question pack(s)',
       );
     } catch (error) {
       // A missing platform channel must say so, not crash the tap.
@@ -300,53 +302,86 @@ class _PracticeScreenState extends State<PracticeScreen>
       return;
     }
     if (picked.isEmpty || !mounted) return;
+    setState(() => _loading = true);
+    var inserted = 0;
+    var skipped = 0;
+    var imported = 0;
+    String? firstFailure;
+    for (final file in picked) {
+      if (!mounted) return;
+      final outcome = await _importOnePack(file);
+      final error = outcome.error;
+      if (error == null) {
+        inserted += outcome.insertedCount;
+        skipped += outcome.skippedCount;
+        imported++;
+      } else {
+        firstFailure ??= '${file.name}: $error';
+      }
+    }
+    if (!mounted) return;
+    final message = imported == 0
+        ? 'Import failed: ${firstFailure ?? 'nothing was imported.'}'
+        : 'Imported $inserted question(s) from $imported pack(s)'
+              '${skipped == 0 ? '' : ', skipped $skipped'}'
+              '${firstFailure == null ? '' : '; also $firstFailure'}.';
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+    await _load();
+  }
+
+  /// Imports one picked pack; never throws (the caller loops over picks).
+  Future<({int insertedCount, int skippedCount, String? error})> _importOnePack(
+    PlatformFile file,
+  ) async {
     // XFile reads work on every platform (path, blob or data URI).
-    final xFile = picked.single.xFile;
+    final xFile = file.xFile;
     final int length;
     try {
       length = await xFile.length();
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Could not read it: $error')));
-      }
-      return;
-    }
-    if (!mounted) return;
-    if (length > QuestionPackLoader.maxFilePackBytes) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('That pack is too large to import.')),
+      return (
+        insertedCount: 0,
+        skippedCount: 0,
+        error: 'Could not read it: $error',
       );
-      return;
+    }
+    if (length > QuestionPackLoader.maxFilePackBytes) {
+      return (
+        insertedCount: 0,
+        skippedCount: 0,
+        error:
+            'pack is larger than '
+            '${QuestionPackLoader.maxFilePackBytes ~/ (1024 * 1024)} MB',
+      );
     }
     final String raw;
     try {
       raw = await xFile.readAsString();
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Could not read it: $error')));
-      }
-      return;
-    }
-    setState(() => _loading = true);
-    String message;
-    try {
-      final result = await _loader.loadFile(
-        packId: picked.single.name,
-        raw: raw,
+      return (
+        insertedCount: 0,
+        skippedCount: 0,
+        error: 'Could not read it: $error',
       );
-      message = result.packErrors.isNotEmpty
-          ? 'Import failed: ${result.packErrors.values.first}'
-          : 'Imported ${result.inserted} question(s)'
-                '${result.errors.isEmpty ? '' : ', skipped ${result.errors.length}'}.';
-    } catch (error) {
-      message = 'Import failed: $error';
     }
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
-    await _load();
+    try {
+      final result = await _loader.loadFile(packId: file.name, raw: raw);
+      if (result.packErrors.isNotEmpty) {
+        return (
+          insertedCount: 0,
+          skippedCount: 0,
+          error: result.packErrors.values.first,
+        );
+      }
+      return (
+        insertedCount: result.inserted,
+        skippedCount: result.errors.length,
+        error: null,
+      );
+    } catch (error) {
+      return (insertedCount: 0, skippedCount: 0, error: '$error');
+    }
   }
 
   Future<void> _load() async {
