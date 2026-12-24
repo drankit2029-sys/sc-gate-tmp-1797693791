@@ -68,16 +68,15 @@ class ReviewSession {
   /// "Again" can be reviewed again once it is due again later.
   final Set<int> _gradedCardIds = <int>{};
 
-  /// The due date each graded card had when it was graded. A later emission
-  /// with a DIFFERENT due date is a real reschedule ("Again" puts the card
-  /// back in learning); the same due date is a stale snapshot taken before
-  /// the grade was persisted (r95 panel).
-  final Map<int, DateTime?> _gradedDueAt = <int, DateTime?>{};
-
-  /// The due date each graded card had AFTER the grade, when the caller knew
-  /// it. Equality with this value identifies the database's fresh emission
-  /// even when "Again" moved it EARLIER than the pre-grade due (r104 panel).
-  final Map<int, DateTime> _gradedDueAfter = <int, DateTime>{};
+  /// Due dates around each grade of a card, newest last.
+  ///
+  /// A later emission with a DIFFERENT due date is a real reschedule ("Again"
+  /// puts the card back in learning); the same due date is a stale snapshot
+  /// taken before the grade was persisted (r95 panel). A stack, because Undo
+  /// rolls back only its own grade: dropping the whole entry stranded a card
+  /// that had been graded twice (round-4 panel).
+  final Map<int, List<({DateTime? before, DateTime? after})>> _gradeDue =
+      <int, List<({DateTime? before, DateTime? after})>>{};
 
   /// Cards graded at least once in this sitting and not undone. Never pruned
   /// by [sync] (cleared only on a genuine restart) so a plan-pinned card that
@@ -167,8 +166,8 @@ class ReviewSession {
     // due date EARLIER for a plan-pinned card served before its due date,
     // and the old forward-only rule then suppressed it for the whole
     // sitting (r104 panel).
-    _gradedDueAt[graded.cardId] = graded.dueAt;
-    if (dueAfter != null) _gradedDueAfter[graded.cardId] = dueAfter;
+    (_gradeDue[graded.cardId] ??= <({DateTime? before, DateTime? after})>[])
+        .add((before: graded.dueAt, after: dueAfter));
     _gradedEverIds.add(graded.cardId);
     _gradeCounts.update(graded.cardId, (n) => n + 1, ifAbsent: () => 1);
     _gradedCount++;
@@ -195,18 +194,19 @@ class ReviewSession {
     // check off it made an "Again" card look permanently ungraded-and-
     // suppressed and it never rejoined (r96 panel).
     if (!_gradedEverIds.contains(item.cardId)) return false;
-    // containsKey, not a null check: a never-reviewed card was graded with a
-    // null due date, and `gradedDue != null` then said "not rescheduled"
-    // forever, so its fresh emission was suppressed (r99 panel).
-    if (!_gradedDueAt.containsKey(item.cardId)) return false;
+    // The latest grade's entry, not a null check: a never-reviewed card was
+    // graded with a null due date, and `gradedDue != null` then said "not
+    // rescheduled" forever, so its fresh emission was suppressed (r99 panel).
+    final history = _gradeDue[item.cardId];
+    if (history == null || history.isEmpty) return false;
     // The database's fresh scheduling is the stored post-grade due: equal to
     // it, and the grade actually MOVED the date. A forward-only rule missed a
     // plan-pinned "Again" that moves it earlier (r104 panel); pure equality
     // would re-admit a stale snapshot whose due never changed (r95 panel).
     final due = item.dueAt;
     if (due == null) return false;
-    final before = _gradedDueAt[item.cardId];
-    final after = _gradedDueAfter[item.cardId];
+    final before = history.last.before;
+    final after = history.last.after;
     if (after == null) return before == null || before.isBefore(due);
     return due == after && after != before;
   }
@@ -216,8 +216,16 @@ class ReviewSession {
   /// it so it can be reviewed again in this sitting.
   void unmark(ReviewItem item) {
     final wasSuppressed = _gradedCardIds.remove(item.cardId);
-    _gradedDueAt.remove(item.cardId);
-    _gradedDueAfter.remove(item.cardId);
+    // Pop only this grade's due entry: an earlier grade of the same card
+    // keeps the bookkeeping its suppression depends on.
+    final history = _gradeDue[item.cardId];
+    if (history != null) {
+      if (history.length > 1) {
+        history.removeLast();
+      } else {
+        _gradeDue.remove(item.cardId);
+      }
+    }
     final grades = _gradeCounts[item.cardId] ?? 0;
     final wasEver = _gradedEverIds.contains(item.cardId);
     if (grades > 1) {

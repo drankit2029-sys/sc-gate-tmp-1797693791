@@ -58,6 +58,23 @@ void main() {
     expect(await quarantineLocalDatabase(), isNull);
   });
 
+  test('detects and clears quarantined copies, never other files', () async {
+    final sep = Platform.pathSeparator;
+    final copy = File('${temp.path}${sep}study_companion.sqlite.corrupt-a');
+    await copy.writeAsString('old profile');
+    final other = File('${temp.path}${sep}notes.txt');
+    await other.writeAsString('keep me');
+
+    // The startup capture sweep and the backup image sweep both gate on this.
+    expect(await hasQuarantinedDatabases(), isTrue);
+
+    // 0 copies failed to delete; the unrelated file survives.
+    expect(await clearQuarantinedDatabases(), 0);
+    expect(await copy.exists(), isFalse);
+    expect(await other.exists(), isTrue);
+    expect(await hasQuarantinedDatabases(), isFalse);
+  });
+
   test('opens a real sqlite file in the support dir', () async {
     final result = await openAppDatabase();
     addTearDown(result.db.close);

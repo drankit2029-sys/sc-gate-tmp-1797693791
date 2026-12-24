@@ -35,6 +35,7 @@ import '../../core/fsrs/fsrs.dart';
 import '../../core/import/json_depth.dart';
 import '../db/erase_all.dart';
 import '../db/app_database.dart';
+import '../db/db_opener_native.dart' show hasQuarantinedDatabases;
 import 'backup_archive.dart';
 
 part 'backup_apply.dart';

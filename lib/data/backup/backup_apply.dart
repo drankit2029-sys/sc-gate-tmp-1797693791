@@ -222,7 +222,22 @@ extension BackupApply on BackupService {
     // (round 31 panel: a sweep error reported failure and left the DB
     // replaced with dangling image paths).
     String? leftoverWarning;
+    // The startup capture sweep has the same guard: a quarantined database
+    // kept for recovery still references its photos, and deleting them here
+    // would silently strip the copy the reset promised to keep (round-4
+    // panel). An unreadable support directory keeps the old sweep behaviour.
+    var quarantined = false;
     if (preExistingFiles.isNotEmpty) {
+      try {
+        quarantined = await hasQuarantinedDatabases();
+      } catch (_) {
+        quarantined = false;
+      }
+    }
+    if (preExistingFiles.isNotEmpty && quarantined) {
+      leftoverWarning =
+          'old images were kept: a quarantined database may still need them';
+    } else if (preExistingFiles.isNotEmpty) {
       var undeleted = 0;
       try {
         final referenced = <String>{

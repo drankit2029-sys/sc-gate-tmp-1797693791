@@ -441,6 +441,48 @@ void main() {
     expect(keys, contains('reminder.enabled'));
   });
 
+  test(
+    'the imported-pack ledger stays device-local across a restore',
+    () async {
+      final t = DateTime.utc(2026, 1, 2);
+      await db
+          .into(db.settings)
+          .insert(
+            SettingsCompanion.insert(
+              key: 'bank.filePacks',
+              valueJson: '["pack-from-this-device"]',
+              updatedAt: t,
+            ),
+          );
+
+      final zip = await BackupService(db).exportAll(outDir: tempDir);
+      final freshDb = AppDatabase(NativeDatabase.memory());
+      addTearDown(freshDb.close);
+      await freshDb
+          .into(freshDb.settings)
+          .insert(
+            SettingsCompanion.insert(
+              key: 'bank.filePacks',
+              valueJson: '["pack-imported-here"]',
+              updatedAt: t,
+            ),
+          );
+
+      await BackupService(freshDb).importAll(
+        zipFile: zip,
+        filesDir: Directory('${tempDir.path}/restored-ledger'),
+      );
+
+      // The bank tables are not in the zip, so the ledger must describe THIS
+      // device: a restored foreign ledger would make the next loader retire
+      // the packs this device actually imported (round-4 panel).
+      final row = await (freshDb.select(
+        freshDb.settings,
+      )..where((r) => r.key.equals('bank.filePacks'))).getSingle();
+      expect(row.valueJson, '["pack-imported-here"]');
+    },
+  );
+
   test('watchDueCards excludes future and null due dates', () async {
     final now = DateTime.utc(2026, 5, 1, 10);
     await db

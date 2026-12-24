@@ -178,7 +178,12 @@ bool _isDeviceLocalSetting(String key) =>
     // Pack stamps are a cache of what this install already parsed: the
     // questions table is not backed up, so a restored stamp would make the
     // loader skip a pack whose rows do not exist (practice opens empty).
-    key.startsWith('bank.pack.');
+    key.startsWith('bank.pack.') ||
+    // The imported-pack ledger describes the local bank, which is not in the
+    // zip. Restored from another device it claims packs whose rows were never
+    // imported, and the next loader retire deletes the packs this device did
+    // import (round-4 panel). Device-local like the stamps.
+    key == 'bank.filePacks';
 
 /// A settings row as exported: draft image handles are stripped (they point
 /// at the exporting device and the import discards them anyway).

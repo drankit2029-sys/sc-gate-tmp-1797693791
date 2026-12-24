@@ -344,6 +344,70 @@ void main() {
     await _unmount(tester);
   });
 
+  testWidgets('the weakest list expands past three', (tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    for (var i = 0; i < 4; i++) {
+      await _seedQuestionAttempt(
+        db,
+        exam: 'NEET',
+        chapterId: 'weak-$i',
+        correct: false,
+      );
+    }
+    await _pumpReport(tester, db);
+
+    expect(find.text('Show all 4'), findsOneWidget);
+    expect(find.text('weak-3'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('progress-weakest-more')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Show fewer'), findsOneWidget);
+    expect(find.text('weak-3'), findsOneWidget);
+    await _unmount(tester);
+  });
+
+  testWidgets('a milestone is persisted only once its chip is built', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final cardId = await CardRepository(db).insertCard(front: 'F', back: 'B');
+    for (var i = 0; i < 100; i++) {
+      await db
+          .into(db.reviews)
+          .insert(
+            ReviewsCompanion.insert(
+              cardId: cardId,
+              reviewedAt: DateTime.now().subtract(Duration(minutes: i)),
+              rating: 3,
+              elapsedDays: 1,
+              scheduledDaysBefore: 1,
+              stabilityAfter: 2,
+              difficultyAfter: 5,
+              stateAfter: 'review',
+            ),
+          );
+    }
+    await _pumpReport(tester, db);
+    // The chip persists in a post-frame callback, then writes to settings.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('progress-milestones')), findsOneWidget);
+    expect(
+      await SettingsRepository(db).getJson('engagement.milestonesShown'),
+      contains('hundredReviews'),
+    );
+    await _unmount(tester);
+  });
+
   testWidgets('an unscored mock is counted but never shown as best', (
     tester,
   ) async {

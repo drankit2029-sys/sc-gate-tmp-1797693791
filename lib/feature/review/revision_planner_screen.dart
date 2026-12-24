@@ -137,6 +137,11 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
 
   int _budgetMinutes = 30;
   bool _loading = true;
+
+  /// A sitting is being pushed: a second tap during the route transition
+  /// would stack two ReviewScreens over the same plan and grade a card twice
+  /// (round-4 panel).
+  bool _opening = false;
   Object? _error;
   List<PlannerCard> _cards = const <PlannerCard>[];
   SyllabusSeed? _seed;
@@ -633,6 +638,7 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
   /// into a 500-item sitting (r89 panel). New cards stay in the normal queue;
   /// the drill is a short burst, so the list is also capped.
   Future<void> _drill(ChapterRevisionRisk risk) async {
+    if (_opening) return;
     final now = _now();
     // A chapterless card stores a null syllabus id but is shown under the
     // empty "Other" chapter, so match null there (r95 panel).
@@ -675,11 +681,17 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       );
       return;
     }
-    await onDrill(context, ids);
+    _opening = true;
+    try {
+      await onDrill(context, ids);
+    } finally {
+      _opening = false;
+    }
     if (mounted) await _load();
   }
 
   Future<void> _startReview() async {
+    if (_opening) return;
     // The plan's own order is what the student saw: serve exactly those cards
     // first. Recompute it here so a stale button cannot start an old plan.
     final plan = buildRevisionPlan(
@@ -702,7 +714,12 @@ class _RevisionPlannerScreenState extends State<RevisionPlannerScreen> {
       );
       return;
     }
-    await onOpen(context, plannedCardIds);
+    _opening = true;
+    try {
+      await onOpen(context, plannedCardIds);
+    } finally {
+      _opening = false;
+    }
     if (mounted) await _load();
   }
 

@@ -421,6 +421,39 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a refused export is shown but never recorded as a backup', (
+    tester,
+  ) async {
+    final purchase = FakePurchaseController(const PurchaseOwned());
+    addTearDown(purchase.dispose);
+    await _pumpSettings(
+      tester,
+      purchase: purchase,
+      backup: SettingsBackupActions(
+        exportBackup: () async =>
+            '$backupNotSavedPrefix - this backup is 200 MiB, larger than the '
+            '128 MiB limit',
+        pickBackupFile: () async => null,
+        importBackup: (_) async => '',
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('settings-export')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings-export-confirm')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // The explanation is shown, but the caption must not claim a backup that
+    // was refused (it once did - r91 panel).
+    expect(find.textContaining(backupNotSavedPrefix), findsOneWidget);
+    expect(find.textContaining('Last backup:'), findsNothing);
+
+    // Let the snackbar's auto-hide timer fire so no timer is pending.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('import asks for confirmation before replacing data', (
     tester,
   ) async {

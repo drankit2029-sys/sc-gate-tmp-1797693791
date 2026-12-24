@@ -134,6 +134,33 @@ void main() {
       expect(session.isGraded(1), isFalse);
     });
 
+    test('undoing a second grade restores the first grade due bookkeeping', () {
+      final session = ReviewSession([_item(1)]);
+      // Again on a never-reviewed card: due moves to its first learning step.
+      session.grade(Rating.again, dueAfter: DateTime.utc(2026, 1, 1, 0, 1));
+      // It rejoins and is graded Good.
+      final second = session.grade(
+        Rating.good,
+        item: _item(1, dueAt: DateTime.utc(2026, 1, 1, 0, 1)),
+        dueAfter: DateTime.utc(2026, 1, 4),
+      )!;
+
+      session.unmark(second.item);
+
+      // The Again grade still stands, so its post-grade due is the one the
+      // database will emit. Dropping the whole entry made isRescheduled false
+      // and stranded the card for the rest of the sitting (round-4 panel).
+      expect(
+        session.isRescheduled(_item(1, dueAt: DateTime.utc(2026, 1, 1, 0, 1))),
+        isTrue,
+      );
+      // The undone Good's due is not a real scheduling any more.
+      expect(
+        session.isRescheduled(_item(1, dueAt: DateTime.utc(2026, 1, 4))),
+        isFalse,
+      );
+    });
+
     test('a plan-pinned card graded Again rejoins with its earlier due', () {
       // Served early by the planner, so its due is tomorrow. "Again" moves
       // it to a learning step TODAY - earlier than the pre-grade due - and

@@ -301,6 +301,15 @@ class Scheduler {
         'weights must be finite',
       );
     }
+    // Every FSRS-6 weight is a non-negative magnitude (decay is applied as
+    // -w20); a negative one silently inverts its term (round-4 panel).
+    if (this.parameters.any((w) => w < 0)) {
+      throw ArgumentError.value(
+        this.parameters,
+        'parameters',
+        'weights must not be negative',
+      );
+    }
     // The forgetting curve is (1 + factor*t/S)^decay with decay = -w20:
     // w20 <= 0 makes the curve flat or increasing, so every scheduled
     // interval silently collapses. Only the mathematically required sign is
@@ -446,6 +455,11 @@ class Scheduler {
     var days =
         (stability / _factor) *
         (math.pow(desiredRetention, 1 / _decay).toDouble() - 1);
+    // An out-of-range weight or a corrupt stored stability can overflow the
+    // arithmetic to infinity, and round() on that THROWS, killing the whole
+    // queue. Cap instead: the maximum interval is the honest answer for an
+    // absurdly large stability.
+    if (!days.isFinite) return days.isNegative ? 1 : maximumIntervalDays;
     days = days.round().toDouble();
     if (days < 1) days = 1;
     if (days > maximumIntervalDays) days = maximumIntervalDays.toDouble();
