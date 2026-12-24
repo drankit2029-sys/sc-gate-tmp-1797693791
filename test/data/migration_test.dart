@@ -156,8 +156,9 @@ Future<File> _writeV1Database(
   String reviewStateAfter = 'review',
   int reviewRating = 3,
   String cardType = 'mistake',
+  String name = 'v1.sqlite',
 }) async {
-  final file = File('${dir.path}/v1.sqlite');
+  final file = File('${dir.path}/$name');
   final db = AppDatabase(NativeDatabase(file));
   try {
     // Materialise the file; onCreate runs at the current schemaVersion.
@@ -300,6 +301,33 @@ void main() {
       );
     },
   );
+
+  test('the v1 -> v2 backfill counts only post-graduation lapses', () async {
+    // A lapse is Again AFTER graduation. v1 stored state_after as a JSON
+    // snapshot (both spellings occur), and matching only the bare phase name
+    // left every real v1 lapse uncounted (round-4 panel).
+    const cases = <(int rating, String stateAfter, int lapses)>[
+      (1, '{"phase":"relearning","step":0}', 1),
+      (1, '{"phase": "relearning", "step": 0}', 1),
+      (1, 'relearning', 1),
+      (1, 'learning', 0), // Again while learning is not a lapse
+      (3, 'relearning', 0), // not an Again at all
+    ];
+    for (var i = 0; i < cases.length; i++) {
+      final (rating, stateAfter, expected) = cases[i];
+      final file = await _writeV1Database(
+        tempDir,
+        name: 'lapse-$i.sqlite',
+        reviewRating: rating,
+        reviewStateAfter: stateAfter,
+      );
+      final db = AppDatabase(NativeDatabase(file));
+      final card = await db.select(db.cards).getSingle();
+      expect(card.lapses, expected, reason: 'case $i: $stateAfter');
+      expect(card.reps, 1, reason: 'case $i');
+      await db.close();
+    }
+  });
 
   test('a v1 card with an unknown type is mapped, then checked', () async {
     final file = await _writeV1Database(tempDir, cardType: 'bogus');
