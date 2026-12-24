@@ -60,11 +60,13 @@ final class FsrsParameterSet {
   final String version;
 
   /// Only the FSRS-6 set schedules in this build, and only when the
-  /// scheduler would accept it: w20 is the decision decay and must be
-  /// positive (a 21-weight preset with w20 <= 0 was shown as usable while
-  /// [Scheduler] rejected it - r105 panel).
+  /// scheduler would accept it: right length, finite, and every weight
+  /// inside its py-fsrs bound (a preset Scheduler rejected was once shown
+  /// as usable - r105 panel).
   bool get canSchedule =>
-      weights.length == Fsrs6.defaultWeights.length && weights.last > 0;
+      weights.length == Fsrs6.defaultWeights.length &&
+      weights.every((w) => w.isFinite) &&
+      Fsrs6.outOfBoundsWeights(weights).isEmpty;
 
   /// What the UI shows: a scheduling notice for every set that cannot run.
   String get notice => canSchedule
@@ -89,6 +91,66 @@ abstract final class Fsrs6 {
     0.6014, 1.8729, // w15 hard penalty, w16 easy bonus
     0.5425, 0.0912, 0.0658, // w17..w19: short-term (same-day) stability
     0.1542, // w20: forgetting-curve decay
+  ];
+
+  /// py-fsrs `LOWER_BOUNDS_PARAMETERS` / `UPPER_BOUNDS_PARAMETERS`
+  /// (fsrs/scheduler.py). Out-of-range weights are mathematically unsafe,
+  /// not cosmetic: w7 > 1 extrapolates the difficulty mean reversion and
+  /// outsized stability weights overflow the interval arithmetic
+  /// (round-4 panel).
+  static const List<double> lowerBounds = <double>[
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    1.0,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    0.001,
+    0.001,
+    0.001,
+    0.001,
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0,
+    0.0,
+    0.1,
+  ];
+
+  static const List<double> upperBounds = <double>[
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    10.0,
+    4.0,
+    4.0,
+    0.75,
+    4.5,
+    0.8,
+    3.5,
+    5.0,
+    0.25,
+    0.9,
+    4.0,
+    1.0,
+    6.0,
+    2.0,
+    2.0,
+    0.8,
+    0.8,
+  ];
+
+  /// Indices of the weights outside their py-fsrs bounds (empty = valid).
+  /// Callers must check finiteness first: NaN comparisons are all false.
+  static List<int> outOfBoundsWeights(List<double> weights) => <int>[
+    for (var i = 0; i < weights.length; i++)
+      if (weights[i] < lowerBounds[i] || weights[i] > upperBounds[i]) i,
   ];
 
   static const double minDesiredRetention = 0.85;
@@ -301,24 +363,16 @@ class Scheduler {
         'weights must be finite',
       );
     }
-    // Every FSRS-6 weight is a non-negative magnitude (decay is applied as
-    // -w20); a negative one silently inverts its term (round-4 panel).
-    if (this.parameters.any((w) => w < 0)) {
+    // Per-weight py-fsrs bounds. This subsumes the old sign checks: w20's
+    // lower bound 0.1 keeps the forgetting curve decreasing, and w7 <= 0.75
+    // keeps the difficulty mean reversion an interpolation.
+    final outOfBounds = Fsrs6.outOfBoundsWeights(this.parameters);
+    if (outOfBounds.isNotEmpty) {
       throw ArgumentError.value(
         this.parameters,
         'parameters',
-        'weights must not be negative',
-      );
-    }
-    // The forgetting curve is (1 + factor*t/S)^decay with decay = -w20:
-    // w20 <= 0 makes the curve flat or increasing, so every scheduled
-    // interval silently collapses. Only the mathematically required sign is
-    // checked here; the optimiser's per-weight ranges are wider than this.
-    if (this.parameters[20] <= 0) {
-      throw ArgumentError.value(
-        this.parameters[20],
-        'parameters',
-        'w20 (forgetting-curve decay) must be positive',
+        'weights out of bounds at indices $outOfBounds '
+            '(py-fsrs LOWER/UPPER_BOUNDS_PARAMETERS)',
       );
     }
     if (maximumIntervalDays < 1) {

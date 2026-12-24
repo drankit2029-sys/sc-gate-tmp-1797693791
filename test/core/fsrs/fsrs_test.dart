@@ -89,6 +89,26 @@ void main() {
       expect(() => Scheduler(maximumIntervalDays: 0), throwsArgumentError);
     });
 
+    test('per-weight py-fsrs bounds are enforced (round-4 panel)', () {
+      Scheduler withWeight(int index, double value) =>
+          Scheduler(parameters: [...Fsrs6.defaultWeights]..[index] = value);
+      // w7 above its 0.75 upper bound extrapolates the mean reversion.
+      expect(() => withWeight(7, 2), throwsArgumentError);
+      // w0 below the 0.001 stability floor.
+      expect(() => withWeight(0, 0), throwsArgumentError);
+      // w15 (hard penalty) above its 1.0 upper bound.
+      expect(() => withWeight(15, 2), throwsArgumentError);
+      // Boundaries are inclusive, like py-fsrs.
+      expect(() => withWeight(7, 0.75), returnsNormally);
+      expect(() => withWeight(20, 0.1), returnsNormally);
+      expect(
+        FsrsParameterSet.parse(
+          ([...Fsrs6.defaultWeights]..[7] = 2).cast<Object?>(),
+        )!.canSchedule,
+        isFalse,
+      );
+    });
+
     test('Rating grades are 1..4 and round-trip', () {
       expect(Rating.again.grade, 1);
       expect(Rating.easy.grade, 4);
