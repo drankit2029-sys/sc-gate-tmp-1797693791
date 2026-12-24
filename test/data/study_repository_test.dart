@@ -531,6 +531,44 @@ void main() {
     expect(dates.single.questionCount, 9);
   });
 
+  test('activity near local midnight buckets by its own day', () async {
+    // A single current UTC offset misbuckets rows near midnight when the
+    // historical offset differs (DST). In July the offset differs from
+    // December's on DST hosts; on UTC/IST hosts both agree. Either way the
+    // bucket must be the row's true local day (round-4 panel).
+    final cardId = await _insertCard(
+      db,
+      front: 'boundary',
+      createdAt: DateTime(2026, 7, 15, 0, 30),
+    );
+    for (final at in <DateTime>[
+      DateTime(2026, 7, 15, 0, 30),
+      DateTime(2026, 7, 15, 12),
+      DateTime(2026, 7, 15, 23, 30),
+    ]) {
+      await db
+          .into(db.reviews)
+          .insert(
+            ReviewsCompanion.insert(
+              cardId: cardId,
+              reviewedAt: at,
+              rating: 3,
+              elapsedDays: 1,
+              scheduledDaysBefore: 1,
+              stabilityAfter: 2,
+              difficultyAfter: 5,
+              stateAfter: 'review',
+            ),
+          );
+    }
+
+    final dates = await ProgressRepository(db).watchActivityDates().first;
+
+    expect(dates, hasLength(1));
+    expect(dates.single.day, DateTime(2026, 7, 15));
+    expect(dates.single.count, 3);
+  });
+
   test('a mock-only day reports its answered questions', () async {
     final now = DateTime.utc(2026, 5, 2, 10);
     await AttemptRepository(db).insertAttempt(

@@ -75,6 +75,49 @@ SELECT day, SUM(n) AS n, SUM(q) AS q FROM (
       ],
       readsFrom: {_db.reviews, _db.questionAttempts, _db.attempts},
     );
+    // Rows within two hours of candidate-local midnight: the only ones a
+    // historical offset mismatch (DST) can move to another day. The column
+    // names are internal constants, never user input.
+    String boundaryOn(String column) =>
+        '((($column + ?) % 86400) < 7200 OR (($column + ?) % 86400) >= 79200)';
+    final boundaryQuery = _db.customSelect(
+      '''
+SELECT ts, q FROM (
+  SELECT reviewed_at AS ts, 1 AS q FROM reviews
+    WHERE reviewed_at >= ? AND ${boundaryOn('reviewed_at')}
+  UNION ALL
+  SELECT created_at AS ts, 1 AS q FROM question_attempts
+    WHERE created_at >= ? AND ${boundaryOn('created_at')}
+  UNION ALL
+  SELECT finished_at AS ts,
+    CASE
+      WHEN results_json IS NOT NULL
+        THEN COALESCE(json_extract(results_json, '\$.correct'), 0)
+           + COALESCE(json_extract(results_json, '\$.wrong'), 0)
+           + COALESCE(json_extract(results_json, '\$.partial'), 0)
+      WHEN summary_json IS NOT NULL
+        THEN COALESCE((SELECT SUM(json_extract(value, '\$.attempted'))
+          FROM json_each(summary_json, '\$.rows')), 0)
+      ELSE 0
+    END AS q
+    FROM attempts
+    WHERE finished_at IS NOT NULL AND finished_at >= ?
+      AND ${boundaryOn('finished_at')}
+)
+''',
+      variables: [
+        Variable.withInt(cutoffSeconds),
+        Variable.withInt(offsetSeconds),
+        Variable.withInt(offsetSeconds),
+        Variable.withInt(cutoffSeconds),
+        Variable.withInt(offsetSeconds),
+        Variable.withInt(offsetSeconds),
+        Variable.withInt(cutoffSeconds),
+        Variable.withInt(offsetSeconds),
+        Variable.withInt(offsetSeconds),
+      ],
+      readsFrom: {_db.reviews, _db.questionAttempts, _db.attempts},
+    );
     return query
         .map(
           (row) => (
@@ -84,7 +127,53 @@ SELECT day, SUM(n) AS n, SUM(q) AS q FROM (
           ),
         )
         .watch()
-        .map((rows) => rows.toList(growable: false));
+        .asyncMap((rows) async {
+          // Correct rows the single current offset misbuckets: only rows
+          // within two hours of candidate-local midnight can land on the
+          // wrong day when the historical offset differs (DST), and Dart
+          // knows each row's true offset. Other rows are untouched.
+          final boundary = await boundaryQuery.get();
+          if (boundary.isEmpty) return rows.toList(growable: false);
+          final byDay = <DateTime, ({int n, int q})>{
+            for (final row in rows)
+              row.day: (n: row.count, q: row.questionCount),
+          };
+          for (final row in boundary) {
+            final ts = row.read<int>('ts');
+            final q = row.read<int>('q');
+            final local = DateTime.fromMillisecondsSinceEpoch(ts * 1000);
+            final trueDay = DateTime(local.year, local.month, local.day);
+            final candidateSeconds = ts + offsetSeconds;
+            final candidateDay = DateTime.utc(
+              1970,
+              1,
+              1,
+            ).add(Duration(days: (candidateSeconds / 86400).floor()));
+            final candidateLocal = DateTime(
+              candidateDay.year,
+              candidateDay.month,
+              candidateDay.day,
+            );
+            if (trueDay == candidateLocal) continue;
+            final cand = byDay[candidateLocal];
+            // Absent from the aggregate (arms/cutoff disagree): never invent
+            // a row, only move one the aggregate counted.
+            if (cand == null) continue;
+            byDay[candidateLocal] = (n: cand.n - 1, q: cand.q - q);
+            final moved = byDay[trueDay];
+            byDay[trueDay] = (n: (moved?.n ?? 0) + 1, q: (moved?.q ?? 0) + q);
+          }
+          final corrected = <ActivityDay>[
+            for (final entry in byDay.entries)
+              if (entry.value.n > 0 || entry.value.q > 0)
+                (
+                  day: entry.key,
+                  count: entry.value.n,
+                  questionCount: entry.value.q,
+                ),
+          ]..sort((a, b) => a.day.compareTo(b.day));
+          return corrected;
+        });
   }
 
   /// Upserts the stage for [syllabusItemId].
