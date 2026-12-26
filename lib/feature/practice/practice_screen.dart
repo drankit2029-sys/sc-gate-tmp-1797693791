@@ -352,7 +352,9 @@ class _PracticeScreenState extends State<PracticeScreen>
         skippedCount: 0,
         error:
             'pack is larger than '
-            '${QuestionPackLoader.maxFilePackBytes ~/ (1024 * 1024)} MB',
+            '${QuestionPackLoader.maxFilePackBytes ~/ (1024 * 1024)} MB. '
+            'Split a large bank into per-chapter packs with '
+            'tool/split_pack_by_chapter.py and import those instead.',
       );
     }
     final String raw;
