@@ -1190,6 +1190,14 @@ void _panelUncompressedGuardTests() {
       ),
       3 * 1024,
     );
+    // The entry-count cap fires from the EOCD alone, before the directory
+    // is walked or anything decoded (round-4 panel).
+    expect(
+      () => BackupArchive.declaredUncompressedBytes(
+        _directoryOnlyZip(uncompressedSize: 1, entries: 10001),
+      ),
+      throwsFormatException,
+    );
     // A truncated/corrupt directory is a format error, not a crash.
     expect(
       () => BackupArchive.declaredUncompressedBytes(<int>[1, 2, 3]),
@@ -1251,6 +1259,13 @@ void _panelUncompressedGuardTests() {
     expect(
       () => BackupArchive.declaredUncompressedBytes(
         _zip64DirectoryOnlyZip(uncompressedSize: 600 * 1024 * 1024),
+      ),
+      throwsFormatException,
+    );
+    // And its declared entry count is capped before decoding too.
+    expect(
+      () => BackupArchive.declaredUncompressedBytes(
+        _zip64DirectoryOnlyZip(uncompressedSize: 1, entries: 10001),
       ),
       throwsFormatException,
     );

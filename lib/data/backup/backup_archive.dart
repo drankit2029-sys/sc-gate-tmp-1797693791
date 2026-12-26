@@ -23,6 +23,10 @@ abstract final class BackupLimits {
 
   /// Hard cap on the TOTAL declared uncompressed size (sum over entries).
   static const int maxUncompressedBytes = maxBackupBytes;
+
+  /// Hard cap on archive entries, enforced from the EOCD count BEFORE the
+  /// directory is read or anything is decoded (round-4 panel).
+  static const int maxEntries = 10000;
 }
 
 /// Zip directory guards for a backup archive.
@@ -110,6 +114,14 @@ abstract final class BackupArchive {
     if (entryCount != 0xFFFF &&
         directorySize != 0xFFFFFFFF &&
         directoryOffset != 0xFFFFFFFF) {
+      // Reject on the declared count alone, before any directory read or
+      // decode: the post-decode check in the importer came too late to bound
+      // the ArchiveFile materialization (round-4 panel).
+      if (entryCount > BackupLimits.maxEntries) {
+        throw FormatException(
+          'backup has $entryCount entries (limit ${BackupLimits.maxEntries})',
+        );
+      }
       return (
         entryCount: entryCount,
         directorySize: directorySize,
@@ -134,6 +146,11 @@ abstract final class BackupArchive {
     // A hostile value above 2^63-1 comes back negative from the 64-bit read.
     if (count < 0 || size < 0 || offset < 0) {
       throw const FormatException('backup has a corrupt zip64 directory');
+    }
+    if (count > BackupLimits.maxEntries) {
+      throw FormatException(
+        'backup has $count entries (limit ${BackupLimits.maxEntries})',
+      );
     }
     return (entryCount: count, directorySize: size, directoryOffset: offset);
   }

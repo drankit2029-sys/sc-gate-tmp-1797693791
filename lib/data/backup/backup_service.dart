@@ -189,8 +189,9 @@ class BackupService {
   static const int maxNestedJsonBytes = maxDecodedDataBytes;
 
   /// Hard cap on archive entries, so a zip with millions of tiny entries is
-  /// rejected instead of decoded.
-  static const int maxEntries = 10000;
+  /// rejected instead of decoded. Enforced from the EOCD count in
+  /// [BackupLimits.maxEntries] before decoding (round-4 panel).
+  static const int maxEntries = BackupLimits.maxEntries;
 
   /// Hard cap on one table's row count (200000).
   ///
