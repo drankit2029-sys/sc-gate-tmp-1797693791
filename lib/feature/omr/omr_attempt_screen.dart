@@ -352,6 +352,9 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
   /// Runs one keypad action and mirrors its consequences (draft save and a
   /// repaint), the same wrapper the JEE shell uses.
   void _numericAction(void Function() action) {
+    // Keypad work is interaction: without this the stall prompt fired while
+    // the student was mid-entry (round-4 panel).
+    _noteInteraction();
     action();
     scheduleDraftSave();
     setState(() {});
@@ -359,6 +362,7 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
 
   /// Toggles one matrix cell and mirrors the whole mapping into the sheet.
   void _toggleMatrix(int index, String row, String col) {
+    _noteInteraction();
     final answer = _run.answers[index];
     // The answer sheet is the one owner: a resumed draft restores it, so
     // the grid derives from it. A side map stayed empty after resume and

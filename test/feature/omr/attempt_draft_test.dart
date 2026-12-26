@@ -173,6 +173,43 @@ void main() {
     );
   });
 
+  test('matrix mapping column order does not change the fingerprint', () {
+    PaperImport matrix(List<String> cols) => PaperImport(
+      paperId: 'paper-1',
+      sourceLabel: 'test',
+      examConfig: ExamConfigs.jeeAdvanced,
+      sittingLabel: 'mock',
+      durationMin: 180,
+      marks: Marks.standard,
+      questions: <PaperQuestion>[
+        PaperQuestion(
+          correctKey: -1,
+          correctKeyIsSet: false,
+          syllabusItemId: 'ch-1',
+          stemText: 'Match',
+          options: const <String>['a', 'b'],
+          matrixRows: const <String>['A', 'B'],
+          matrixColumns: const <String>['P', 'Q', 'R'],
+          matrixMapping: <String, List<String>>{
+            'A': cols,
+            'B': const <String>['Q'],
+          },
+        ),
+      ],
+    );
+
+    // Same mapping, different column order / duplicates: the engine grades
+    // by set membership, so the fingerprint must not change (round-4 panel).
+    expect(
+      paperContentFingerprint(matrix(const <String>['R', 'P'])),
+      paperContentFingerprint(matrix(const <String>['P', 'R'])),
+    );
+    expect(
+      paperContentFingerprint(matrix(const <String>['P', 'R', 'P'])),
+      paperContentFingerprint(matrix(const <String>['P', 'R'])),
+    );
+  });
+
   test('a draft belongs only to the exact paper content it was saved for', () {
     AttemptDraft draftFor(PaperImport paper) => AttemptDraft(
       paperId: paper.paperId,

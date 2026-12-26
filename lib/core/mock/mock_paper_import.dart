@@ -27,11 +27,18 @@ bool isMockGradeable(Question question) {
   if (answer is NumericAnswer) {
     // The JEE keypad has a sign key and takes up to two decimals, and a
     // PaperQuestion carries a decimal key as exact text (correctKeyText),
-    // so any finite value is gradeable - including 9.4, which the mock used
-    // to refuse while Practice accepted it (r98 panel). A tolerance is
-    // still refused: the key is compared exactly, so a tolerant question
-    // would be marked wrong outside the band Practice allows (r95 panel).
-    return answer.value.isFinite && answer.tolerance == 0;
+    // so any finite hundredths value is gradeable - including 9.4, which
+    // the mock used to refuse while Practice accepted it (r98 panel). A
+    // value with more decimals cannot be entered or compared exactly
+    // (conversion would silently rekey 1.234 to 1.23), so it is refused
+    // here and the builder reports a shortfall (round-4 panel). A
+    // tolerance is still refused: the key is compared exactly, so a
+    // tolerant question would be marked wrong outside the band Practice
+    // allows (r95 panel).
+    final hundredths = answer.value * 100;
+    return answer.value.isFinite &&
+        answer.tolerance == 0 &&
+        (hundredths - hundredths.roundToDouble()).abs() < 1e-9;
   }
   return false;
 }

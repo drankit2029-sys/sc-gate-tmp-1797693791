@@ -97,7 +97,13 @@ String paperContentFingerprint(PaperImport paper, {bool includeKeys = true}) {
         ..write(question.matrixColumns?.join(',') ?? '')
         ..write('\u0002')
         ..write(
-          [for (final row in rows) '$row:${mapping[row]!.join('+')}'].join(','),
+          [
+            for (final row in rows)
+              // Column order is not semantic (grading sorts both sides):
+              // normalize so a JSON round trip that sorts/dedupes the
+              // parser side keeps the same fingerprint (round-4 panel).
+              '$row:${(mapping[row]!.toSet().toList()..sort()).join('+')}',
+          ].join(','),
         );
     }
   }

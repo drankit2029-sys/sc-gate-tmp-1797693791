@@ -224,6 +224,16 @@ void main() {
       reason: 'the JEE keypad has a sign key',
     );
     expect(
+      isMockGradeable(_q('q4c', answer: const NumericAnswer(1.234))),
+      isFalse,
+      reason: 'more than two decimals cannot be entered exactly on the keypad',
+    );
+    expect(
+      isMockGradeable(_q('q4d', answer: const NumericAnswer(-0.05))),
+      isTrue,
+      reason: 'a negative hundredths value is exactly representable',
+    );
+    expect(
       isMockGradeable(
         _q(
           'q5',

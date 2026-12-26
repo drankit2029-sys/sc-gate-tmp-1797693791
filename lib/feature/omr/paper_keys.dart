@@ -102,6 +102,19 @@ PaperImport applyPaperKeys(PaperImport paper, String? stored) {
               (keys[index] as List<int>).single == -1 &&
               !paper.questions[index].hasCorrectKey))
         paper.questions[index]
+      // Re-applying the stored set unchanged must not rebuild the question:
+      // withCorrectKeys nulls a multi-key question's per-question marks,
+      // which changes the draft fingerprint and discarded every Advanced
+      // resume as a "different version" (round-4 panel). Only when the
+      // question already has a real key: a keyless question's answerKeys
+      // sentinel (-1) must not be confused with a stored real -1 answer.
+      else if (paper.questions[index].hasCorrectKey &&
+          (keys[index] as List<int>).toSet().length ==
+              paper.questions[index].answerKeys.length &&
+          paper.questions[index].answerKeys.every(
+            (keys[index] as List<int>).contains,
+          ))
+        paper.questions[index]
       else
         paper.questions[index].withCorrectKeys(
           (keys[index] as List<int>).toSet(),

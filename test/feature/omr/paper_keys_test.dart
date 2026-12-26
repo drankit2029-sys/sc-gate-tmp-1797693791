@@ -141,6 +141,41 @@ void main() {
     expect(restored.questions.single.hasCorrectKey, isTrue);
   });
 
+  test('reapplying the same multi-key set keeps per-question marks (Advanced resume)', () {
+    const paper = PaperImport(
+      paperId: 'adv',
+      sourceLabel: 'S',
+      examConfig: 'jee-advanced',
+      sittingLabel: 'S',
+      durationMin: 180,
+      marks: Marks.standard,
+      questions: [
+        PaperQuestion(
+          correctKey: 0,
+          extraCorrectKeys: <int>[2],
+          marks: Marks(correct: 4, wrong: -2, unattempted: 0),
+          syllabusItemId: 'phy-04-laws-of-motion',
+        ),
+      ],
+    );
+    final stored = encodePaperKeys(paper);
+    final restored = applyPaperKeys(paper, stored);
+    // The key set is unchanged, so the question must not be rebuilt:
+    // rebuilding a multi-key question through withCorrectKeys nulls its
+    // per-question marks, which changes the draft fingerprint and makes an
+    // Advanced resume look like a different paper (round-4 panel).
+    expect(
+      identical(restored.questions.single, paper.questions.single),
+      isTrue,
+    );
+    expect(
+      restored.questions.single.marks,
+      const Marks(correct: 4, wrong: -2, unattempted: 0),
+    );
+    expect(restored.questions.single.answerKeys, <int>[0, 2]);
+    expect(paperContentFingerprint(restored), paperContentFingerprint(paper));
+  });
+
   test('the settings key is per paper', () {
     expect(paperKeysSetting('p1'), isNot(paperKeysSetting('p2')));
   });
