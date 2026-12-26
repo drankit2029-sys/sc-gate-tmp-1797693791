@@ -5,4 +5,5 @@ Exec=study_companion
 Icon=study_companion
 Terminal=false
 Type=Application
-Categories=Education;Languages=en;
+Categories=Education;
+StartupWMClass=com.studycompanion.study_companion
