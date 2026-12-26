@@ -167,6 +167,26 @@ Future<AppDatabase> _pumpQuickTest(
 }
 
 void main() {
+  testWidgets('an untimed sitting shows Untimed, not a zero clock', (
+    tester,
+  ) async {
+    // A zero duration is a practice mode, not "time is up": the header must
+    // say so instead of showing 00:00 in the error role (r97 panel).
+    final db = await _pumpQuickTest(tester, duration: Duration.zero);
+
+    expect(find.byKey(const ValueKey('quick-test-timer')), findsOneWidget);
+    expect(find.text('Untimed'), findsOneWidget);
+    expect(find.text('00:00'), findsNothing);
+
+    // The sitting still works without a clock.
+    await tester.tap(find.byKey(const ValueKey('quick-test-option-A')));
+    await tester.pump();
+    expect(find.text('1 answered'), findsOneWidget);
+
+    await _unmount(tester);
+    await db.close();
+  });
+
   testWidgets('answers a run, confirms submit and reviews every question', (
     tester,
   ) async {

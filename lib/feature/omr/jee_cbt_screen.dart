@@ -169,14 +169,11 @@ class _JeeCbtScreenState extends State<JeeCbtScreen>
     super.dispose();
   }
 
-  OmrTimer _buildTimer() {
-    final windowMin = widget.paper.windowMin;
-    return OmrTimer(
-      answeringDuration: Duration(minutes: widget.paper.durationMin),
-      windowDuration: windowMin == null ? null : Duration(minutes: windowMin),
-      clock: widget.clock,
-    );
-  }
+  OmrTimer _buildTimer() => buildAttemptTimer(
+    durationMin: widget.paper.durationMin,
+    windowMin: widget.paper.windowMin,
+    clock: widget.clock,
+  );
 
   /// Syllabus id -> title for the result breakdown; empty keeps the ids.
   Map<String, String> _chapterTitles = const <String, String>{};

@@ -22,6 +22,24 @@ import 'attempt_submit.dart';
 import 'attempt_ticker.dart';
 import 'omr_engine.dart';
 
+/// Builds a sitting timer from a paper's durations, shared by both shells.
+///
+/// The only difference between them was the burst drill: its fixed answering
+/// length replaces the paper's, and the window is dropped (there is no
+/// formalities window in a drill).
+OmrTimer buildAttemptTimer({
+  required int durationMin,
+  required int? windowMin,
+  required DateTime Function()? clock,
+  Duration? burstDuration,
+}) => OmrTimer(
+  answeringDuration: burstDuration ?? Duration(minutes: durationMin),
+  windowDuration: burstDuration != null || windowMin == null
+      ? null
+      : Duration(minutes: windowMin),
+  clock: clock,
+);
+
 class AttemptController {
   AttemptController({
     required this.timerBuilder,

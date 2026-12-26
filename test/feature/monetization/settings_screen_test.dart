@@ -454,6 +454,35 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('a failing export shows the failure and records nothing', (
+    tester,
+  ) async {
+    final purchase = FakePurchaseController(const PurchaseOwned());
+    addTearDown(purchase.dispose);
+    await _pumpSettings(
+      tester,
+      purchase: purchase,
+      backup: SettingsBackupActions(
+        exportBackup: () async => throw StateError('disk full'),
+        pickBackupFile: () async => null,
+        importBackup: (_) async => '',
+      ),
+    );
+
+    await tester.tap(find.byKey(const ValueKey('settings-export')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings-export-confirm')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.textContaining('Export failed'), findsOneWidget);
+    expect(find.textContaining('Last backup:'), findsNothing);
+
+    // Let the snackbar's auto-hide timer fire so no timer is pending.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('import asks for confirmation before replacing data', (
     tester,
   ) async {

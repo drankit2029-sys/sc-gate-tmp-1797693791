@@ -178,20 +178,14 @@ class _OmrAttemptViewState extends State<OmrAttemptView>
     super.dispose();
   }
 
-  OmrTimer _buildTimer() {
-    final duration = widget.mode == OmrMode.burstDrill
+  OmrTimer _buildTimer() => buildAttemptTimer(
+    durationMin: widget.paper.durationMin,
+    windowMin: widget.paper.windowMin,
+    clock: widget.clock,
+    burstDuration: widget.mode == OmrMode.burstDrill
         ? BurstDrill.duration
-        : Duration(minutes: widget.paper.durationMin);
-    final windowMin = widget.paper.windowMin;
-    final window = widget.mode == OmrMode.burstDrill || windowMin == null
-        ? null
-        : Duration(minutes: windowMin);
-    return OmrTimer(
-      answeringDuration: duration,
-      windowDuration: window,
-      clock: widget.clock,
-    );
-  }
+        : null,
+  );
 
   // The pause/resume rule is shared with the JEE shell; only the timers it
   // starts and stops are this screen's own.
