@@ -32,11 +32,13 @@ class CaptureOutcome {
 Future<CaptureOutcome?> showCaptureFlow(
   BuildContext context, {
   CameraAskMemory? cameraMemory,
+  bool galleryOnly = false,
 }) {
   return Navigator.of(context).push<CaptureOutcome>(
     MaterialPageRoute<CaptureOutcome>(
       fullscreenDialog: true,
-      builder: (context) => CaptureScreen(cameraMemory: cameraMemory),
+      builder: (context) =>
+          CaptureScreen(cameraMemory: cameraMemory, galleryOnly: galleryOnly),
     ),
   );
 }
@@ -66,6 +68,7 @@ class CaptureScreen extends StatefulWidget {
     this.discardImage = discardCapturedImage,
     this.cameraMemory,
     this.sessionOnlyImages = kIsWeb,
+    this.galleryOnly = false,
   });
 
   final PermissionService permissionService;
@@ -85,6 +88,10 @@ class CaptureScreen extends StatefulWidget {
   /// folder: the blob URL dies on reload). The flow warns instead of letting a
   /// student believe the photo is stored (round 24 panel).
   final bool sessionOnlyImages;
+
+  /// Skip the camera permission/gate and open the gallery picker directly.
+  /// Used on desktop where no camera capture is wired (round-4 panel).
+  final bool galleryOnly;
 
   @override
   State<CaptureScreen> createState() => _CaptureScreenState();
@@ -137,7 +144,13 @@ class _CaptureScreenState extends State<CaptureScreen>
     }
   }
 
-  Future<void> _startCapture() => _continueAfterGate(popOnCancel: true);
+  Future<void> _startCapture() async {
+    if (widget.galleryOnly) {
+      await _pickFromGallery();
+      return;
+    }
+    return _continueAfterGate(popOnCancel: true);
+  }
 
   /// Retry from the error state: run the gate again so a revoked permission is
   /// re-asked instead of hitting the camera plugin blindly.
@@ -465,6 +478,10 @@ class _CaptureScreenState extends State<CaptureScreen>
     if (path == null) {
       // The user backed out of the picker; do not strand them on an empty
       // screen when there is no camera behind it.
+      if (widget.galleryOnly) {
+        if (mounted) Navigator.of(context).pop();
+        return;
+      }
       if (_camera == null) {
         await _offerTextOnly(
           'No photo was added. You can still log this mistake as text from '

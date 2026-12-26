@@ -418,7 +418,7 @@ void main() {
     await pumpVault(
       tester,
       db,
-      captureFlow: (context) async {
+      captureFlow: (context, {bool galleryOnly = false}) async {
         started++;
         return CaptureOutcome.image(imagePath);
       },

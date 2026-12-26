@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:study_companion/data/db/app_database.dart';
@@ -43,7 +44,8 @@ void main() {
     await pumpVault(
       tester,
       db,
-      captureFlow: (context) async => CaptureOutcome.image(imagePath),
+      captureFlow: (context, {bool galleryOnly = false}) async =>
+          CaptureOutcome.image(imagePath),
     );
 
     // Empty vault: the card CTA is the single add affordance (no FAB).
@@ -68,7 +70,8 @@ void main() {
     await pumpVault(
       tester,
       db,
-      captureFlow: (context) async => const CaptureOutcome.textOnly(),
+      captureFlow: (context, {bool galleryOnly = false}) async =>
+          const CaptureOutcome.textOnly(),
     );
 
     // Empty vault: the card CTA is the single add affordance (no FAB).
@@ -95,10 +98,44 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('desktop shows Add photo and routes to gallery-only capture', (
+    tester,
+  ) async {
+    final previous = debugDefaultTargetPlatformOverride;
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = previous);
+    bool? galleryOnlySeen;
+    await pumpVault(
+      tester,
+      db,
+      captureFlow: (context, {bool galleryOnly = false}) async {
+        galleryOnlySeen = galleryOnly;
+        return const CaptureOutcome.textOnly();
+      },
+    );
+
+    await tester.tap(find.byKey(const ValueKey('vault-empty-add')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add photo'), findsOneWidget);
+    expect(find.text('Take photo'), findsNothing);
+    expect(find.text('Pick a photo and save it to the Vault'), findsOneWidget);
+
+    await tester.tap(find.text('Add photo'));
+    await tester.pumpAndSettle();
+
+    expect(galleryOnlySeen, isTrue);
+    expect(find.text('New mistake'), findsOneWidget);
+    await unmount(tester);
+  });
+
   testWidgets('a cancelled capture opens nothing and saves nothing', (
     tester,
   ) async {
-    await pumpVault(tester, db, captureFlow: (context) async => null);
+    await pumpVault(
+      tester,
+      db,
+      captureFlow: (context, {bool galleryOnly = false}) async => null,
+    );
 
     // Empty vault: the card CTA is the single add affordance (no FAB).
     await tester.tap(find.byKey(const ValueKey('vault-empty-add')));

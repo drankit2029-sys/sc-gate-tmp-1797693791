@@ -26,7 +26,10 @@ import 'vault_card_query.dart';
 /// Starts the capture/crop flow and resolves to its outcome, or null when the
 /// user backs out. `showCaptureFlow` in
 /// `feature/vault/capture/capture_flow.dart` satisfies this signature.
-typedef CaptureFlow = Future<CaptureOutcome?> Function(BuildContext context);
+typedef CaptureFlow = Future<CaptureOutcome?> Function(
+  BuildContext context, {
+  bool galleryOnly,
+});
 
 /// Searchable, filterable list of every Vault card, newest first.
 class VaultListScreen extends StatefulWidget {
@@ -154,6 +157,11 @@ class VaultListScreenState extends State<VaultListScreen>
   /// Opens the add sheet; the shell's Add-mistake action lands here instead
   /// of only switching tabs (round 35 panel).
   Future<void> openAddMenu() async {
+    final isDesktop =
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.linux ||
+            defaultTargetPlatform == TargetPlatform.macOS ||
+            defaultTargetPlatform == TargetPlatform.windows);
     final action = await showModalBottomSheet<_AddAction>(
       context: context,
       showDragHandle: true,
@@ -164,9 +172,11 @@ class VaultListScreenState extends State<VaultListScreen>
             if (widget.captureFlow != null)
               ListTile(
                 leading: const Icon(Icons.photo_camera_outlined),
-                title: const Text('Take photo'),
-                subtitle: const Text(
-                  'Capture the mistake and save it to the Vault',
+                title: Text(isDesktop ? 'Add photo' : 'Take photo'),
+                subtitle: Text(
+                  isDesktop
+                      ? 'Pick a photo and save it to the Vault'
+                      : 'Capture the mistake and save it to the Vault',
                 ),
                 onTap: () => Navigator.pop(context, _AddAction.capture),
               ),
@@ -182,16 +192,16 @@ class VaultListScreenState extends State<VaultListScreen>
     );
     if (!mounted || action == null) return;
     if (action == _AddAction.capture) {
-      await _captureMistake();
+      await _captureMistake(galleryOnly: isDesktop);
     } else {
       await _openEditor(null);
     }
   }
 
-  Future<void> _captureMistake() async {
+  Future<void> _captureMistake({bool galleryOnly = false}) async {
     final capture = widget.captureFlow;
     if (capture == null) return;
-    final outcome = await capture(context);
+    final outcome = await capture(context, galleryOnly: galleryOnly);
     // Null means the user backed out of capture: nothing is saved and no
     // editor opens. The editor is the single save point for both outcomes.
     if (!mounted || outcome == null) return;

@@ -209,9 +209,10 @@ class _HomeShellState extends State<_HomeShell> with WidgetsBindingObserver {
         key: _vaultKey,
         cards: container.cards,
         settings: container.settings,
-        captureFlow: (context) => showCaptureFlow(
+        captureFlow: (context, {bool galleryOnly = false}) => showCaptureFlow(
           context,
           cameraMemory: CameraPermissionMemory(container.settings),
+          galleryOnly: galleryOnly,
         ),
       ),
       _reviewIndex => ReviewScreen(
