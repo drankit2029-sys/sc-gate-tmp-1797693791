@@ -43,10 +43,11 @@ Future<StoragePersistenceResult> requestStoragePersistence() async {
 /// How long startup waits for the persist() prompt before giving up on it.
 ///
 /// The request itself keeps running in the browser: only the answer we can
-/// show this launch is lost. Waiting the full startup on a prompt the
-/// student never sees - or one a headless browser never resolves - froze the
-/// first frame for seconds (r94 panel).
-const Duration _persistBudget = Duration(milliseconds: 250);
+/// show this launch is lost. A too-short budget turned slow grants into a
+/// whole-session false-alarm banner (report-14 LOW 4); a too-long one froze
+/// first frame (r94 panel). 1500 ms keeps startup responsive while giving
+/// real grants time to land.
+const Duration _persistBudget = Duration(milliseconds: 1500);
 
 Future<StoragePersistenceResult> _request() async {
   final storage = _navigator.storage;
